@@ -23,3 +23,7 @@ live/chroot.*
 **/__pycache__/
 *.pyc
 live/config/apt/
+live/.lock
+live/binary.modified_timestamps
+artifacts/qemu.log
+artifacts/serial.log
