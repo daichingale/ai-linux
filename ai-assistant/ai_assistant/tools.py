@@ -1,0 +1,278 @@
+"""AIが使えるツール。安全度は safety.classify と各ツールの定義で決まる。
+
+  読み取り専用 (find_files / list_dir / read_file / system_info / get_setting / open_app)
+      -> 自動実行 (機密パスは確認)
+  それ以外 (set_setting / run_command / open_url など)
+      -> 実行前に必ず確認ダイアログ。正確なコマンドを表示する。
+  DENY に該当するもの -> 確認なしで拒否
+"""
+from __future__ import annotations
+
+import fnmatch
+import glob
+import os
+import re
+import shutil
+import subprocess
+import time
+from dataclasses import dataclass
+from typing import Callable, Optional
+
+from . import audit
+from .safety import CONFIRM, DENY, SAFE, Verdict, classify, is_sensitive_path, normalize_sudo
+
+MAX_OUT = 4000
+CMD_TIMEOUT = 60
+
+TOOLS_SPEC = [
+    {"type": "function", "function": {
+        "name": "find_files", "description": "ファイル名でファイルを探す(読み取り専用)。部分一致、大文字小文字は区別しない。",
+        "parameters": {"type": "object", "properties": {
+            "query": {"type": "string", "description": "ファイル名の一部。例: 履歴書, report, *.pdf"},
+            "directory": {"type": "string", "description": "探す場所。省略するとホームディレクトリ"}},
+            "required": ["query"]}}},
+    {"type": "function", "function": {
+        "name": "list_dir", "description": "フォルダの中身を一覧する(読み取り専用)。",
+        "parameters": {"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"]}}},
+    {"type": "function", "function": {
+        "name": "read_file", "description": "テキストファイルの先頭を読む(読み取り専用)。",
+        "parameters": {"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"]}}},
+    {"type": "function", "function": {
+        "name": "system_info", "description": "OS・メモリ・ディスク・稼働時間などPCの状態を調べる(読み取り専用)。",
+        "parameters": {"type": "object", "properties": {}}}},
+    {"type": "function", "function": {
+        "name": "get_setting", "description": "設定の現在値を読む。name は volume, theme, timezone, keyboard, display, network, locale のどれか。",
+        "parameters": {"type": "object", "properties": {"name": {"type": "string"}}, "required": ["name"]}}},
+    {"type": "function", "function": {
+        "name": "set_setting", "description": "設定を変更する(必ずユーザー確認が出る)。name は volume(0-100), mute(on/off), theme(例 Adwaita-dark), timezone(例 Asia/Tokyo), keyboard(例 jp, us)。",
+        "parameters": {"type": "object", "properties": {"name": {"type": "string"}, "value": {"type": "string"}}, "required": ["name", "value"]}}},
+    {"type": "function", "function": {
+        "name": "open_app", "description": "アプリを起動する。例: firefox, ファイルマネージャー, ターミナル。",
+        "parameters": {"type": "object", "properties": {"name": {"type": "string"}}, "required": ["name"]}}},
+    {"type": "function", "function": {
+        "name": "run_command", "description": "シェルコマンドを実行する。読み取り専用のものは自動実行、それ以外(削除・sudo・インストール・設定変更・通信)は必ずユーザー確認が出る。",
+        "parameters": {"type": "object", "properties": {
+            "command": {"type": "string"}, "reason": {"type": "string", "description": "何のために実行するか(ユーザーに表示される)"}},
+            "required": ["command"]}}},
+]
+
+# set_setting の許可リスト: name -> (値の検証, コマンド生成)
+def _vol(v):
+    n = int(re.sub(r"[^0-9]", "", v))
+    if not 0 <= n <= 100:
+        raise ValueError("volume は 0〜100")
+    return ["pactl", "set-sink-volume", "@DEFAULT_SINK@", f"{n}%"]
+
+SET_SETTINGS: dict = {
+    "volume": _vol,
+    "mute": lambda v: ["pactl", "set-sink-mute", "@DEFAULT_SINK@", {"on": "1", "off": "0", "1": "1", "0": "0"}[v.lower()]],
+    "theme": lambda v: (_ for _ in ()).throw(ValueError("テーマ名が不正")) if not re.fullmatch(r"[\w .+-]{1,40}", v) else
+             ["xfconf-query", "-c", "xsettings", "-p", "/Net/ThemeName", "-s", v],
+    "timezone": lambda v: (_ for _ in ()).throw(ValueError("タイムゾーン名が不正")) if not re.fullmatch(r"[A-Za-z_]+(/[A-Za-z_+-]+){0,2}", v) else
+                ["sudo", "-A", "timedatectl", "set-timezone", v],
+    "keyboard": lambda v: (_ for _ in ()).throw(ValueError("レイアウト名が不正")) if not re.fullmatch(r"[a-z]{2,8}", v) else
+                ["setxkbmap", v],
+}
+GET_SETTINGS: dict = {
+    "volume": ["pactl", "get-sink-volume", "@DEFAULT_SINK@"],
+    "theme": ["xfconf-query", "-c", "xsettings", "-p", "/Net/ThemeName"],
+    "timezone": ["timedatectl", "show", "-p", "Timezone", "--value"],
+    "keyboard": ["setxkbmap", "-query"],
+    "display": ["xrandr", "--query"],
+    "network": ["nmcli", "-t", "general", "status"],
+    "locale": ["locale"],
+}
+
+
+@dataclass
+class Request:
+    """ユーザーに見せる確認内容。"""
+    tool: str
+    command: str
+    reasons: list
+    why: str = ""
+
+
+Confirm = Callable[[Request], bool]
+
+
+def _trunc(s: str, n: int = MAX_OUT) -> str:
+    return s if len(s) <= n else s[:n] + f"\n...(以降 {len(s) - n} 文字を省略)"
+
+
+def _sh_quote(argv):
+    import shlex
+    return " ".join(shlex.quote(a) for a in argv)
+
+
+def run_shell(command: str) -> str:
+    env = dict(os.environ)
+    env.setdefault("SUDO_ASKPASS", "/usr/lib/ai-linux/askpass")
+    try:
+        p = subprocess.run(["bash", "-c", command], capture_output=True, text=True, timeout=CMD_TIMEOUT,
+                           stdin=subprocess.DEVNULL, env=env)
+    except subprocess.TimeoutExpired:
+        return f"タイムアウト({CMD_TIMEOUT}秒)"
+    out = (p.stdout or "") + (("\n[stderr]\n" + p.stderr) if p.stderr.strip() else "")
+    return _trunc(f"[終了コード {p.returncode}]\n{out}".strip())
+
+
+def _gate(tool: str, verdict: Verdict, confirm: Confirm, why: str = "") -> Optional[str]:
+    """実行してよければ None、拒否ならその理由を返す。監査ログも書く。"""
+    if verdict.level == DENY:
+        audit.log("deny", tool=tool, command=verdict.command, reasons=verdict.reasons)
+        return f"拒否: 安全のため実行できません ({verdict.reason_text()})"
+    if verdict.level == CONFIRM:
+        ok = confirm(Request(tool, verdict.command, verdict.reasons, why))
+        audit.log("confirm", tool=tool, command=verdict.command, reasons=verdict.reasons,
+                  decision="approved" if ok else "denied")
+        if not ok:
+            return "ユーザーが実行を拒否しました。実行していません。"
+        return None
+    audit.log("auto", tool=tool, command=verdict.command)
+    return None
+
+
+# ---- 読み取り専用ツール ------------------------------------------------------
+def find_files(query: str, directory: str = "~", max_results: int = 30) -> str:
+    root = os.path.expanduser(directory or "~")
+    if not os.path.isdir(root):
+        return f"フォルダがありません: {root}"
+    pat = query if any(c in query for c in "*?[") else f"*{query}*"
+    hits, deadline = [], time.time() + 8
+    for dp, dns, fns in os.walk(root):
+        dns[:] = [d for d in dns if not d.startswith(".") and not is_sensitive_path(os.path.join(dp, d))]
+        for fn in fns:
+            if fnmatch.fnmatch(fn.lower(), pat.lower()):
+                hits.append(os.path.join(dp, fn))
+        if len(hits) >= max_results or time.time() > deadline:
+            break
+    return "\n".join(hits[:max_results]) or "見つかりませんでした"
+
+
+def list_dir(path: str) -> str:
+    p = os.path.expanduser(path)
+    if not os.path.isdir(p):
+        return f"フォルダがありません: {p}"
+    items = sorted(os.listdir(p))[:200]
+    return "\n".join(i + ("/" if os.path.isdir(os.path.join(p, i)) else "") for i in items) or "(空)"
+
+
+def read_file(path: str, max_bytes: int = 8000) -> str:
+    p = os.path.expanduser(path)
+    if not os.path.isfile(p):
+        return f"ファイルがありません: {p}"
+    with open(p, "rb") as f:
+        data = f.read(max_bytes)
+    if b"\0" in data:
+        return "バイナリファイルのため表示できません"
+    return data.decode("utf-8", "replace")
+
+
+def system_info() -> str:
+    lines = []
+    try:
+        osr = dict(l.strip().split("=", 1) for l in open("/etc/os-release") if "=" in l)
+        lines.append("OS: " + osr.get("PRETTY_NAME", "").strip('"'))
+    except OSError:
+        pass
+    lines.append("カーネル: " + os.uname().release)
+    try:
+        mi = {l.split(":")[0]: int(l.split()[1]) for l in open("/proc/meminfo")}
+        lines.append(f"メモリ: 合計 {mi['MemTotal']//1024} MB / 利用可能 {mi['MemAvailable']//1024} MB")
+    except (OSError, KeyError):
+        pass
+    du = shutil.disk_usage("/")
+    lines.append(f"ディスク(/): 合計 {du.total//2**30} GB / 空き {du.free//2**30} GB")
+    lines.append(f"CPUコア数: {os.cpu_count()}")
+    try:
+        up = float(open("/proc/uptime").read().split()[0])
+        lines.append(f"稼働時間: {int(up//3600)}時間{int(up%3600//60)}分")
+    except OSError:
+        pass
+    return "\n".join(lines)
+
+
+def _find_desktop(name: str) -> Optional[str]:
+    aliases = {"ブラウザ": "firefox", "ウェブブラウザ": "firefox", "ターミナル": "terminal", "端末": "terminal",
+               "ファイルマネージャー": "thunar", "ファイル": "thunar", "設定": "settings", "テキストエディタ": "mousepad",
+               "エディタ": "mousepad", "電卓": "calc", "ソフトウェア": "flatpak"}
+    n = aliases.get(name.strip(), name.strip()).lower()
+    best = None
+    for f in glob.glob("/usr/share/applications/*.desktop") + glob.glob(os.path.expanduser("~/.local/share/applications/*.desktop")) \
+            + glob.glob("/var/lib/flatpak/exports/share/applications/*.desktop"):
+        base = os.path.basename(f)[:-8]
+        try:
+            txt = open(f, encoding="utf-8", errors="replace").read()
+        except OSError:
+            continue
+        if re.search(r"^NoDisplay=true", txt, re.M):
+            continue
+        m = re.search(r"^Name(?:\[ja\])?=(.*)$", txt, re.M)
+        names = " ".join(x.lower() for x in re.findall(r"^Name(?:\[\w+\])?=(.*)$", txt, re.M))
+        if n == base.lower() or n in base.lower() or n in names:
+            if best is None or len(base) < len(os.path.basename(best)):
+                best = f
+    return best
+
+
+def open_app(name: str) -> str:
+    f = _find_desktop(name)
+    if not f:
+        return f"アプリ「{name}」が見つかりません"
+    app_id = os.path.basename(f)
+    subprocess.Popen(["gtk-launch", app_id], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                     start_new_session=True)
+    return f"{app_id} を起動しました"
+
+
+# ---- ディスパッチ -----------------------------------------------------------
+def execute(name: str, args: dict, confirm: Confirm) -> str:
+    """ツール呼び出しを安全確認つきで実行して結果文字列を返す。"""
+    args = args or {}
+    try:
+        if name == "find_files":
+            d = args.get("directory") or "~"
+            err = _gate(name, Verdict(CONFIRM if is_sensitive_path(d) else SAFE, ["機密フォルダの検索"], f"find_files {args}"), confirm)
+            return err or find_files(args["query"], d)
+        if name == "list_dir":
+            p = args["path"]
+            err = _gate(name, Verdict(CONFIRM if is_sensitive_path(p) else SAFE, ["機密フォルダの閲覧"], f"ls {p}"), confirm)
+            return err or list_dir(p)
+        if name == "read_file":
+            p = args["path"]
+            err = _gate(name, Verdict(CONFIRM if is_sensitive_path(p) else SAFE, ["機密ファイルの読み取り"], f"cat {p}"), confirm)
+            return err or read_file(p)
+        if name == "system_info":
+            audit.log("auto", tool=name)
+            return system_info()
+        if name == "get_setting":
+            argv = GET_SETTINGS.get(args.get("name", ""))
+            if not argv:
+                return "未対応の設定です。対応: " + ", ".join(GET_SETTINGS)
+            audit.log("auto", tool=name, command=_sh_quote(argv))
+            return run_shell(_sh_quote(argv))
+        if name == "set_setting":
+            key, val = args.get("name", ""), str(args.get("value", ""))
+            if key not in SET_SETTINGS:
+                return "未対応の設定です。対応: " + ", ".join(SET_SETTINGS)
+            try:
+                argv = SET_SETTINGS[key](val)
+            except (ValueError, KeyError) as e:
+                return f"値が不正です: {e}"
+            cmd = _sh_quote(argv)
+            err = _gate(name, Verdict(CONFIRM, ["設定変更"] + (["管理者権限"] if argv[0] == "sudo" else []), cmd), confirm)
+            return err or run_shell(cmd)
+        if name == "open_app":
+            audit.log("auto", tool=name, command=args.get("name"))
+            return open_app(args["name"])
+        if name == "run_command":
+            v = classify(args["command"])
+            err = _gate(name, v, confirm, args.get("reason", ""))
+            return err or run_shell(v.command)
+        return f"不明なツール: {name}"
+    except KeyError as e:
+        return f"引数が足りません: {e}"
+    except Exception as e:  # noqa: BLE001 - モデルにエラーを返して続行させる
+        audit.log("error", tool=name, error=str(e))
+        return f"エラー: {e}"

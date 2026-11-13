@@ -1,0 +1,7 @@
+#!/bin/sh
+# 別のモデルを取得する(インターネット接続が必要)。例: ai-linux-model-pull qwen2.5:1.5b
+# 標準の qwen2.5:3b がISOに入っていない場合の初回取得にも使う。
+MODEL="${1:-qwen2.5:3b}"
+echo "モデル ${MODEL} を取得します (数GB、ネットワークが必要)"
+if [ "$(id -u)" -ne 0 ]; then exec sudo -u ollama env OLLAMA_MODELS=/var/lib/ollama/models ollama pull "$MODEL"; fi
+exec su -s /bin/sh ollama -c "OLLAMA_MODELS=/var/lib/ollama/models ollama pull '$MODEL'"

@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Fcitx 5 (日本語入力)
+Exec=fcitx5 -d --replace
+X-GNOME-Autostart-Phase=Applications

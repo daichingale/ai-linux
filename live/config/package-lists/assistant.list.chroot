@@ -1,0 +1,12 @@
+# AIアシスタント(Python + GTK3)の依存
+python3
+python3-gi
+gir1.2-gtk-3.0
+libgtk-3-bin
+xdotool
+x11-xkb-utils
+x11-xserver-utils
+pulseaudio-utils
+xfconf
+calamares
+calamares-settings-debian

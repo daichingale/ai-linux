@@ -1,0 +1,25 @@
+#!/bin/bash
+# ISOをビルドする。要 root(sudo) / Debian系ホスト / 空き20GB以上。
+#   ./scripts/build.sh            モデル入り (約3GB)
+#   NO_MODEL=1 ./scripts/build.sh モデルなし (初回に ai-linux-model-pull で取得)
+# プロキシ経由でしか外に出られない環境: APT_PROXY=http://host:port HTTPS_PROXY=... を付ける
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+"$ROOT/scripts/fetch-assets.sh"
+INC="$ROOT/live/config/includes.chroot_after_packages"
+rm -rf "$INC/usr/local/lib/ollama" "$INC/usr/lib/ai-linux/ai_assistant" "$INC/usr/share/ai-linux"
+mkdir -p "$INC/usr/local/lib" "$INC/usr/share/ai-linux" "$INC/usr/lib/ai-linux"
+cp -a "$ROOT/cache/ollama-x/bin/ollama" "$INC/usr/local/bin/ollama"
+cp -a "$ROOT/cache/ollama-x/lib/ollama" "$INC/usr/local/lib/ollama"
+cp -a "$ROOT/ai-assistant/ai_assistant" "$INC/usr/lib/ai-linux/ai_assistant"
+find "$INC/usr/lib/ai-linux/ai_assistant" -name __pycache__ -prune -exec rm -rf {} +
+cp "$ROOT/cache/flathub.flatpakrepo" "$INC/usr/share/ai-linux/"
+if [ -z "${NO_MODEL:-}" ]; then cp -al "$ROOT/cache/models" "$INC/usr/share/ai-linux/ollama-models"; fi
+
+cd "$ROOT/live"
+sudo -E env APT_PROXY="${APT_PROXY:-}" lb clean >/dev/null 2>&1 || true
+sudo -E env APT_PROXY="${APT_PROXY:-}" lb config
+sudo -E env APT_PROXY="${APT_PROXY:-}" lb build
+mkdir -p "$ROOT/out"
+sudo mv -f "$ROOT"/live/*.iso "$ROOT/out/" 
+ls -lh "$ROOT/out"/*.iso

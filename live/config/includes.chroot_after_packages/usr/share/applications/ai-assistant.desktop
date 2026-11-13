@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=AI Assistant
+Name[ja]=AIアシスタント
+Comment=ローカルAIに話しかけてPCを操作する (Super+Space)
+Exec=ai-assistant
+Icon=help-browser
+Terminal=false
+Categories=Utility;System;
+StartupNotify=false
