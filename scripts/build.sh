@@ -14,7 +14,7 @@ cp -a "$ROOT/cache/ollama-x/lib/ollama" "$INC/usr/local/lib/ollama"
 cp -a "$ROOT/ai-assistant/ai_assistant" "$INC/usr/lib/ai-linux/ai_assistant"
 find "$INC/usr/lib/ai-linux/ai_assistant" -name __pycache__ -prune -exec rm -rf {} +
 cp "$ROOT/cache/flathub.flatpakrepo" "$INC/usr/share/ai-linux/"
-if [ -z "${NO_MODEL:-}" ]; then cp -al "$ROOT/cache/models" "$INC/usr/share/ai-linux/ollama-models"; fi
+if [ -z "${NO_MODEL:-}" ]; then rsync -a --exclude="*.box-store-snap-*" --link-dest="$ROOT/cache/models" "$ROOT/cache/models/" "$INC/usr/share/ai-linux/ollama-models/"; fi
 
 cd "$ROOT/live"
 sudo -E env APT_PROXY="${APT_PROXY:-}" lb clean >/dev/null 2>&1 || true

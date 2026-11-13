@@ -22,3 +22,4 @@ live/live-image-*
 live/chroot.*
 **/__pycache__/
 *.pyc
+live/config/apt/

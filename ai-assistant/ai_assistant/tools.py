@@ -127,7 +127,7 @@ def _gate(tool: str, verdict: Verdict, confirm: Confirm, why: str = "") -> Optio
         audit.log("confirm", tool=tool, command=verdict.command, reasons=verdict.reasons,
                   decision="approved" if ok else "denied")
         if not ok:
-            return "ユーザーが実行を拒否しました。実行していません。"
+            return "【拒否】ユーザーが実行を拒否したので、操作は一切行われていません。「実行しました」「削除しました」などと答えず、実行されなかったと正直に伝えてください。"
         return None
     audit.log("auto", tool=tool, command=verdict.command)
     return None

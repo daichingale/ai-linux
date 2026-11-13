@@ -1,0 +1,29 @@
+#!/bin/bash
+# ISOをQEMUで(ヘッドレス)起動し、QEMUモニタ経由でスクリーンショットを撮る。
+#   ./scripts/qemu-boot-test.sh [ISO] [起動待ち秒数=120] [RAM_MB=4096]
+# KVM が使えれば自動で使う(なければ TCG で動くが遅い)。
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+ISO="${1:-$(ls -t "$ROOT"/out/*.iso | head -1)}"
+WAIT="${2:-120}"; RAM="${3:-4096}"
+ART="$ROOT/artifacts"; mkdir -p "$ART"
+SOCK=/tmp/ai-linux-qemu-mon.sock; sudo rm -f "$SOCK" 2>/dev/null || rm -f "$SOCK"
+ACCEL=tcg; SUDO=""
+if [ -w /dev/kvm ]; then ACCEL=kvm; elif sudo -n test -w /dev/kvm 2>/dev/null; then ACCEL=kvm; SUDO=sudo; fi
+ACCEL="${ACCEL_OVERRIDE:-$ACCEL}"
+echo "ISO=$ISO accel=$ACCEL ram=${RAM}MB"
+$SUDO qemu-system-x86_64 -machine q35,accel=$ACCEL -cpu max -smp ${SMP:-4} -m "$RAM" \
+  -cdrom "$ISO" -boot d -vga std -display none \
+  -monitor unix:$SOCK,server,nowait -serial file:/tmp/ai-linux-serial.log \
+  -netdev user,id=n0 -device virtio-net-pci,netdev=n0 \
+  </dev/null >"$ART/qemu.log" 2>&1 &
+sleep 2
+mon() { (echo "$1"; sleep 2) | $SUDO socat - UNIX-CONNECT:$SOCK >/dev/null; }
+shot() { mon "screendump /tmp/ai-linux-shot.ppm"; sleep 1; $SUDO chmod a+r /tmp/ai-linux-shot.ppm; convert /tmp/ai-linux-shot.ppm "$1"; echo "saved $1"; }
+sleep 3; mon "sendkey ret"   # ブートメニューは既定項目で進む
+sleep "$WAIT"
+shot "$ART/boot.png"
+if [ -n "${PRESS_SUPER_SPACE:-}" ]; then
+  mon "sendkey meta_l-spc"; sleep 15; shot "$ART/assistant.png"
+fi
+[ -n "${KEEP_RUNNING:-}" ] || { $SUDO pkill -f "qemu-system-x86_64.*ai-linux-qemu-mon"; echo "qemu stopped"; }

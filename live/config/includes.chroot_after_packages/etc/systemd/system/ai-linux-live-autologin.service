@@ -1,0 +1,13 @@
+[Unit]
+Description=ライブ起動時だけ自動ログインを有効にする
+ConditionKernelCommandLine=boot=live
+After=live-config.service
+Before=display-manager.service lightdm.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'mkdir -p /etc/lightdm/lightdm.conf.d && printf "[Seat:*]\\nautologin-user=user\\nautologin-user-timeout=0\\nuser-session=xfce\\n" > /etc/lightdm/lightdm.conf.d/60-ai-linux-live.conf'
+RemainAfterExit=yes
+
+[Install]
+WantedBy=graphical.target
