@@ -2,6 +2,7 @@
 set -e
 # --- ロケール ---
 locale-gen
+fc-cache -f || true
 update-locale LANG=ja_JP.UTF-8
 echo "Asia/Tokyo" > /etc/timezone
 ln -sf /usr/share/zoneinfo/Asia/Tokyo /etc/localtime

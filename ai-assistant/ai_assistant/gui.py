@@ -12,9 +12,19 @@ from .agent import Agent  # noqa: E402
 APP_ID = "jp.ailinux.Assistant"
 
 
+CSS = b"""
+window, window * { font-family: "Noto Sans CJK JP", "Noto Sans JP", sans-serif; }
+textview, entry { font-size: 11pt; }
+"""
+
+
 class Window(Gtk.ApplicationWindow):
     def __init__(self, app):
         super().__init__(application=app, title="AIアシスタント")
+        from gi.repository import Gdk
+        prov = Gtk.CssProvider()
+        prov.load_from_data(CSS)
+        Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), prov, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
         self.set_default_size(560, 640)
         self.set_icon_name("system-help")
         self.busy = False
@@ -30,7 +40,7 @@ class Window(Gtk.ApplicationWindow):
         self.buf = self.view.get_buffer()
         self.buf.create_tag("user", weight=700, foreground="#1a5fb4")
         self.buf.create_tag("ai", weight=700, foreground="#26a269")
-        self.buf.create_tag("tool", foreground="#77767b", scale=0.9, family="monospace")
+        self.buf.create_tag("tool", foreground="#77767b", scale=0.9)
         sw.add(self.view)
         box.pack_start(sw, True, True, 0)
 
