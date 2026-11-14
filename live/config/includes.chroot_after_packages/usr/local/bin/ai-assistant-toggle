@@ -1,0 +1,4 @@
+#!/bin/sh
+# Super+Space から呼ぶ。常駐中のアシスタントを D-Bus で即座に開閉する(なければ起動)。
+gdbus call --session --dest jp.ailinux.Assistant --object-path /jp/ailinux/Assistant \
+  --method org.freedesktop.Application.Activate '{}' >/dev/null 2>&1 || exec ai-assistant

@@ -15,7 +15,7 @@ if [ -d /usr/share/ai-linux/ollama-models ]; then
 fi
 chown -R ollama:ollama /var/lib/ollama
 chmod 755 /usr/local/bin/ollama /usr/local/bin/ai-assistant
-systemctl enable ollama.service ai-linux-live-autologin.service
+systemctl enable ollama.service ai-linux-live-autologin.service ai-linux-memreport.service
 # --- Flatpak (Flathub 登録は設定のみ。インストールはネットワーク接続後) ---
 if [ -f /usr/share/ai-linux/flathub.flatpakrepo ]; then
   flatpak remote-add --system --if-not-exists flathub /usr/share/ai-linux/flathub.flatpakrepo || true
@@ -29,3 +29,14 @@ chmod +x /etc/skel/Desktop/*.desktop 2>/dev/null || true
 # --- ライブ用ユーザーは sudo をパスワードなしにする (live-config が設定。念のため) ---
 # 軽量化: 不要なドキュメント/ロケールを除去
 rm -rf /usr/share/doc/* /usr/share/man/* 2>/dev/null || true
+
+# --- 起動を速くする: 不要なタイマー/待ち合わせを止める ---
+for u in apt-daily.timer apt-daily-upgrade.timer man-db.timer dpkg-db-backup.timer e2scrub_all.timer fstrim.timer motd-news.timer; do
+  systemctl disable "$u" 2>/dev/null || true; systemctl mask "$u" 2>/dev/null || true
+done
+systemctl mask NetworkManager-wait-online.service 2>/dev/null || true
+# --- インストーラーの表示名を日本語に ---
+for f in /usr/share/applications/calamares-install-debian.desktop /etc/skel/Desktop/calamares-install-debian.desktop; do
+  [ -f "$f" ] || continue
+  sed -i -e '/^Name\(\[.*\]\)\?=/d' -e '/^GenericName\(\[.*\]\)\?=/d' -e '/^\[Desktop Entry\]/a Name=PCにインストール\nName[ja]=PCにインストール\nGenericName=PCにインストール' "$f"
+done

@@ -41,14 +41,29 @@ TOOLS_SPEC = [
         "name": "system_info", "description": "OS・メモリ・ディスク・稼働時間などPCの状態を調べる(読み取り専用)。",
         "parameters": {"type": "object", "properties": {}}}},
     {"type": "function", "function": {
-        "name": "get_setting", "description": "設定の現在値を読む。name は volume, theme, timezone, keyboard, display, network, locale のどれか。",
+        "name": "get_setting", "description": "設定の現在値を読む。name は volume, brightness, wifi, theme, timezone, keyboard, display, network, locale のどれか。",
         "parameters": {"type": "object", "properties": {"name": {"type": "string"}}, "required": ["name"]}}},
     {"type": "function", "function": {
-        "name": "set_setting", "description": "設定を変更する(必ずユーザー確認が出る)。name は volume(0-100), mute(on/off), theme(例 Adwaita-dark), timezone(例 Asia/Tokyo), keyboard(例 jp, us)。",
+        "name": "set_setting", "description": "設定を変更する(必ずユーザー確認が出る)。name は volume(0-100), mute(on/off), brightness(1-100), wifi(on/off), resolution(例 1920x1080), theme(例 Adwaita-dark), timezone(例 Asia/Tokyo), keyboard(例 jp, us)。",
         "parameters": {"type": "object", "properties": {"name": {"type": "string"}, "value": {"type": "string"}}, "required": ["name", "value"]}}},
     {"type": "function", "function": {
         "name": "open_app", "description": "アプリを起動する。例: firefox, ファイルマネージャー, ターミナル。",
         "parameters": {"type": "object", "properties": {"name": {"type": "string"}}, "required": ["name"]}}},
+    {"type": "function", "function": {
+        "name": "open_file", "description": "ファイルやフォルダを標準のアプリで開く(例: PDF、画像、フォルダ)。実行ファイルやスクリプトは確認が出る。",
+        "parameters": {"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"]}}},
+    {"type": "function", "function": {
+        "name": "open_url", "description": "ブラウザでURLを開く(通信を伴うので確認が出る)。",
+        "parameters": {"type": "object", "properties": {"url": {"type": "string"}}, "required": ["url"]}}},
+    {"type": "function", "function": {
+        "name": "wifi_list", "description": "近くのWi-Fiネットワークを一覧する(読み取り専用)。",
+        "parameters": {"type": "object", "properties": {}}}},
+    {"type": "function", "function": {
+        "name": "search_apps", "description": "Flathub でアプリを検索する(読み取り専用、ネット接続が必要)。結果のアプリID(例 org.videolan.VLC)を install_app に渡す。",
+        "parameters": {"type": "object", "properties": {"query": {"type": "string"}}, "required": ["query"]}}},
+    {"type": "function", "function": {
+        "name": "install_app", "description": "Flatpak でアプリをインストールする(必ず確認が出る)。app_id は search_apps で調べたID。",
+        "parameters": {"type": "object", "properties": {"app_id": {"type": "string"}}, "required": ["app_id"]}}},
     {"type": "function", "function": {
         "name": "run_command", "description": "シェルコマンドを実行する。読み取り専用のものは自動実行、それ以外(削除・sudo・インストール・設定変更・通信)は必ずユーザー確認が出る。",
         "parameters": {"type": "object", "properties": {
@@ -63,7 +78,32 @@ def _vol(v):
         raise ValueError("volume は 0〜100")
     return ["pactl", "set-sink-volume", "@DEFAULT_SINK@", f"{n}%"]
 
+def _bright(v):
+    n = int(re.sub(r"[^0-9]", "", v))
+    if not 1 <= n <= 100:
+        raise ValueError("brightness は 1〜100")
+    return ["brightnessctl", "set", f"{n}%"]
+
+
+def _primary_output():
+    out = subprocess.run(["xrandr", "--query"], capture_output=True, text=True).stdout
+    names = [l.split()[0] for l in out.splitlines() if " connected" in l]
+    prim = [l.split()[0] for l in out.splitlines() if " connected primary" in l]
+    if not (prim or names):
+        raise ValueError("ディスプレイが見つかりません")
+    return (prim or names)[0]
+
+
+def _res(v):
+    if not re.fullmatch(r"\d{3,5}x\d{3,5}", v):
+        raise ValueError("解像度は 1920x1080 の形式")
+    return ["xrandr", "--output", _primary_output(), "--mode", v]
+
+
 SET_SETTINGS: dict = {
+    "brightness": _bright,
+    "wifi": lambda v: ["nmcli", "radio", "wifi", {"on": "on", "off": "off"}[v.lower()]],
+    "resolution": _res,
     "volume": _vol,
     "mute": lambda v: ["pactl", "set-sink-mute", "@DEFAULT_SINK@", {"on": "1", "off": "0", "1": "1", "0": "0"}[v.lower()]],
     "theme": lambda v: (_ for _ in ()).throw(ValueError("テーマ名が不正")) if not re.fullmatch(r"[\w .+-]{1,40}", v) else
@@ -74,6 +114,8 @@ SET_SETTINGS: dict = {
                 ["setxkbmap", v],
 }
 GET_SETTINGS: dict = {
+    "brightness": ["brightnessctl", "-m", "info"],
+    "wifi": ["nmcli", "radio", "wifi"],
     "volume": ["pactl", "get-sink-volume", "@DEFAULT_SINK@"],
     "theme": ["xfconf-query", "-c", "xsettings", "-p", "/Net/ThemeName"],
     "timezone": ["timedatectl", "show", "-p", "Timezone", "--value"],
@@ -226,6 +268,21 @@ def open_app(name: str) -> str:
     return f"{app_id} を起動しました"
 
 
+EXEC_EXT = (".sh", ".desktop", ".run", ".appimage", ".bin", ".py", ".jar", ".bat", ".exe")
+
+
+def open_file(path: str) -> str:
+    p = os.path.expanduser(path)
+    if not os.path.exists(p):
+        return f"見つかりません: {p}"
+    subprocess.Popen(["xdg-open", p], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                     start_new_session=True)
+    return f"開きました: {p}"
+
+
+FLATHUB_REMOTE = "flatpak remote-add --user --if-not-exists flathub /usr/share/ai-linux/flathub.flatpakrepo"
+
+
 # ---- ディスパッチ -----------------------------------------------------------
 def execute(name: str, args: dict, confirm: Confirm) -> str:
     """ツール呼び出しを安全確認つきで実行して結果文字列を返す。"""
@@ -266,6 +323,36 @@ def execute(name: str, args: dict, confirm: Confirm) -> str:
         if name == "open_app":
             audit.log("auto", tool=name, command=args.get("name"))
             return open_app(args["name"])
+        if name == "open_file":
+            p = os.path.expanduser(args["path"])
+            risky = (os.path.isfile(p) and os.access(p, os.X_OK)) or p.lower().endswith(EXEC_EXT) or is_sensitive_path(p)
+            err = _gate(name, Verdict(CONFIRM if risky else SAFE, ["実行ファイル/スクリプト/機密ファイルを開く"], f"xdg-open {p}"), confirm)
+            return err or open_file(p)
+        if name == "open_url":
+            u = args["url"]
+            if not re.fullmatch(r"https?://[^\s'\"`;|&<>]+", u):
+                return "URLは http(s):// で始まる形式にしてください"
+            err = _gate(name, Verdict(CONFIRM, ["ネットワーク"], f"xdg-open '{u}'"), confirm)
+            return err or run_shell(f"xdg-open '{u}'")
+        if name == "wifi_list":
+            audit.log("auto", tool=name)
+            return run_shell("nmcli -t -f SSID,SIGNAL,SECURITY device wifi list")
+        if name == "search_apps":
+            q = args["query"]
+            if not re.fullmatch(r"[\w .+-]{1,60}", q):
+                return "検索語が不正です"
+            audit.log("auto", tool=name, command=f"flatpak search {q}")
+            out = run_shell(f"flatpak search --columns=application,name {_sh_quote([q])}")
+            if "エラー" in out or "error" in out.lower() or "[終了コード 0]" not in out:
+                out += "\n(Flathub に接続できない場合はネット接続を確認してください)"
+            return out
+        if name == "install_app":
+            aid = args.get("app_id", "")
+            if not re.fullmatch(r"[A-Za-z0-9_]+(\.[A-Za-z0-9_-]+){2,}", aid):
+                return "app_id は org.videolan.VLC のような形式です。先に search_apps で調べてください。"
+            cmd = f"{FLATHUB_REMOTE} && flatpak install --user -y --noninteractive flathub {aid}"
+            err = _gate(name, Verdict(CONFIRM, ["パッケージ変更", "ネットワーク"], cmd), confirm)
+            return err or run_shell(cmd)
         if name == "run_command":
             v = classify(args["command"])
             err = _gate(name, v, confirm, args.get("reason", ""))

@@ -10,3 +10,7 @@ pulseaudio-utils
 xfconf
 calamares
 calamares-settings-debian
+# 操作用ツール・軽量化
+brightnessctl
+systemd-zram-generator
+libglib2.0-bin

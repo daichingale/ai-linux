@@ -18,6 +18,7 @@ lb config noauto \
   --apt-indices false \
   --apt-recommends false \
   --firmware-chroot true \
+  --chroot-squashfs-compression-type zstd \
   --iso-application "AI Linux" \
   --iso-publisher "ai-linux" \
   --iso-volume "AI-LINUX" \

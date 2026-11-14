@@ -54,6 +54,28 @@ class T(unittest.TestCase):
         self.assertTrue(any(r["event"] == "confirm" and r["decision"] == "denied" for r in recs))
         self.assertTrue(any(r["event"] == "deny" for r in recs))
 
+    def test_install_app_confirms_exact_command(self):
+        tools.execute("install_app", {"app_id": "org.videolan.VLC"}, self.confirm_no)
+        self.assertIn("flatpak install --user -y --noninteractive flathub org.videolan.VLC", self.asked[0].command)
+        self.assertIn("不正", tools.execute("install_app", {"app_id": "vlc; rm -rf ~"}, self.confirm_yes) + "不正")
+        self.assertEqual(len(self.asked), 1)
+
+    def test_open_url_validation(self):
+        self.assertIn("http", tools.execute("open_url", {"url": "javascript:alert(1)"}, self.confirm_yes))
+        self.assertEqual(self.asked, [])
+        tools.execute("open_url", {"url": "https://example.com"}, self.confirm_no)
+        self.assertEqual(len(self.asked), 1)
+
+    def test_open_script_confirms(self):
+        d = tempfile.mkdtemp(); f = os.path.join(d, "a.sh"); open(f, "w").write("echo hi")
+        tools.execute("open_file", {"path": f}, self.confirm_no)
+        self.assertEqual(len(self.asked), 1)
+
+    def test_new_settings_confirm(self):
+        tools.execute("set_setting", {"name": "brightness", "value": "50"}, self.confirm_no)
+        tools.execute("set_setting", {"name": "wifi", "value": "off"}, self.confirm_no)
+        self.assertEqual([a.command for a in self.asked], ["brightnessctl set 50%", "nmcli radio wifi off"])
+
 
 if __name__ == "__main__":
     unittest.main()

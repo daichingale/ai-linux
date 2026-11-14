@@ -1,0 +1,11 @@
+[Unit]
+Description=(テスト用)起動後のメモリ使用量をシリアルに出力
+ConditionKernelCommandLine=ai-linux.memreport
+After=graphical.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/ai-linux/memreport.sh 150
+
+[Install]
+WantedBy=graphical.target

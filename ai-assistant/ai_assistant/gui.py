@@ -172,18 +172,29 @@ class App(Gtk.Application):
         self.win = None
         self.show_on_start = show
 
+    def do_startup(self):
+        Gtk.Application.do_startup(self)
+        self.hold()  # ウィンドウを閉じても常駐し、Super+Space で即座に開けるようにする
+        threading.Thread(target=ollama_client.preload, daemon=True).start()
+
     def do_activate(self):
-        # 2回目以降の起動(Super+Space)は表示/非表示の切り替え
+        # 初回: 作成(常駐起動なら表示しない)。以降の起動(Super+Space)は表示/非表示の切り替え
         if self.win is None:
             self.win = Window(self)
-            self.win.show_all()
+            if self.show_on_start:
+                self.show_win()
+            self.show_on_start = True
             return
         if self.win.is_visible() and self.win.is_active():
             self.win.hide()
         else:
-            self.win.show_all()
-            self.win.present()
-            self.win.entry.grab_focus()
+            self.show_win()
+
+    def show_win(self):
+        self.win.show_all()
+        self.win.present_with_time(max(Gtk.get_current_event_time(), 1))
+        self.win.entry.grab_focus()
+        self.win.refresh_status()
 
 
 def run(show=True):
