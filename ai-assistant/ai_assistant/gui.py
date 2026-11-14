@@ -12,8 +12,8 @@ from .agent import Agent  # noqa: E402
 APP_ID = "jp.ailinux.Assistant"
 
 
+# 書体は指定しない: GTK の標準(xsettings の Gtk/FontName)に従うので、AIでの書体切替がすぐ反映される
 CSS = b"""
-window, window * { font-family: sans-serif; }
 textview, entry { font-size: 11pt; }
 """
 

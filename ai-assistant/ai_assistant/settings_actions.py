@@ -284,13 +284,14 @@ def _norm_family(v, cur):
 def _cmds_family(v):
     """画面の書体(UI)を変える。等幅は対になる書体に、fontconfig の利用者設定も更新する。"""
     if not v:
-        return xf_cmds("xsettings", "/Gtk/FontName", "string", None) + xf_cmds("xsettings", "/Gtk/MonospaceFontName", "string", None) + \
-            [["@pref", "set", "font_family", ""], ["@pref", "set", "mono_font", ""]] + _fontconf_cmd()
+        return [["@pref", "set", "font_family", ""], ["@pref", "set", "mono_font", ""]] + _fontconf_cmd() + \
+            xf_cmds("xsettings", "/Gtk/FontName", "string", None) + xf_cmds("xsettings", "/Gtk/MonospaceFontName", "string", None)
     _, size = _cur_ui_font()
     mono = fontconf.SANS[v]
-    return (xf_cmds("xsettings", "/Gtk/FontName", "string", f"{v} {size}")
-            + xf_cmds("xsettings", "/Gtk/MonospaceFontName", "string", f"{mono} {size}")
-            + [["@pref", "set", "font_family", v], ["@pref", "set", "mono_font", mono]] + _fontconf_cmd())
+    # fontconfig を先に書く: xfconf の変更で動作中のアプリが書体を引き直す時点で、設定が新しくなっているように
+    return ([["@pref", "set", "font_family", v], ["@pref", "set", "mono_font", mono]] + _fontconf_cmd()
+            + xf_cmds("xsettings", "/Gtk/FontName", "string", f"{v} {size}")
+            + xf_cmds("xsettings", "/Gtk/MonospaceFontName", "string", f"{mono} {size}"))
 
 
 def _norm_mono(v, cur):
@@ -302,9 +303,9 @@ def _norm_mono(v, cur):
 
 def _cmds_mono(v):
     if not v:
-        return xf_cmds("xsettings", "/Gtk/MonospaceFontName", "string", None) + [["@pref", "set", "mono_font", ""]] + _fontconf_cmd()
+        return [["@pref", "set", "mono_font", ""]] + _fontconf_cmd() + xf_cmds("xsettings", "/Gtk/MonospaceFontName", "string", None)
     _, size = _cur_mono_font()
-    return xf_cmds("xsettings", "/Gtk/MonospaceFontName", "string", f"{v} {size}") + [["@pref", "set", "mono_font", v]] + _fontconf_cmd()
+    return [["@pref", "set", "mono_font", v]] + _fontconf_cmd() + xf_cmds("xsettings", "/Gtk/MonospaceFontName", "string", f"{v} {size}")
 
 
 # ---- ネットワーク・Bluetooth -----------------------------------------------------

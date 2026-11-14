@@ -40,7 +40,7 @@ if [ -n "${IME_TEST_TEXT:-}" ]; then   # Super+J の入力支援ポップアッ�
   mon "sendkey ret"; sleep "${IME_WAIT:-45}"; shot "$ART/ime-assist.png"
 fi
 if [ -n "${VM_SCRIPT:-}" ]; then   # 操作シナリオ(; 区切り): t:英数字を入力してEnter / w:秒待つ / s:名前でスクリーンショット / ok:確認ダイアログで実行を選ぶ / no:やめる / k:キー
-  keyname() { case "$1" in " ") echo spc;; "/") echo slash;; "-") echo minus;; ",") echo comma;; ".") echo dot;; [A-Z]) echo "shift-$(echo $1 | tr A-Z a-z)";; *) echo "$1";; esac; }
+  keyname() { case "$1" in " ") echo spc;; "/") echo slash;; "-") echo minus;; ",") echo comma;; ".") echo dot;; ":") echo shift-semicolon;; "=") echo equal;; "_") echo shift-minus;; [A-Z]) echo "shift-$(echo $1 | tr A-Z a-z)";; *) echo "$1";; esac; }
   IFS=';' read -ra STEPS <<<"$VM_SCRIPT"
   for st in "${STEPS[@]}"; do
     arg="${st#*:}"

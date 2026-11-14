@@ -5,6 +5,7 @@
       <property name="override" type="bool" value="true"/>
       <property name="&lt;Super&gt;space" type="string" value="ai-assistant-toggle"/>
       <property name="&lt;Super&gt;j" type="string" value="ai-ime-assist"/>
+      <property name="&lt;Primary&gt;&lt;Alt&gt;t" type="string" value="xfce4-terminal"/>
     </property>
   </property>
 </channel>
