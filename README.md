@@ -202,3 +202,6 @@ cd ai-assistant && python3 -m unittest discover -s tests   # 安全判定とツ�
 - Secure Boot 用の署名は未対応(Debian 標準の shim は使わず grub-efi のみ)。
 - 実機USBでの起動確認は未実施(QEMU のみ)。
 - 設計書にある「アプリごとの権限管理UI」「ポリシーファイル」は未実装。
+
+## USBメモリへの書き込み(Windows)
+`usb-writer/` に専用の書き込みツール(単体exe・日本語UI・書き込み後に読み戻して検証)があります。使い方と安全の仕組みは [usb-writer/README.md](usb-writer/README.md)。`./usb-writer/build.sh` で `out/AI-Linux-USB-Writer.exe` を作ります。
