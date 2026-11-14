@@ -39,4 +39,19 @@ if [ -n "${IME_TEST_TEXT:-}" ]; then   # Super+J の入力支援ポップアッ�
   for ch in $(echo "$IME_TEST_TEXT" | sed 's/./& /g'); do mon "sendkey $ch"; done
   mon "sendkey ret"; sleep "${IME_WAIT:-45}"; shot "$ART/ime-assist.png"
 fi
+if [ -n "${VM_SCRIPT:-}" ]; then   # 操作シナリオ(; 区切り): t:英数字を入力してEnter / w:秒待つ / s:名前でスクリーンショット / ok:確認ダイアログで実行を選ぶ / no:やめる / k:キー
+  keyname() { case "$1" in " ") echo spc;; "/") echo slash;; "-") echo minus;; ",") echo comma;; ".") echo dot;; [A-Z]) echo "shift-$(echo $1 | tr A-Z a-z)";; *) echo "$1";; esac; }
+  IFS=';' read -ra STEPS <<<"$VM_SCRIPT"
+  for st in "${STEPS[@]}"; do
+    arg="${st#*:}"
+    case "$st" in
+      t:*) for ((i=0;i<${#arg};i++)); do mon "sendkey $(keyname "${arg:$i:1}")"; done; mon "sendkey ret";;
+      w:*) sleep "$arg";;
+      s:*) shot "$ART/$arg.png";;
+      ok) mon "sendkey tab"; mon "sendkey tab"; mon "sendkey tab"; mon "sendkey ret";;
+      no) mon "sendkey ret";;
+      k:*) mon "sendkey $arg";;
+    esac
+  done
+fi
 [ -n "${KEEP_RUNNING:-}" ] || { $SUDO pkill -f "qemu-system-x86_64.*ai-linux-qemu-mon"; echo "qemu stopped"; }
