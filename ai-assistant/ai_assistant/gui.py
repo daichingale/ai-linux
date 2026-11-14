@@ -28,6 +28,7 @@ class Window(Gtk.ApplicationWindow):
         self.set_default_size(560, 640)
         self.set_icon_name("ai-assistant")
         self.busy = False
+        self.ime_last = []
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin=8)
         self.add(box)
 
@@ -51,6 +52,10 @@ class Window(Gtk.ApplicationWindow):
         self.btn.connect("clicked", self.on_send)
         row.pack_start(self.entry, True, True, 0)
         row.pack_start(self.btn, False, False, 0)
+        ime = Gtk.Button(label="入力支援")
+        ime.set_tooltip_text("文章の変換・校正・敬語・続き (Super+J)")
+        ime.connect("clicked", lambda *_: self.get_application().on_ime(text=self.entry.get_text()))
+        row.pack_start(ime, False, False, 0)
         box.pack_start(row, False, False, 0)
 
         hint = Gtk.Label(label="危険な操作は実行前に必ず確認が出ます  ·  Esc で閉じる  ·  操作の記録: ~/.local/share/ai-assistant/audit.log", xalign=0)
@@ -62,7 +67,7 @@ class Window(Gtk.ApplicationWindow):
         self.connect("key-press-event", self.on_key)
         self.connect("delete-event", lambda w, e: (w.hide(), True)[1])
         self.append("ai", "AIアシスタント\n")
-        self.append(None, "「PDFのファイルを探して」「音量を30%にして」「メモリの空きを教えて」など話しかけてください。\n\n")
+        self.append(None, "「PDFのファイルを探して」「音量を30%にして」「メモリの空きを教えて」など話しかけてください。\n入力支援: /変換 /校正 /敬語 /続き + 文章(どのアプリでも Super+J)\n\n")
         self.refresh_status()
         self.entry.grab_focus()
 
@@ -100,12 +105,50 @@ class Window(Gtk.ApplicationWindow):
         if not text or self.busy:
             return
         self.entry.set_text("")
+        if text.startswith("/"):
+            return self.on_slash(text)
         self.busy = True
         self.btn.set_sensitive(False)
         self.append("user", "あなた: ")
         self.append(None, text + "\n")
         self.append("ai", "AI: ")
         threading.Thread(target=self.worker, args=(text,), daemon=True).start()
+
+    # --- 入力支援(/変換 /校正 /敬語 /続き)---
+    def on_slash(self, text):
+        from . import ime_assist
+        head, _, rest = text[1:].partition(" ")
+        rest = rest.strip()
+        if head.isdigit():  # /1 /2 /3: 直前の候補をクリップボードへ(貼り付けは自分で)
+            n = int(head) - 1
+            if 0 <= n < len(self.ime_last):
+                from gi.repository import Gdk
+                Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(self.ime_last[n], -1)
+                self.append("tool", f"[コピーしました] {self.ime_last[n]}\n  Ctrl+V で貼り付けられます\n\n")
+            else:
+                self.append("tool", "その番号の候補はありません\n\n")
+            return
+        mode = ime_assist.MODE_ALIASES.get(head)
+        if not mode or not rest:
+            self.append("tool", "入力支援: /変換 かな・ローマ字 | /校正 文 | /敬語 文 | /続き 文   (結果は /1 /2 /3 でコピー)\n"
+                                "どのアプリでも Super+J でポップアップから直接貼り付けられます\n\n")
+            return
+        self.busy = True
+        self.btn.set_sensitive(False)
+        self.append("user", f"{ime_assist.MODES[mode]}: ")
+        self.append(None, rest + "\n")
+
+        def work():
+            try:
+                res = ime_assist.suggest(mode, rest)
+                self.ime_last = [ime_assist.to_replacement(mode, rest, c) for c in res]
+                body = "".join(f"  {i + 1}. {c}\n" for i, c in enumerate(res)) or "  (候補がありません)\n"
+                GLib.idle_add(self.append, "ai", "候補:\n")
+                GLib.idle_add(self.append, None, body + ("  コピーするには /1 /2 …\n" if res else ""))
+            except Exception as e:  # noqa: BLE001
+                GLib.idle_add(self.append, None, f"[エラー] {e}\n")
+            GLib.idle_add(self.done)
+        threading.Thread(target=work, daemon=True).start()
 
     def worker(self, text):
         try:
@@ -170,10 +213,14 @@ class App(Gtk.Application):
     def __init__(self, show=True):
         super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.FLAGS_NONE)
         self.win = None
+        self.popup = None
         self.show_on_start = show
 
     def do_startup(self):
         Gtk.Application.do_startup(self)
+        act = Gio.SimpleAction.new("ime", None)
+        act.connect("activate", self.on_ime)
+        self.add_action(act)
         self.hold()  # ウィンドウを閉じても常駐し、Super+Space で即座に開けるようにする
         threading.Thread(target=ollama_client.preload, daemon=True).start()
 
@@ -190,6 +237,19 @@ class App(Gtk.Application):
         else:
             self.show_win()
 
+    def on_ime(self, *_args, text=None):
+        """Super+J: 入力支援ポップアップ。ウィンドウを出す前に選択文字と元のウィンドウを控える。"""
+        from . import ime_paste, ime_popup
+        prev = ime_paste.active_window()
+        if self.popup is None:
+            self.popup = ime_popup.Popup()
+        elif self.popup.is_visible() and self.popup.is_active():
+            self.popup.hide()
+            return
+        if text is None:
+            text = ime_popup.read_selection()
+        self.popup.present_for(text, prev)
+
     def show_win(self):
         self.win.show_all()
         self.win.present_with_time(max(Gtk.get_current_event_time(), 1))
@@ -197,5 +257,9 @@ class App(Gtk.Application):
         self.win.refresh_status()
 
 
-def run(show=True):
-    return App(show).run([])
+def run(show=True, ime=False):
+    app = App(show)
+    if ime:
+        # 常駐が無いとき: 起動直後にポップアップを開く
+        GLib.idle_add(lambda: app.on_ime() or False)
+    return app.run([])

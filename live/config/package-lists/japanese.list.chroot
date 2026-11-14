@@ -10,3 +10,5 @@ fcitx5-frontend-qt5
 fcitx5-config-qt
 im-config
 task-japanese
+# AI入力支援が文全体の変換に使う(Mozcを直接呼ぶ小さなヘルパー, 約1MB)
+emacs-mozc-bin

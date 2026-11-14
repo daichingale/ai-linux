@@ -27,3 +27,6 @@ live/.lock
 live/binary.modified_timestamps
 artifacts/qemu.log
 artifacts/serial.log
+live/config/includes.chroot_after_packages/etc/skel/.config/mozc/
+live/config/includes.chroot_after_packages/usr/share/licenses/ai-linux/
+build/

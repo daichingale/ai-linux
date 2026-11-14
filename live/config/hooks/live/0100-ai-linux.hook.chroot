@@ -28,7 +28,10 @@ fi
 chmod +x /etc/skel/Desktop/*.desktop 2>/dev/null || true
 # --- ライブ用ユーザーは sudo をパスワードなしにする (live-config が設定。念のため) ---
 # 軽量化: 不要なドキュメント/ロケールを除去
-rm -rf /usr/share/doc/* /usr/share/man/* 2>/dev/null || true
+# ドキュメントは削るが、ライセンス表示(copyright)は残す
+find /usr/share/doc -mindepth 1 \( -type f -o -type l \) ! -name copyright -delete 2>/dev/null || true
+find /usr/share/doc -mindepth 1 -type d -empty -delete 2>/dev/null || true
+rm -rf /usr/share/man/* 2>/dev/null || true
 
 # --- 起動を速くする: 不要なタイマー/待ち合わせを止める ---
 for u in apt-daily.timer apt-daily-upgrade.timer man-db.timer dpkg-db-backup.timer e2scrub_all.timer fstrim.timer motd-news.timer; do

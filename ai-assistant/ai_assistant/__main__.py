@@ -15,6 +15,7 @@ def main():
     ap = argparse.ArgumentParser(prog="ai-assistant")
     ap.add_argument("--cli", metavar="PROMPT", help="GUIなしで1回質問する(端末で確認)")
     ap.add_argument("--no-show", action="store_true", help="起動時にウィンドウを出さない(常駐用)")
+    ap.add_argument("--ime", action="store_true", help="入力支援ポップアップを開く(常駐していなければ起動して開く)")
     a = ap.parse_args()
     if a.cli:
         from .agent import Agent
@@ -24,7 +25,7 @@ def main():
         print()
         return 0
     from .gui import run
-    return run(show=not a.no_show)
+    return run(show=not a.no_show and not a.ime, ime=a.ime)
 
 
 sys.exit(main())

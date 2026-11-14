@@ -1,0 +1,4 @@
+#!/bin/sh
+# Super+J から呼ぶ。常駐中のアシスタントに「入力支援」ポップアップを開かせる(なければ起動して開く)。
+gdbus call --session --dest jp.ailinux.Assistant --object-path /jp/ailinux/Assistant \
+  --method org.freedesktop.Application.ActivateAction ime '[]' '{}' >/dev/null 2>&1 || exec ai-assistant --ime

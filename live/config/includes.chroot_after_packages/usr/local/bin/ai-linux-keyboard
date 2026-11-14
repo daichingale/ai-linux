@@ -1,0 +1,14 @@
+#!/bin/sh
+# キーボード配列の切り替え: ai-linux-keyboard jp (日本語106) | us (英語101/104)
+case "$1" in
+  jp) L=jp; M=jp106 ;;
+  us) L=us; M=pc105 ;;
+  *) echo "使い方: ai-linux-keyboard jp|us   (現在: $(setxkbmap -query 2>/dev/null | awk '/layout/{print $2}'))"; exit 1 ;;
+esac
+P="$HOME/.config/fcitx5/profile"
+setxkbmap -model "$M" -layout "$L" 2>/dev/null
+if [ -f "$P" ]; then
+  sed -i "s/^Default Layout=.*/Default Layout=$L/; s/^Name=keyboard-.*/Name=keyboard-$L/" "$P"
+  fcitx5-remote -r >/dev/null 2>&1
+fi
+echo "キーボード配列: $L"

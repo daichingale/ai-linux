@@ -1,0 +1,18 @@
+[Hotkey]
+# 候補一覧のページ送りなどは既定のまま
+EnumerateWithTriggerKeys=True
+EnumerateSkipFirst=False
+
+[Hotkey/TriggerKeys]
+0=Control+space
+1=Zenkaku_Hankaku
+
+[Behavior]
+# 英数↔日本語の状態はアプリをまたいで共有する(ウィンドウごとに切り替わって戸惑わない)
+ShareInputState=All
+# 切り替えのたびに出る「入力方式の情報」ポップアップを出さない
+ShowInputMethodInformation=False
+ShowInputMethodInformationWhenFocusIn=False
+CompactInputMethodInformation=True
+ShowFirstInputMethodInformation=False
+DefaultPageSize=7

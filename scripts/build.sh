@@ -13,6 +13,14 @@ cp -a "$ROOT/cache/ollama-x/bin/ollama" "$INC/usr/local/bin/ollama"
 cp -a "$ROOT/cache/ollama-x/lib/ollama" "$INC/usr/local/lib/ollama"
 cp -a "$ROOT/ai-assistant/ai_assistant" "$INC/usr/lib/ai-linux/ai_assistant"
 find "$INC/usr/lib/ai-linux/ai_assistant" -name __pycache__ -prune -exec rm -rf {} +
+# --- Mozc の初期設定と追加辞書 (日本語入力の精度向上) ---
+"$ROOT/scripts/fetch-dicts.sh"
+[ -s "$ROOT/build/mozc/user_dictionary.db" ] || python3 "$ROOT/tools/gen-mozc-data.py"
+rm -rf "$INC/etc/skel/.config/mozc" "$INC/usr/share/licenses/ai-linux"
+mkdir -p "$INC/etc/skel/.config/mozc" "$INC/usr/share/licenses/ai-linux"
+cp "$ROOT/build/mozc/config1.db" "$ROOT/build/mozc/user_dictionary.db" "$INC/etc/skel/.config/mozc/"
+chmod 700 "$INC/etc/skel/.config/mozc"; chmod 600 "$INC/etc/skel/.config/mozc"/*
+cp "$ROOT/cache/dict/LICENSE-sudachidict" "$ROOT/cache/dict/LICENSE-place-names" "$ROOT/docs/DICTIONARIES.md" "$INC/usr/share/licenses/ai-linux/"
 cp "$ROOT/cache/flathub.flatpakrepo" "$INC/usr/share/ai-linux/"
 if [ -z "${NO_MODEL:-}" ]; then rsync -a --exclude="*.box-store-snap-*" --link-dest="$ROOT/cache/models" "$ROOT/cache/models/" "$INC/usr/share/ai-linux/ollama-models/"; fi
 
