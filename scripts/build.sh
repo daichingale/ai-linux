@@ -21,5 +21,11 @@ sudo -E env APT_PROXY="${APT_PROXY:-}" lb clean >/dev/null 2>&1 || true
 sudo -E env APT_PROXY="${APT_PROXY:-}" lb config
 sudo -E env APT_PROXY="${APT_PROXY:-}" lb build
 mkdir -p "$ROOT/out"
+# (一部の環境ではスナップショット用の複製ファイルが live/ に混入するので除く)
+if ls "$ROOT"/live/binary/live/*.box-store-snap-* >/dev/null 2>&1; then
+  ISO="$(ls "$ROOT"/live/*.iso | head -1)"
+  sudo xorriso -indev "$ISO" -outdev "$ISO.clean" -rm '/live/*.box-store-snap-*' -- -boot_image any replay
+  sudo mv -f "$ISO.clean" "$ISO"
+fi
 sudo mv -f "$ROOT"/live/*.iso "$ROOT/out/" 
 ls -lh "$ROOT/out"/*.iso
