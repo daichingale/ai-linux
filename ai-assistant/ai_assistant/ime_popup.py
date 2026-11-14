@@ -37,6 +37,9 @@ def markup_for(mode: str, original: str, cand: str) -> str:
 class Popup(Gtk.Window):
     def __init__(self):
         super().__init__(title="AI入力支援", type=Gtk.WindowType.TOPLEVEL)
+        from . import style
+        style.apply()
+        style.translucent(self, 0.95)
         self.set_default_size(520, -1)
         self.set_keep_above(True)
         self.set_skip_taskbar_hint(True)

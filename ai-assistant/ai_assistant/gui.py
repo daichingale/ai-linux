@@ -12,19 +12,15 @@ from .agent import Agent  # noqa: E402
 APP_ID = "jp.ailinux.Assistant"
 
 
-# 書体は指定しない: GTK の標準(xsettings の Gtk/FontName)に従うので、AIでの書体切替がすぐ反映される
-CSS = b"""
-textview, entry { font-size: 11pt; }
-"""
 
 
 class Window(Gtk.ApplicationWindow):
     def __init__(self, app):
         super().__init__(application=app, title="AIアシスタント")
         from gi.repository import Gdk
-        prov = Gtk.CssProvider()
-        prov.load_from_data(CSS)
-        Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), prov, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        from . import style
+        style.apply()
+        style.translucent(self, 0.97)
         self.set_default_size(560, 640)
         self.set_icon_name("ai-assistant")
         self.busy = False
@@ -37,7 +33,7 @@ class Window(Gtk.ApplicationWindow):
 
         sw = Gtk.ScrolledWindow()
         sw.set_vexpand(True)
-        self.view = Gtk.TextView(editable=False, wrap_mode=Gtk.WrapMode.WORD_CHAR, left_margin=6, right_margin=6)
+        self.view = Gtk.TextView(editable=False, wrap_mode=Gtk.WrapMode.WORD_CHAR, left_margin=10, right_margin=10, top_margin=6, bottom_margin=6, pixels_below_lines=3, pixels_above_lines=1)
         self.buf = self.view.get_buffer()
         self.buf.create_tag("user", weight=700, foreground="#1a5fb4")
         self.buf.create_tag("ai", weight=700, foreground="#26a269")

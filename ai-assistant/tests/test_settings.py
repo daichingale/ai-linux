@@ -58,7 +58,7 @@ class Flow(Env):
         req = self.asked[0]
         self.assertEqual(req.changes, [("ダークモード", "オフ", "オン"), ("画面の明るさ", "50%", "70%")])
         self.assertIn("変更しました", r)
-        self.assertEqual(self.sys.xf[("xsettings", "/Net/ThemeName")], "Adwaita-dark")
+        self.assertEqual(self.sys.xf[("xsettings", "/Net/ThemeName")], "WhiteSur-Dark-solid")
         self.assertEqual(self.sys.bright, 70)
 
     def test_denied_changes_nothing(self):
@@ -75,7 +75,7 @@ class Flow(Env):
         r = settings_flow.undo_last(self.yes)
         self.assertIn("元に戻しました", r)
         self.assertEqual(self.sys.vol, 30)
-        self.assertEqual(self.sys.xf[("xsettings", "/Net/ThemeName")], "Adwaita")
+        self.assertEqual(self.sys.xf[("xsettings", "/Net/ThemeName")], "WhiteSur-Light-solid")
         self.assertEqual(self.sys.xf[("xsettings", "/Gtk/FontName")], "Noto Sans CJK JP 10")
         self.assertEqual(self.asked[0].tool, "undo")  # 取り消しも確認が出る
         self.assertEqual(settings_flow.undo_last(self.yes), "元に戻せる変更はありません。")

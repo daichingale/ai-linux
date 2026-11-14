@@ -26,3 +26,9 @@ firefox-esr
 firefox-esr-l10n-ja
 adwaita-icon-theme
 gnome-themes-extra
+
+# 見た目(macOS風): ドック(Plank)、カーソル(Bibata)、設定の保存(dconf)。テーマ/アイコンは scripts/fetch-theme.sh で取得
+plank
+bibata-cursor-theme
+dconf-gsettings-backend
+dconf-service

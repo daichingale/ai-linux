@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=AI Linux Appearance
+Exec=sh -c "sleep 2; ai-linux-appearance auto"
+OnlyShowIn=XFCE;
+NoDisplay=true

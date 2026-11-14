@@ -21,6 +21,14 @@ mkdir -p "$INC/etc/skel/.config/mozc" "$INC/usr/share/licenses/ai-linux"
 cp "$ROOT/build/mozc/config1.db" "$ROOT/build/mozc/user_dictionary.db" "$INC/etc/skel/.config/mozc/"
 chmod 700 "$INC/etc/skel/.config/mozc"; chmod 600 "$INC/etc/skel/.config/mozc"/*
 cp "$ROOT/cache/dict/LICENSE-sudachidict" "$ROOT/cache/dict/LICENSE-place-names" "$ROOT/docs/DICTIONARIES.md" "$INC/usr/share/licenses/ai-linux/"
+# --- 見た目(WhiteSurテーマ・アイコン・Plankテーマ)。取得は fetch-theme.sh、壁紙/ロゴ類は includes に入っている ---
+"$ROOT/scripts/fetch-theme.sh"
+rm -rf "$INC/usr/share/themes" "$INC/usr/share/plank" "$INC/usr/share/icons/WhiteSur" "$INC/usr/share/icons/WhiteSur-dark"
+mkdir -p "$INC/usr/share/themes" "$INC/usr/share/plank" "$INC/usr/share/icons"
+cp -a "$ROOT/cache/theme/usr/share/themes/." "$INC/usr/share/themes/"
+cp -a "$ROOT/cache/theme/usr/share/plank/." "$INC/usr/share/plank/"
+cp -a "$ROOT/cache/theme/usr/share/icons/." "$INC/usr/share/icons/"
+cp "$ROOT/cache/theme/licenses/"* "$ROOT/docs/THEME.md" "$INC/usr/share/licenses/ai-linux/"
 cp "$ROOT/cache/flathub.flatpakrepo" "$INC/usr/share/ai-linux/"
 if [ -z "${NO_MODEL:-}" ]; then rsync -a --exclude="*.box-store-snap-*" --link-dest="$ROOT/cache/models" "$ROOT/cache/models/" "$INC/usr/share/ai-linux/ollama-models/"; fi
 

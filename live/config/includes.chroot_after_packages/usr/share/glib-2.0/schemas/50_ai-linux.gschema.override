@@ -1,0 +1,8 @@
+[net.launchpad.plank.dock.settings]
+theme='WhiteSur-Light'
+icon-size=48
+zoom-enabled=true
+zoom-percent=130
+position='bottom'
+alignment='center'
+hide-mode='none'

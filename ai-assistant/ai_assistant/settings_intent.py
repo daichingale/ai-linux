@@ -134,6 +134,10 @@ def parse_clause(c: str) -> List[Intent]:
         m = re.search(r"(スピーカー|ヘッドホン|ヘッドフォン|イヤホン|ヘッドセット|hdmi|bluetooth|ブルートゥース)", c, re.I)
         if m:
             return [("output", m.group(1))]
+    # --- ウィンドウの影・透明効果(古いPCで軽くする) ---
+    if re.search(r"(?:ウィンドウ|窓|画面)?の?(?:影|かげ|透明|エフェクト|アニメーション|コンポジ|compositor|視覚効果)", c, re.I) and \
+            re.search(r"消|切|オフ|off|やめ|なし|無効|軽く|つけ|付け|入れ|オン|on|有効|戻|出", c, re.I):
+        return [("compositor", "off" if re.search(OFF, c, re.I) or re.search(r"消|やめ|なし|無効|軽く", c) else "on")]
     # --- ダークモード ---
     if re.search(r"ダーク|dark ?(?:mode|theme)?|夜モード|暗いテーマ|黒い画面|ライトモード|light ?mode|明るいテーマ|白い画面", c, re.I):
         light = re.search(r"ライト|light|明るいテーマ|白い画面", c, re.I)

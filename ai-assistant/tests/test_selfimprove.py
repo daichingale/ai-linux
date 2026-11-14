@@ -161,7 +161,7 @@ class Learning(Env):
         self.asked.clear()
         r = assistant_cmds.handle("ダークモード", self.yes, use_llm=False)
         self.assertEqual(self.asked[0].tool, "change_settings")  # マクロでも確認は出る
-        self.assertEqual(self.sys.xf[("xsettings", "/Net/ThemeName")], "Adwaita-dark")
+        self.assertEqual(self.sys.xf[("xsettings", "/Net/ThemeName")], "WhiteSur-Dark-solid")
 
     def test_rejected_proposal_not_proposed_again(self):
         for _ in range(3):

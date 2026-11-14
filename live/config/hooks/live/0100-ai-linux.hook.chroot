@@ -42,6 +42,12 @@ if [ -f /usr/share/ai-linux/flathub.flatpakrepo ]; then
   flatpak remote-add --system --if-not-exists flathub /usr/share/ai-linux/flathub.flatpakrepo || true
 fi
 gtk-update-icon-cache -f /usr/share/icons/hicolor 2>/dev/null || true
+# --- 見た目(macOS風): ドックの既定値(gschema override)を反映、カーソルを既定に ---
+glib-compile-schemas /usr/share/glib-2.0/schemas 2>/dev/null || true
+if [ -d /usr/share/icons/Bibata-Modern-Classic ]; then
+  update-alternatives --install /usr/share/icons/default/index.theme x-cursor-theme /usr/share/icons/Bibata-Modern-Classic/cursor.theme 90 2>/dev/null || true
+  update-alternatives --set x-cursor-theme /usr/share/icons/Bibata-Modern-Classic/cursor.theme 2>/dev/null || true
+fi
 # --- デスクトップのショートカット ---
 if [ -f /usr/share/applications/calamares-install-debian.desktop ]; then
   cp /usr/share/applications/calamares-install-debian.desktop /etc/skel/Desktop/

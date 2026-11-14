@@ -35,6 +35,9 @@ class Panel(Gtk.Window):
     def __init__(self, app):
         super().__init__(title="AIの提案と診断", application=app)
         self.app = app
+        from . import style
+        style.apply()
+        style.translucent(self, 0.97)
         self.set_default_size(680, 560)
         self.set_icon_name("ai-assistant")
         self.connect("delete-event", lambda w, e: (w.hide(), True)[1])

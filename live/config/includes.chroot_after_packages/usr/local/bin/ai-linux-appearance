@@ -1,0 +1,26 @@
+#!/bin/bash
+# 壁紙とドック(Plank)のテーマを明/暗に合わせる。 使い方: ai-linux-appearance [light|dark|auto]
+# (GTK/アイコン/ウィンドウ枠は AI設定側が xfconf で切り替える。ここは失敗しても 0 で終わる)
+# モニター名が環境ごとに違うので、壁紙は接続中の出力名と既存の設定の全部に書く。
+mode="${1:-auto}"
+if [ "$mode" = auto ]; then
+  t="$(xfconf-query -c xsettings -p /Net/ThemeName 2>/dev/null || true)"
+  case "${t,,}" in *dark*) mode=dark;; *) mode=light;; esac
+fi
+img="/usr/share/backgrounds/ai-linux/$mode.jpg"
+if command -v gsettings >/dev/null 2>&1; then
+  pt=WhiteSur-Light; [ "$mode" = dark ] && pt=WhiteSur-Dark
+  gsettings set net.launchpad.plank.dock.settings:/net/launchpad/plank/docks/dock1/ theme "$pt" 2>/dev/null || true
+fi
+[ -f "$img" ] || exit 0
+mons="$( { xrandr --query 2>/dev/null | awk '/ connected/{print "monitor"$1}'; echo monitorscreen; echo monitor0
+  xfconf-query -c xfce4-desktop -l 2>/dev/null | sed -n 's#^/backdrop/screen0/\(monitor[^/]*\)/.*#\1#p'; } | sort -u)"
+for m in $mons; do
+  for w in 0 1 2 3; do
+    p="/backdrop/screen0/$m/workspace$w"
+    xfconf-query -c xfce4-desktop -p "$p/last-image" -n -t string -s "$img"
+    xfconf-query -c xfce4-desktop -p "$p/image-style" -n -t int -s 5
+  done
+  xfconf-query -c xfce4-desktop -p "/backdrop/screen0/$m/last-image" -n -t string -s "$img" 2>/dev/null || true
+done
+exit 0

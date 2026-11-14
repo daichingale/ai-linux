@@ -30,3 +30,7 @@ artifacts/serial.log
 live/config/includes.chroot_after_packages/etc/skel/.config/mozc/
 live/config/includes.chroot_after_packages/usr/share/licenses/ai-linux/
 build/
+live/config/includes.chroot_after_packages/usr/share/themes/
+live/config/includes.chroot_after_packages/usr/share/plank/
+live/config/includes.chroot_after_packages/usr/share/icons/WhiteSur/
+live/config/includes.chroot_after_packages/usr/share/icons/WhiteSur-dark/

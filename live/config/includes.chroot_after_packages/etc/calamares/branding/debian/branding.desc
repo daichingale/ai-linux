@@ -1,0 +1,34 @@
+---
+# AI Linux 用の Calamares ブランド(ディレクトリ名 debian は settings.conf が参照するため変えない)
+componentName:   debian
+welcomeStyleCalamares: true
+welcomeExpandingLogo: true
+windowExpanding: normal
+windowSize: 800px,580px
+windowPlacement: center
+strings:
+    productName:         AI Linux
+    shortProductName:    AI Linux
+    version:             1
+    shortVersion:        1
+    versionedName:       AI Linux
+    shortVersionedName:  AI Linux
+    bootloaderEntryName: AI Linux
+    productUrl:          https://www.debian.org
+    supportUrl:          https://www.debian.org/support
+    knownIssuesUrl:      https://bugs.debian.org
+    releaseNotesUrl:     https://www.debian.org/releases/trixie/releasenotes
+    donateUrl:           https://www.debian.org
+sidebar: widget
+navigation: widget
+images:
+    productLogo:         "debian-logo.png"
+    productIcon:         "debian-logo.png"
+    productWelcome:      "welcome.png"
+slideshow:               "show.qml"
+style:
+   SidebarBackground:    "#f2f2f7"
+   SidebarText:          "#3a3a3c"
+   SidebarTextCurrent:   "#ffffff"
+   SidebarBackgroundCurrent: "#5b6cf0"
+slideshowAPI: 2

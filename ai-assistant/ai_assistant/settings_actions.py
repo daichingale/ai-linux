@@ -14,7 +14,7 @@ import shlex
 from dataclasses import dataclass, field
 from typing import Callable, Dict, List, Optional
 
-from . import fontconf, proc
+from . import appearance, fontconf, proc
 
 ROOT_HELPER = "/usr/lib/ai-linux/root-helper"
 PREF_PATH = os.environ.get("AI_ASSISTANT_PREFS", os.path.expanduser("~/.config/ai-assistant/prefs.json"))
@@ -531,8 +531,24 @@ _reg(Action("output", "音の出力先", "デバイス名(speaker / headphone / 
             lambda v: [["pactl", "set-default-sink", v]] if v else []))
 _reg(Action("resolution", "解像度", "例 1920x1080", _get_resolution, _norm_res, lambda v: _cmds_res(v) if v else []))
 _reg(Action("scaling", "画面の拡大率", "75-300(%)。HiDPI向け(例 150)", _get_scale, _norm_scale, _cmds_scale, unit="%"))
-_reg(Action("dark_mode", "ダークモード", "on/off", _get_dark, lambda v, c: _onoff(v),
-            lambda v: (xf_cmds("xsettings", "/Net/ThemeName", "string", "Adwaita-dark" if v == "on" else "Adwaita") if v else [])))
+def _cmds_dark(v):
+    """ダーク/ライト: GTKテーマ・アイコン・ウィンドウ枠を xfconf で、壁紙とドックを ai-linux-appearance で一緒に切り替える。"""
+    if not v:
+        return []
+    t = appearance.variant(v == "on")
+    return (xf_cmds("xsettings", "/Net/ThemeName", "string", t["gtk"]) + xf_cmds("xsettings", "/Net/IconThemeName", "string", t["icons"])
+            + xf_cmds("xfwm4", "/general/theme", "string", t["wm"]) + [["ai-linux-appearance", t["mode"]]])
+
+
+def _get_compositor():
+    t = xf_get("xfwm4", "/general/use_compositing")
+    return None if t is None else ("on" if t.strip().lower() == "true" else "off")
+
+
+_reg(Action("dark_mode", "ダークモード", "on/off", _get_dark, lambda v, c: _onoff(v), _cmds_dark))
+_reg(Action("compositor", "ウィンドウの影・透明効果", "on/off(古いPCで重いときは off)", _get_compositor, lambda v, c: _onoff(v),
+            lambda v: xf_cmds("xfwm4", "/general/use_compositing", "bool", "true" if v == "on" else "false") if v else [],
+            show=lambda v: {"on": "オン", "off": "オフ(軽くなります)"}.get(v, v)))
 _reg(Action("theme", "テーマ", "テーマ名(例 Adwaita-dark)", lambda: xf_get("xsettings", "/Net/ThemeName"),
             lambda v, c: v if re.fullmatch(r"[\w .+-]{1,40}", v) else (_ for _ in ()).throw(SettingError("テーマ名が不正です")),
             lambda v: xf_cmds("xsettings", "/Net/ThemeName", "string", v)))
@@ -651,7 +667,7 @@ def make_plan(key: str, value: str) -> Plan:
 
 
 # 以前の値が無い(未設定だった)ときに「未設定に戻す」コマンドを undo に使ってよいもの
-_UNSET_OK = {"scaling", "dark_mode", "theme", "font_size", "font_family", "mono_font", "screen_off", "sleep_after", "lock_on_sleep", "ai_context", "ai_model"}
+_UNSET_OK = {"scaling", "dark_mode", "compositor", "theme", "font_size", "font_family", "mono_font", "screen_off", "sleep_after", "lock_on_sleep", "ai_context", "ai_model"}
 
 
 def run_cmds(cmds: List[List[str]], runner=None) -> Optional[str]:

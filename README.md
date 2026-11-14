@@ -118,6 +118,23 @@ Debian 13 (trixie) をベースに `live-build` でハイブリッドISOを作�
 - 画面: `artifacts/vm-settings-*.png`(実ISO上: 確認→適用→元に戻す)、`artifacts/vm-diagnose.png`、`artifacts/host-*.png`(提案パネル、進化の差分ダイアログ、スキル実行)。
 - `root-helper` はISOのchroot内の本物のdpkg環境でスナップショット作成→変更→復元まで実行して確認。
 
+## 見た目(現代のmac風・軽量)
+
+| 部品 | 内容 |
+|---|---|
+| ウィンドウ/アプリ | GTKテーマ + xfwm4テーマ「WhiteSur」(solid版=半透明を使わず軽い)。角丸、左上に信号機ボタン(閉じる/最小化/最大化)、タイトルは中央 |
+| 上部メニューバー | Xfceパネル(高さ28)=左にメニュー(中立的な「AI Linux」ロゴ)、右に通知領域・音量・日時 |
+| ドック | Plank(約10MB・常駐は軽い)。ファイル/ブラウザ/ターミナル/AIアシスタント/設定、拡大は控えめ |
+| アイコン・カーソル | WhiteSur アイコン(Appleの名前を含むものは除外)、Bibata-Modern-Classic |
+| 壁紙 | 自作(`tools/gen-wallpaper.py`)。明るい/暗い2種 |
+| ログイン画面 | LightDM greeter を同じテーマ・壁紙・書体(BIZ UDPゴシック)に |
+| インストーラ | Calamares の表示名・ロゴ・画像を「AI Linux」に(`etc/calamares/branding/debian`) |
+| アシスタント類 | Super+Space / Super+J のポップアップ・確認ダイアログ・提案パネルは共通CSS(`style.py`)で角丸・余白。コンポジタが動いていればごく薄く透ける |
+
+- **ライト/ダーク**: 「ダークモードにして」で GTK・アイコン・ウィンドウ枠・壁紙・ドックを**まとめて**切替(確認ダイアログ付き、「元に戻して」で全部戻る)。
+- **軽くする**: 「ウィンドウの影を消して」(`compositor` off)で xfwm4 のコンポジタを止める。古いPCや仮想マシンで重いとき用。ドックは不透明になるだけで動く。
+- 素材とライセンス: `docs/THEME.md`。取得は `scripts/fetch-theme.sh`(固定コミット)。Appleのロゴ・商標・フォントは使っていません。
+
 ## フォント(日本語を見やすく揃える)
 
 | 用途 | 採用 | 控え | 理由 |

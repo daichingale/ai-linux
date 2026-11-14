@@ -10,6 +10,8 @@ def _mono(w, size=10):
 
 
 def confirm_dialog(parent, req) -> bool:
+    from . import style
+    style.apply()
     has_diff = bool(getattr(req, "diff", ""))
     has_changes = bool(getattr(req, "changes", None))
     title = getattr(req, "title", "") or ("設定を変更しますか?" if has_changes and req.tool in ("change_settings",)

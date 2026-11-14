@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Dock
+Exec=sh -c "sleep 2; exec plank"
+OnlyShowIn=XFCE;
+NoDisplay=true

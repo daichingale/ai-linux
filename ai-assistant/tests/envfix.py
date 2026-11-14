@@ -13,7 +13,7 @@ class FakeSystem:
     """xfconf / brightnessctl / pactl / nmcli / xrandr などを模倣して、実行されたコマンドを記録する。"""
 
     def __init__(self):
-        self.xf = {("xsettings", "/Net/ThemeName"): "Adwaita", ("xsettings", "/Gtk/FontName"): "Noto Sans CJK JP 10", ("xsettings", "/Gtk/MonospaceFontName"): "DejaVu Sans Mono 10"}
+        self.xf = {("xsettings", "/Net/ThemeName"): "WhiteSur-Light-solid", ("xsettings", "/Gtk/FontName"): "Noto Sans CJK JP 10", ("xsettings", "/Gtk/MonospaceFontName"): "DejaVu Sans Mono 10"}
         self.bright = 50
         self.vol = 30
         self.mute = "no"
