@@ -3,7 +3,6 @@
 AI Linux の日本語入力は **fcitx5 + Mozc**(Debian パッケージ `fcitx5-mozc`)です。
 Mozc 本体の辞書に加え、次の追加語彙をユーザー辞書として初期状態で入れています
 (`/etc/skel/.config/mozc/user_dictionary.db` → 各ユーザーの `~/.config/mozc/`)。
-設定アプリ「Mozc 辞書ツール」から、追加語彙の削除・編集もできます。
 
 | 辞書 | 取り込み量 | ライセンス | 出典 |
 |---|---|---|---|

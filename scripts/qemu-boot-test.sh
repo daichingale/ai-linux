@@ -34,4 +34,9 @@ shot "$ART/boot.png"
 if [ -n "${PRESS_SUPER_SPACE:-}" ]; then
   mon "sendkey meta_l-spc"; sleep 15; shot "$ART/assistant.png"
 fi
+if [ -n "${IME_TEST_TEXT:-}" ]; then   # Super+J の入力支援ポップアップに(ローマ字で)打ち込んで候補を出す
+  mon "sendkey meta_l-j"; sleep 10
+  for ch in $(echo "$IME_TEST_TEXT" | sed 's/./& /g'); do mon "sendkey $ch"; done
+  mon "sendkey ret"; sleep "${IME_WAIT:-45}"; shot "$ART/ime-assist.png"
+fi
 [ -n "${KEEP_RUNNING:-}" ] || { $SUDO pkill -f "qemu-system-x86_64.*ai-linux-qemu-mon"; echo "qemu stopped"; }

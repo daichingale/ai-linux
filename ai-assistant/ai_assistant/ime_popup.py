@@ -47,6 +47,7 @@ class Popup(Gtk.Window):
         self.mode = "convert"
         self.cands = []
         self.gen = 0
+        self.done_gen = -1
         self.original = ""
         self.saved_clip = None
 
@@ -134,6 +135,8 @@ class Popup(Gtk.Window):
     def show_cands(self, cands, gen):
         if gen != self.gen:
             return False
+        row0 = self.list.get_selected_row()
+        keep = row0.get_index() if row0 else 0
         self.clear_list()
         self.cands = list(cands)[:MAX_ROWS]
         for i, c in enumerate(self.cands):
@@ -146,7 +149,11 @@ class Popup(Gtk.Window):
             self.list.add(row)
         self.list.show_all()
         if self.cands:
-            self.list.select_row(self.list.get_row_at_index(0))
+            self.list.select_row(self.list.get_row_at_index(min(keep, len(self.cands) - 1)))
+            if not self.done_gen == gen:  # まだ生成中: 最初の候補が出たらすぐ選べるようにする
+                self.status.set_text("AIが見直し中…(1〜5 でいつでも選べます)")
+                if self.text.has_focus() and self.mode == "convert":
+                    self.list.get_selected_row().grab_focus()
         return False
 
     # --- 生成 ---
@@ -177,11 +184,11 @@ class Popup(Gtk.Window):
     def finish(self, res, gen):
         if gen != self.gen:
             return False
+        self.done_gen = gen
         self.show_cands(res, gen)
         if res:
             self.status.set_text("1〜5 か Enter で選ぶと貼り付けます(選ぶまで何も変わりません)")
-            self.list.grab_focus()
-            row = self.list.get_row_at_index(0)
+            row = self.list.get_selected_row()
             if row:
                 row.grab_focus()
         else:
