@@ -56,7 +56,7 @@ class Flow(Env):
     def test_plan_before_after_and_confirm_shows_changes(self):
         r = settings_flow.change([("dark_mode", "on"), ("brightness", "+20")], self.yes)
         req = self.asked[0]
-        self.assertEqual(req.changes, [("ダークモード", "off", "on"), ("画面の明るさ", "50%", "70%")])
+        self.assertEqual(req.changes, [("ダークモード", "オフ", "オン"), ("画面の明るさ", "50%", "70%")])
         self.assertIn("変更しました", r)
         self.assertEqual(self.sys.xf[("xsettings", "/Net/ThemeName")], "Adwaita-dark")
         self.assertEqual(self.sys.bright, 70)

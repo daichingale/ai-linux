@@ -65,7 +65,9 @@ class Action:
             return "(未設定)"
         if self.secret:
             return "●●●●"
-        return self.show(v) if self.show else f"{v}{self.unit}"
+        if self.show:
+            return self.show(v)
+        return {"on": "オン", "off": "オフ"}.get(v, f"{v}{self.unit}")
 
 
 # ---- ヘルパー ---------------------------------------------------------------

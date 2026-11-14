@@ -47,8 +47,16 @@ def _pending_text() -> str:
     return f"提案が{len(ps)}件あります:\n" + "\n".join(f"{i+1}. [{p['kind']}] {p['title']}" for i, p in enumerate(ps[:10]))
 
 
+_LLM_ONLY = "実行したとは言わず、実行されなかったと伝えてください。"
+
+
 def handle(text: str, confirm: Confirm, ui: Optional[Callable[..., None]] = None, use_llm: bool = True) -> Optional[str]:
     """扱える依頼なら結果の文章。ui(name, *args) は GUI のパネル/ダイアログを開く(無ければ文章だけ返す)。"""
+    r = _handle(text, confirm, ui, use_llm)
+    return r.replace(_LLM_ONLY, "").strip() if r else r  # LLM向けの注意書きは利用者に見せない
+
+
+def _handle(text: str, confirm: Confirm, ui: Optional[Callable[..., None]] = None, use_llm: bool = True) -> Optional[str]:
     ui = ui or (lambda *a, **k: None)
     t = settings_intent.norm(text)
     if not t or t.startswith("/"):
