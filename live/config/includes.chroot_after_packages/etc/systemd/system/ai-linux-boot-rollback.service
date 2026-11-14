@@ -1,0 +1,14 @@
+[Unit]
+Description=AI Linux ブートメニューからの復元(カーネル引数 ai-linux.rollback=)
+ConditionKernelCommandLine=ai-linux.rollback
+DefaultDependencies=no
+After=local-fs.target
+Before=sysinit.target display-manager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/ai-linux/root-helper boot-rollback
+TimeoutStartSec=900
+
+[Install]
+WantedBy=sysinit.target

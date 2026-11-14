@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=AI Setup
+Name[ja]=おまかせセットアップ
+Comment=このPCに合わせた推奨設定をAIが提案します(確認してから適用)
+Exec=ai-assistant --setup
+Icon=ai-assistant
+Terminal=false
+Categories=Settings;System;

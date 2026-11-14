@@ -1,0 +1,12 @@
+[Unit]
+Description=AI Linux 更新後の自己チェック(異常なら更新前の状態へ自動で戻す)
+After=multi-user.target graphical.target network.target
+ConditionPathExists=/var/lib/ai-linux/pending-update.json
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/ai-linux/root-helper health-run
+TimeoutStartSec=600
+
+[Install]
+WantedBy=multi-user.target

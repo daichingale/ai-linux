@@ -1,0 +1,11 @@
+[Unit]
+Description=AI Linux 自己診断(30分ごと・低負荷)
+
+[Timer]
+OnStartupSec=5min
+OnUnitActiveSec=30min
+AccuracySec=5min
+RandomizedDelaySec=2min
+
+[Install]
+WantedBy=timers.target

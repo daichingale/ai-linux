@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=AI Suggestions
+Name[ja]=AIの提案・診断・履歴
+Comment=AIの提案、診断結果、設定の履歴(元に戻す)、システムの復元・更新
+Exec=ai-assistant --panel
+Icon=ai-assistant
+Terminal=false
+Categories=Settings;System;

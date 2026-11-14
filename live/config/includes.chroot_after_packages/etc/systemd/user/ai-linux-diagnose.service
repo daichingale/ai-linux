@@ -1,0 +1,12 @@
+[Unit]
+Description=AI Linux 自己診断(読み取りのみ。修正は提案として表示し、確認後にだけ実行)
+
+[Service]
+Type=oneshot
+Environment=PYTHONPATH=/usr/lib/ai-linux
+ExecStart=/usr/bin/python3 -m ai_assistant.diagnose --quiet
+Nice=19
+IOSchedulingClass=idle
+CPUSchedulingPolicy=idle
+MemoryMax=200M
+TimeoutStartSec=120

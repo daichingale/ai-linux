@@ -1,0 +1,23 @@
+#!/bin/sh
+# GRUBメニューに「前のスナップショットの状態で起動」を追加する(インストール後のシステム用)。
+# 選ぶと ai-linux.rollback=last を付けて起動し、起動の早い段階で直近の正常なスナップショットへ戻して再起動する。
+[ -d /var/lib/ai-linux/snapshots ] || exit 0
+ls /var/lib/ai-linux/snapshots/*/meta.json >/dev/null 2>&1 || exit 0
+. /usr/lib/grub/grub-mkconfig_lib
+KERNEL=$(ls -1 /boot/vmlinuz-* 2>/dev/null | sort -V | tail -1)
+[ -n "$KERNEL" ] || exit 0
+VER=${KERNEL#/boot/vmlinuz-}
+INITRD=/boot/initrd.img-$VER
+[ -f "$INITRD" ] || exit 0
+ROOTDEV=$(grub-probe --target=device / 2>/dev/null) || exit 0
+UUID=$(grub-probe --target=fs_uuid / 2>/dev/null) || exit 0
+cat <<MENU
+menuentry '前のスナップショットの状態で起動 (AI Linux 復元)' --class ai-linux {
+	insmod part_gpt
+	insmod part_msdos
+	insmod ext2
+	search --no-floppy --fs-uuid --set=root $UUID
+	linux $(make_system_path_relative_to_its_root "$KERNEL") root=UUID=$UUID ro quiet ai-linux.rollback=last
+	initrd $(make_system_path_relative_to_its_root "$INITRD")
+}
+MENU

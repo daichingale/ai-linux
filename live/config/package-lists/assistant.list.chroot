@@ -15,3 +15,10 @@ brightnessctl
 systemd-zram-generator
 libglib2.0-bin
 librsvg2-common
+# 自動設定・自己改善・OS進化
+bubblewrap
+rfkill
+light-locker
+cups-client
+btrfs-progs
+gpgv

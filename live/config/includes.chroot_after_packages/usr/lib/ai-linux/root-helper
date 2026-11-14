@@ -1,0 +1,9 @@
+#!/usr/bin/python3 -I
+"""AIアシスタントが管理者権限で行う操作の唯一の入口(sudo -A 経由)。
+許可した操作(スナップショット/更新/zram など)だけを受け付け、引数はすべて検証する。任意のコマンドは実行できない。"""
+import sys
+
+sys.path.insert(0, "/usr/lib/ai-linux")
+from ai_assistant import rootops  # noqa: E402
+
+sys.exit(rootops.main(sys.argv[1:]))
