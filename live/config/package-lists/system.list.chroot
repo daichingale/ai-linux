@@ -1,6 +1,7 @@
 live-boot
 live-config
 live-config-systemd
+user-setup
 systemd-sysv
 sudo
 curl
@@ -19,3 +20,15 @@ firmware-realtek
 firmware-atheros
 wireless-tools
 wpasupplicant
+dbus
+dbus-x11
+dbus-user-session
+iproute2
+live-tools
+rsync
+uuid-runtime
+xdg-utils
+libpam-systemd
+polkitd
+pkexec
+xdg-user-dirs
