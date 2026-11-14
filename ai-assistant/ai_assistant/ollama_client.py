@@ -40,13 +40,15 @@ def list_models():
         return [m["name"] for m in json.load(r).get("models", [])]
 
 
-def chat_stream(messages, tools=None, model=None, on_token=None):
+def chat_stream(messages, tools=None, model=None, on_token=None, options=None):
     """ストリーミングで応答を受け取り、(content, tool_calls) を返す。"""
     payload = {
         "model": model or MODEL, "messages": messages, "stream": True,
         "keep_alive": KEEP_ALIVE,
         "options": {"num_ctx": NUM_CTX, "temperature": 0.2},
     }
+    if options:
+        payload["options"].update(options)
     if tools:
         payload["tools"] = tools
     content, calls = "", []
