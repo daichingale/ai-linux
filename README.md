@@ -111,6 +111,13 @@ Debian 13 (trixie) をベースに `live-build` でハイブリッドISOを作�
 - **ブートメニュー**(インストール後のシステム): GRUBに「前のスナップショットの状態で起動」(`/etc/grub.d/42_ai-linux-rollback`、カーネル引数 `ai-linux.rollback=last`)。起動の早い段階で直近の正常なスナップショットに戻して再起動します。
 - 管理者権限の操作は `/usr/lib/ai-linux/root-helper` ひとつだけ(許可した動詞と検証済みの引数のみ)。
 
+### 動作確認の結果(ホストのXvfbとQEMU/TCGで実施)
+- 単体テスト 108件(設定の解析・変更・元に戻す、診断、おまかせ、学習、チューニング、サンドボックス、署名バンドル、スナップショット/ロールバック/自動ロールバック、更新、自己改変の拒否)。実行: `cd ai-assistant && python3 -m unittest discover -s tests`
+- 設定解析の速さ: ルール解析 中央値0.03ms(最大約1.4ms)。LLM解析(qwen2.5:3b、CPU、ISOビルド中の負荷あり)は中央値約2.4秒(初回のモデル読み込み込みで最大約7秒)。スキル案の生成は約11〜15秒。
+- アシスタント常駐のメモリ: 以前より +約12MB(RSS 73MB → 84MB)。
+- 画面: `artifacts/vm-settings-*.png`(実ISO上: 確認→適用→元に戻す)、`artifacts/vm-diagnose.png`、`artifacts/host-*.png`(提案パネル、進化の差分ダイアログ、スキル実行)。
+- `root-helper` はISOのchroot内の本物のdpkg環境でスナップショット作成→変更→復元まで実行して確認。
+
 ## 安全設計
 
 AI は直接PCを操作できません。必ず `ai-assistant/ai_assistant/tools.py` のツール経由で、`safety.py` の判定を通ります。
