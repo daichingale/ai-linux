@@ -13,7 +13,7 @@ class FakeSystem:
     """xfconf / brightnessctl / pactl / nmcli / xrandr などを模倣して、実行されたコマンドを記録する。"""
 
     def __init__(self):
-        self.xf = {("xsettings", "/Net/ThemeName"): "Adwaita", ("xsettings", "/Gtk/FontName"): "Noto Sans CJK JP 10"}
+        self.xf = {("xsettings", "/Net/ThemeName"): "Adwaita", ("xsettings", "/Gtk/FontName"): "Noto Sans CJK JP 10", ("xsettings", "/Gtk/MonospaceFontName"): "DejaVu Sans Mono 10"}
         self.bright = 50
         self.vol = 30
         self.mute = "no"
@@ -93,6 +93,7 @@ class Env(unittest.TestCase):
         evolution.SKILL_DIR = os.path.join(changelog.DIR, "skills")
         sa.PREF_PATH = os.path.join(self.tmp, "prefs.json")
         audit.LOG_PATH = os.path.join(self.tmp, "audit.log")
+        os.environ["AI_ASSISTANT_FONTCONF"] = os.path.join(self.tmp, "fontconf", "58.conf")
         self.sys = FakeSystem()
         proc.run, proc.out = self.sys.run, self.sys.out
         self.asked = []
@@ -100,6 +101,7 @@ class Env(unittest.TestCase):
 
     def tearDown(self):
         changelog.DIR, evolution.SKILL_DIR, sa.PREF_PATH, audit.LOG_PATH, proc.run, proc.out = self._save
+        os.environ.pop("AI_ASSISTANT_FONTCONF", None)
         for k in [k for k, a in sa.REGISTRY.items() if getattr(a, "plugin", False)]:
             del sa.REGISTRY[k]
 

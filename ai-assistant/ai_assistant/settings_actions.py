@@ -14,7 +14,7 @@ import shlex
 from dataclasses import dataclass, field
 from typing import Callable, Dict, List, Optional
 
-from . import proc
+from . import fontconf, proc
 
 ROOT_HELPER = "/usr/lib/ai-linux/root-helper"
 PREF_PATH = os.environ.get("AI_ASSISTANT_PREFS", os.path.expanduser("~/.config/ai-assistant/prefs.json"))
@@ -241,8 +241,70 @@ def _get_font():
     return m.group(1) if m else None
 
 
+def _get_family():
+    fam, _ = fontconf.split_font(xf_get("xsettings", "/Gtk/FontName"))
+    return fam
+
+
+def _get_mono():
+    fam, _ = fontconf.split_font(xf_get("xsettings", "/Gtk/MonospaceFontName"))
+    return fam
+
+
+def _cur_ui_font():
+    """(書体, サイズ): 設定が無ければ既定。"""
+    fam, size = fontconf.split_font(xf_get("xsettings", "/Gtk/FontName"))
+    return fam or fontconf.DEFAULT_SANS, size or fontconf.DEFAULT_SIZE
+
+
+def _cur_mono_font():
+    fam, size = fontconf.split_font(xf_get("xsettings", "/Gtk/MonospaceFontName"))
+    return fam or fontconf.DEFAULT_MONO, size or _cur_ui_font()[1]
+
+
+def _fontconf_cmd():
+    return [["@fontconf"]]
+
+
 def _cmds_font(v):
-    return xf_cmds("xsettings", "/Gtk/FontName", "string", f"Noto Sans CJK JP {v}")
+    """文字サイズ: 書体は今のまま、UIと等幅の両方のサイズを変える。"""
+    fam, _ = _cur_ui_font()
+    mono, _ = _cur_mono_font()
+    return (xf_cmds("xsettings", "/Gtk/FontName", "string", f"{fam} {v}")
+            + xf_cmds("xsettings", "/Gtk/MonospaceFontName", "string", f"{mono} {v}"))
+
+
+def _norm_family(v, cur):
+    c = fontconf.canon_sans(v)
+    if not c:
+        raise SettingError("フォントは " + " / ".join(fontconf.SANS) + " のどちらかです(例: BIZ UD, Noto)")
+    return c
+
+
+def _cmds_family(v):
+    """画面の書体(UI)を変える。等幅は対になる書体に、fontconfig の利用者設定も更新する。"""
+    if not v:
+        return xf_cmds("xsettings", "/Gtk/FontName", "string", None) + xf_cmds("xsettings", "/Gtk/MonospaceFontName", "string", None) + \
+            [["@pref", "set", "font_family", ""], ["@pref", "set", "mono_font", ""]] + _fontconf_cmd()
+    _, size = _cur_ui_font()
+    mono = fontconf.SANS[v]
+    return (xf_cmds("xsettings", "/Gtk/FontName", "string", f"{v} {size}")
+            + xf_cmds("xsettings", "/Gtk/MonospaceFontName", "string", f"{mono} {size}")
+            + [["@pref", "set", "font_family", v], ["@pref", "set", "mono_font", mono]] + _fontconf_cmd())
+
+
+def _norm_mono(v, cur):
+    c = fontconf.canon_mono(v)
+    if not c:
+        raise SettingError("等幅フォントは " + " / ".join(fontconf.MONO) + " のどれかです")
+    return c
+
+
+def _cmds_mono(v):
+    if not v:
+        return xf_cmds("xsettings", "/Gtk/MonospaceFontName", "string", None) + [["@pref", "set", "mono_font", ""]] + _fontconf_cmd()
+    _, size = _cur_mono_font()
+    return xf_cmds("xsettings", "/Gtk/MonospaceFontName", "string", f"{v} {size}") + [["@pref", "set", "mono_font", v]] + _fontconf_cmd()
 
 
 # ---- ネットワーク・Bluetooth -----------------------------------------------------
@@ -475,6 +537,10 @@ _reg(Action("theme", "テーマ", "テーマ名(例 Adwaita-dark)", lambda: xf_g
             lambda v: xf_cmds("xsettings", "/Net/ThemeName", "string", v)))
 _reg(Action("font_size", "文字の大きさ", "8-24(pt)。+2/-2 で相対指定", _get_font,
             lambda v, c: _rel_int(v, c, 8, 24, "文字サイズ"), lambda v: _cmds_font(v) if v else [], unit="pt", relative=True))
+_reg(Action("font_family", "画面のフォント", "BIZ UDPGothic(読みやすさ重視・標準) / Noto Sans CJK JP", _get_family, _norm_family, _cmds_family,
+            show=lambda v: fontconf.LABELS.get(v, v)))
+_reg(Action("mono_font", "等幅フォント(ターミナル・コード)", "BIZ UDGothic / Noto Sans Mono CJK JP / DejaVu Sans Mono", _get_mono, _norm_mono, _cmds_mono,
+            show=lambda v: fontconf.LABELS.get(v, v)))
 _reg(Action("night_light", "ナイトライト(画面を暖色に)", "off / weak / medium / strong", _get_night, _norm_night, _cmds_night,
             show=lambda v: {"off": "オフ", "weak": "弱", "medium": "中", "strong": "強"}.get(v, v)))
 _reg(Action("wifi", "Wi-Fi", "on/off", _get_wifi, lambda v, c: _onoff(v),
@@ -584,7 +650,7 @@ def make_plan(key: str, value: str) -> Plan:
 
 
 # 以前の値が無い(未設定だった)ときに「未設定に戻す」コマンドを undo に使ってよいもの
-_UNSET_OK = {"scaling", "dark_mode", "theme", "font_size", "screen_off", "sleep_after", "lock_on_sleep", "ai_context", "ai_model"}
+_UNSET_OK = {"scaling", "dark_mode", "theme", "font_size", "font_family", "mono_font", "screen_off", "sleep_after", "lock_on_sleep", "ai_context", "ai_model"}
 
 
 def run_cmds(cmds: List[List[str]], runner=None) -> Optional[str]:
@@ -594,6 +660,14 @@ def run_cmds(cmds: List[List[str]], runner=None) -> Optional[str]:
         if c and c[0] == "@pref":
             try:
                 save_pref(c[2], (int(c[3]) if c[2] == "ai_context" and c[3] else (c[3] or None)))
+            except OSError as e:
+                return str(e)
+            continue
+        if c and c[0] == "@fontconf":
+            try:
+                p = load_prefs()
+                fontconf.write_user_conf(p.get("font_family") or fontconf.DEFAULT_SANS, p.get("mono_font") or fontconf.DEFAULT_MONO,
+                                         os.environ.get("AI_ASSISTANT_FONTCONF"))
             except OSError as e:
                 return str(e)
             continue

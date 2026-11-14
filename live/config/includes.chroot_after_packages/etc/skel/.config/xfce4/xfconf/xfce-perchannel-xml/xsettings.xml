@@ -1,7 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <channel name="xsettings" version="1.0">
   <property name="Gtk" type="empty">
-    <property name="FontName" type="string" value="Noto Sans CJK JP 10"/>
-    <property name="MonospaceFontName" type="string" value="DejaVu Sans Mono 10"/>
+    <property name="FontName" type="string" value="BIZ UDPGothic 11"/>
+    <property name="MonospaceFontName" type="string" value="BIZ UDGothic 11"/>
+  </property>
+  <property name="Xft" type="empty">
+    <property name="Antialias" type="int" value="1"/>
+    <property name="Hinting" type="int" value="1"/>
+    <property name="HintStyle" type="string" value="hintslight"/>
+    <property name="RGBA" type="string" value="rgb"/>
   </property>
 </channel>

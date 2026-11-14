@@ -2,6 +2,8 @@ locales
 console-setup
 keyboard-configuration
 fonts-noto-cjk
+# UDフォント(0Oや1lIが見分けやすい)。画面の標準=BIZ UDPゴシック / 端末=BIZ UDゴシック。明朝はNoto Serif CJK JP
+fonts-morisawa-bizud-gothic
 fonts-noto-color-emoji
 fcitx5
 fcitx5-mozc
@@ -12,3 +14,6 @@ im-config
 task-japanese
 # AI入力支援が文全体の変換に使う(Mozcを直接呼ぶ小さなヘルパー, 約1MB)
 emacs-mozc-bin
+# Qtアプリ(Calamares等)もGTKの設定(フォント・ダークモード)に従わせる
+qt5-gtk-platformtheme
+qt6-gtk-platformtheme

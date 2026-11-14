@@ -118,6 +118,22 @@ Debian 13 (trixie) をベースに `live-build` でハイブリッドISOを作�
 - 画面: `artifacts/vm-settings-*.png`(実ISO上: 確認→適用→元に戻す)、`artifacts/vm-diagnose.png`、`artifacts/host-*.png`(提案パネル、進化の差分ダイアログ、スキル実行)。
 - `root-helper` はISOのchroot内の本物のdpkg環境でスナップショット作成→変更→復元まで実行して確認。
 
+## フォント(日本語を見やすく揃える)
+
+| 用途 | 採用 | 控え | 理由 |
+|---|---|---|---|
+| 画面・アプリ・ブラウザ・ログイン画面・アシスタント/IMEのポップアップ(sans-serif) | **BIZ UDPゴシック**(11pt) | Noto Sans CJK JP | UD(ユニバーサルデザイン)書体で `0O` `1lI` `ー一` が見分けやすく、画面の小さい文字でも潰れにくい。日本の字形。パッケージ `fonts-morisawa-bizud-gothic`(SIL OFL, インストール約18MB) |
+| 端末・コード(monospace) | **BIZ UDゴシック**(11pt) | Noto Sans Mono CJK JP → DejaVu Sans Mono | 半角:全角=1:2できれいに揃い、`0O` `1lI` の区別が明確 |
+| 明朝(serif) | **Noto Serif CJK JP** | — | すでにNoto CJK(必須の控え)に含まれるため追加容量ゼロ。BIZ UDP明朝は+約26MBなので見送り |
+| 絵文字 | Noto Color Emoji | — | すべての総称名の控えに必ず残す |
+
+- 比較画像: `artifacts/fonts-compare.png`(Noto / BIZ UD / IPAex / VL / Takao / DejaVu を同じ文で並べたもの。`tools/font-compare.py` で再生成)。
+- 設定の場所: `/etc/fonts/conf.d/71-ai-linux-ja.conf`(システム全体。60-latin など Debian 標準の後に読み込まれるので、日本語の優先順位が確実に効く)。中国語・韓国語字形のフォントは優先リストに入れず、`Droid Sans Fallback` は使わない。Meiryo/Yu Gothic/MS ゴシック/MS 明朝/ヒラギノなど他OSのフォント名は同じ系統の総称名に置き換えます。描画はアンチエイリアス + 軽いヒンティング(hintslight)+ LCD(RGB)。
+- 既定の文字サイズは 10pt → **11pt**(GTK/Xft/ターミナル/ウィンドウタイトル/fcitx5/ログイン画面で統一)。
+- Qtアプリ(Calamares など)は `qt5/qt6-gtk-platformtheme` でGTKの設定(フォント・ダークモード)に従います。Firefox は総称名を fontconfig に任せます(`/etc/firefox-esr/firefox-esr.js`)。Flatpak アプリは `~/.config/fontconfig` を読めるようにしています(`flatpak override --system --filesystem=xdg-config/fontconfig:ro`)。
+- **AIで変更**: 「フォントをNotoにして」「フォントをBIZ UDにして」「ターミナルのフォントをDejaVuにして」(許可リストのみ。確認ダイアログで 今→変更後 を表示し、「元に戻して」で復元)。画面フォントを変えると等幅も対になる書体に変わり、`~/.config/fontconfig/conf.d/58-ai-linux-user-font.conf` が書き換わります(このファイルを消せば既定に戻ります)。文字サイズは従来どおり「文字を大きく」。
+- LibreOffice は ISO に含みません(入れた場合も上の fontconfig の置き換えが効きます)。ブートメニュー(syslinux/GRUB)は英語表示のまま、仮想コンソール(Ctrl+Alt+F2)は日本語を表示できません(どちらも既知の制約)。
+
 ## 安全設計
 
 AI は直接PCを操作できません。必ず `ai-assistant/ai_assistant/tools.py` のツール経由で、`safety.py` の判定を通ります。

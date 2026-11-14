@@ -149,6 +149,15 @@ def parse_clause(c: str) -> List[Intent]:
             return [("scaling", "150")]
         if re.search(DOWN, c, re.I):
             return [("scaling", "100")]
+    # --- フォントの種類(画面 / 等幅) ---
+    if re.search(r"フォント|書体|font|文字の形|字体", c, re.I):
+        mono = re.search(r"ターミナル|端末|等幅|コード|プログラ|terminal|mono", c, re.I)
+        if re.search(r"dejavu|デジャヴ|デジャブ", c, re.I) and mono:
+            return [("mono_font", "DejaVu Sans Mono")]
+        if re.search(r"noto|ノト|ノート", c, re.I):
+            return [("mono_font" if mono else "font_family", "Noto Sans Mono CJK JP" if mono else "Noto Sans CJK JP")]
+        if re.search(r"biz|ud|ユニバーサル|ビズ|読みやすい|見やすい|標準|デフォルト|おすすめ|初期", c, re.I) and not re.search(r"サイズ|大き|小さ|\d+\s*(?:pt|ポイント)", c, re.I):
+            return [("mono_font" if mono else "font_family", "BIZ UDGothic" if mono else "BIZ UDPGothic")]
     if re.search(r"フォント|文字(?:の)?(?:サイズ|大きさ)?|font", c, re.I) and re.search(r"サイズ|大き|小さ|size|pt|ポイント|\d", c, re.I):
         n = _num(c)
         r = _rel(c, 1, 2, 4)
@@ -255,7 +264,7 @@ def parse_rules(text: str) -> List[Intent]:
 
 
 # ---- LLM フォールバック -------------------------------------------------------
-HINT = re.compile(r"設定|にして|にする|変えて|変更|オン|オフ|切って|つけて|増や|減ら|上げ|下げ|大きく|小さく|モード|自動|分後|分で|接続|したい|直して|戻して|表示|ずっと|消さない|暗|明る|うるさ|静か|見にくい|見づらい|まぶし|疲れ|暖か|ほしい|欲しい", re.I)
+HINT = re.compile(r"設定|にして|にする|変えて|変更|オン|オフ|切って|つけて|増や|減ら|上げ|下げ|大きく|小さく|モード|自動|分後|分で|接続|したい|直して|戻して|表示|ずっと|消さない|暗|明る|うるさ|静か|見にくい|見づらい|まぶし|疲れ|暖か|ほしい|欲しい|フォント|書体|font", re.I)
 
 
 NOT_SETTINGS = re.compile(r"探|開いて|調べ|教えて|検索|インストール|削除|消して|作成|書いて|読んで|ファイル|フォルダ|アプリ|起動して|天気|ニュース|翻訳|要約", re.I)

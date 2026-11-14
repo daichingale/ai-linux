@@ -2,7 +2,23 @@
 set -e
 # --- ロケール ---
 locale-gen
+# --- フォント: 日本語の画面=BIZ UDPゴシック / 等幅=BIZ UDゴシック / 明朝=Noto Serif CJK JP (設定は /etc/fonts/conf.d/71-ai-linux-ja.conf) ---
 fc-cache -f || true
+# Flatpak のアプリにも利用者の fontconfig(~/.config/fontconfig)を見せる
+mkdir -p /var/lib/flatpak/overrides
+flatpak override --system --filesystem=xdg-config/fontconfig:ro || true
+# Firefox は総称名(sans-serif など)を fontconfig に任せる
+if [ -d /etc/firefox-esr ]; then
+  cat >> /etc/firefox-esr/firefox-esr.js <<'JS'
+// AI Linux: 日本語のフォントは fontconfig の設定(BIZ UDPゴシック / Noto Serif CJK JP / BIZ UDゴシック)に従う
+pref("font.default.ja", "sans-serif");
+pref("font.name.sans-serif.ja", "sans-serif");
+pref("font.name.serif.ja", "serif");
+pref("font.name.monospace.ja", "monospace");
+pref("font.name.sans-serif.x-western", "sans-serif");
+pref("font.name.monospace.x-western", "monospace");
+JS
+fi
 update-locale LANG=ja_JP.UTF-8
 echo "Asia/Tokyo" > /etc/timezone
 ln -sf /usr/share/zoneinfo/Asia/Tokyo /etc/localtime

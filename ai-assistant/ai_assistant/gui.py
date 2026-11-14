@@ -13,7 +13,7 @@ APP_ID = "jp.ailinux.Assistant"
 
 
 CSS = b"""
-window, window * { font-family: "Noto Sans CJK JP", "Noto Sans JP", sans-serif; }
+window, window * { font-family: sans-serif; }
 textview, entry { font-size: 11pt; }
 """
 
