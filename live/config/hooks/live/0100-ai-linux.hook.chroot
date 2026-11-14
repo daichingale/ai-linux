@@ -20,6 +20,7 @@ systemctl enable ollama.service ai-linux-live-autologin.service
 if [ -f /usr/share/ai-linux/flathub.flatpakrepo ]; then
   flatpak remote-add --system --if-not-exists flathub /usr/share/ai-linux/flathub.flatpakrepo || true
 fi
+gtk-update-icon-cache -f /usr/share/icons/hicolor 2>/dev/null || true
 # --- デスクトップのショートカット ---
 if [ -f /usr/share/applications/calamares-install-debian.desktop ]; then
   cp /usr/share/applications/calamares-install-debian.desktop /etc/skel/Desktop/

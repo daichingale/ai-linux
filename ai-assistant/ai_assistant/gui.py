@@ -26,7 +26,7 @@ class Window(Gtk.ApplicationWindow):
         prov.load_from_data(CSS)
         Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), prov, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
         self.set_default_size(560, 640)
-        self.set_icon_name("system-help")
+        self.set_icon_name("ai-assistant")
         self.busy = False
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin=8)
         self.add(box)
