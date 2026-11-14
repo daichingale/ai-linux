@@ -69,12 +69,17 @@ def chat_stream(messages, tools=None, model=None, on_token=None):
 
 
 def preload(model=None, tries=40):
-    """モデルをメモリに読み込んでおく(最初の応答を速くする)。失敗しても無視。"""
+    """モデルをメモリに読み込み、システムプロンプト+ツール定義の計算結果(KVキャッシュ)も温めておく。
+    最初の質問の応答が数秒速くなる。失敗しても無視。"""
     import time
+    from . import tools
+    from .agent import SYSTEM_PROMPT
     for _ in range(tries):
         try:
-            with _open("/api/generate", {"model": model or MODEL, "prompt": "", "keep_alive": KEEP_ALIVE,
-                                         "options": {"num_ctx": NUM_CTX}}, timeout=300) as r:
+            payload = {"model": model or MODEL, "stream": False, "keep_alive": KEEP_ALIVE,
+                       "messages": [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": "こんにちは"}],
+                       "tools": tools.TOOLS_SPEC, "options": {"num_ctx": NUM_CTX, "temperature": 0.2, "num_predict": 1}}
+            with _open("/api/chat", payload, timeout=600) as r:
                 r.read()
             return True
         except OllamaError:

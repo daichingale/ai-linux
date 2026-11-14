@@ -20,7 +20,15 @@ $SUDO qemu-system-x86_64 -machine q35,accel=$ACCEL -cpu max -smp ${SMP:-4} -m "$
 sleep 2
 mon() { (echo "$1"; sleep 2) | $SUDO socat - UNIX-CONNECT:$SOCK >/dev/null; }
 shot() { mon "screendump /tmp/ai-linux-shot.ppm"; sleep 1; $SUDO chmod a+r /tmp/ai-linux-shot.ppm; convert /tmp/ai-linux-shot.ppm "$1"; echo "saved $1"; }
-sleep 3; mon "sendkey ret"   # ブートメニューは既定項目で進む
+sleep 3
+if [ -n "${BOOT_PARAMS:-}" ]; then   # ブートメニューで Tab を押してカーネル引数を追加 (例: BOOT_PARAMS=ai-linux.memreport)
+  mon "sendkey tab"; sleep 1; mon "sendkey spc"
+  for ch in $(echo "$BOOT_PARAMS" | sed 's/./& /g'); do
+    case "$ch" in -) ch=minus;; .) ch=dot;; esac
+    mon "sendkey $ch"
+  done
+fi
+mon "sendkey ret"   # ブートメニューは既定項目で進む
 sleep "$WAIT"
 shot "$ART/boot.png"
 if [ -n "${PRESS_SUPER_SPACE:-}" ]; then

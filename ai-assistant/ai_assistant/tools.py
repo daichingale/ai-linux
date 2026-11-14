@@ -221,7 +221,7 @@ def system_info() -> str:
     lines.append("カーネル: " + os.uname().release)
     try:
         mi = {l.split(":")[0]: int(l.split()[1]) for l in open("/proc/meminfo")}
-        lines.append(f"メモリ: 合計 {mi['MemTotal']//1024} MB / 利用可能 {mi['MemAvailable']//1024} MB")
+        lines.append(f"メモリ: 合計 {mi['MemTotal']/2**20:.1f} GB / 空き(利用可能) {mi['MemAvailable']/2**20:.1f} GB")
     except (OSError, KeyError):
         pass
     du = shutil.disk_usage("/")

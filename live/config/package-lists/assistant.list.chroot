@@ -14,3 +14,4 @@ calamares-settings-debian
 brightnessctl
 systemd-zram-generator
 libglib2.0-bin
+librsvg2-common

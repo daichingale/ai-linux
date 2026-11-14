@@ -3,7 +3,6 @@ d binary/live
 f binary/live/filesystem.packages
 f binary/live/filesystem.squashfs
 f binary/live/initrd.img
-f binary/live/filesystem.squashfs.box-store-snap-211e702a75ab7f1f
 d binary/EFI
 d binary/EFI/boot
 d binary/boot
