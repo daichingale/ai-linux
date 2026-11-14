@@ -4,10 +4,15 @@ import threading
 import gi
 
 gi.require_version("Gtk", "3.0")
-from gi.repository import Gio, GLib, Gtk  # noqa: E402
+gi.require_version("Gdk", "3.0")
+from gi.repository import Gdk, Gio, GLib, Gtk  # noqa: E402
 
 from . import __version__, audit, ollama_client  # noqa: E402
 from .agent import Agent  # noqa: E402
+
+# ドック/タスク一覧が ai-assistant.desktop と結び付けられるよう、ウィンドウのクラス名を揃える
+GLib.set_prgname("ai-assistant")
+Gdk.set_program_class("ai-assistant")
 
 APP_ID = "jp.ailinux.Assistant"
 

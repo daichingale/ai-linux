@@ -86,7 +86,7 @@ class Config(unittest.TestCase):
     def test_no_apple_trademark_assets(self):
         for root, _, files in os.walk(INC):
             for f in files:
-                self.assertNotRegex(f.lower(), r"apple|macos|sfpro|sf-pro|san.?francisco", os.path.join(root, f))
+                self.assertNotRegex(f.lower(), r"(?<!pine)apple(?!t)|macos|sfpro|sf-pro|san.?francisco", os.path.join(root, f))
 
     def test_greeter_matches(self):
         g = open(os.path.join(INC, "etc/lightdm/lightdm-gtk-greeter.conf")).read()

@@ -8,3 +8,4 @@ Icon=ai-assistant
 Terminal=false
 Categories=Utility;System;
 StartupNotify=false
+StartupWMClass=ai-assistant
