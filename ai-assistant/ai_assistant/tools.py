@@ -44,7 +44,7 @@ TOOLS_SPEC = [
         "name": "get_setting", "description": "設定の現在値を読む。name は volume, brightness, wifi, theme, timezone, keyboard, display, network, locale のどれか。",
         "parameters": {"type": "object", "properties": {"name": {"type": "string"}}, "required": ["name"]}}},
     {"type": "function", "function": {
-        "name": "set_setting", "description": "設定を変更する(必ずユーザー確認が出る)。name は volume(0-100), mute(on/off), brightness(1-100), wifi(on/off), resolution(例 1920x1080), theme(例 Adwaita-dark), timezone(例 Asia/Tokyo), keyboard(例 jp, us)。",
+        "name": "set_setting", "description": "設定を変更する(必ずユーザー確認が出る。あとで元に戻せる)。name: volume(0-100,+10/-10) mute(on/off) brightness(1-100) dark_mode(on/off) scaling(100-200) font_size(8-24) night_light(off/weak/medium/strong) wifi(on/off) bluetooth(on/off) resolution(1920x1080) keyboard(jp/us) ime(on/off) screen_off(分) sleep_after(分) timezone(Asia/Tokyo) output(speaker/headphone/hdmi) default_browser(firefox)。",
         "parameters": {"type": "object", "properties": {"name": {"type": "string"}, "value": {"type": "string"}}, "required": ["name", "value"]}}},
     {"type": "function", "function": {
         "name": "open_app", "description": "アプリを起動する。例: firefox, ファイルマネージャー, ターミナル。",
@@ -126,13 +126,7 @@ GET_SETTINGS: dict = {
 }
 
 
-@dataclass
-class Request:
-    """ユーザーに見せる確認内容。"""
-    tool: str
-    command: str
-    reasons: list
-    why: str = ""
+from .request import Request  # noqa: E402
 
 
 Confirm = Callable[[Request], bool]
@@ -311,6 +305,9 @@ def execute(name: str, args: dict, confirm: Confirm) -> str:
             return run_shell(_sh_quote(argv))
         if name == "set_setting":
             key, val = args.get("name", ""), str(args.get("value", ""))
+            from . import settings_actions as _sa, settings_flow
+            if key in _sa.REGISTRY:  # 新しい許可リスト(before→after 表示・履歴・元に戻す つき)
+                return settings_flow.change([(key, val)], confirm)
             if key not in SET_SETTINGS:
                 return "未対応の設定です。対応: " + ", ".join(SET_SETTINGS)
             try:

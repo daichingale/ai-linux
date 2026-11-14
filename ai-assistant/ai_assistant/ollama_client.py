@@ -8,7 +8,28 @@ HOST = os.environ.get("OLLAMA_HOST", "127.0.0.1:11434")
 if not HOST.startswith("http"):
     HOST = "http://" + HOST
 MODEL = os.environ.get("AI_ASSISTANT_MODEL", "qwen2.5:3b")
-NUM_CTX = int(os.environ.get("AI_ASSISTANT_NUM_CTX", "4096"))
+_NUM_CTX_DEFAULT = int(os.environ.get("AI_ASSISTANT_NUM_CTX", "4096"))
+
+
+def _prefs():
+    try:
+        from . import settings_actions
+        return settings_actions.load_prefs()
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+def num_ctx():
+    """文脈サイズ。提案の採用で保存された利用者設定があればそれを使う。"""
+    v = _prefs().get("ai_context")
+    return int(v) if isinstance(v, int) or (isinstance(v, str) and v.isdigit()) else _NUM_CTX_DEFAULT
+
+
+def default_model():
+    return _prefs().get("ai_model") or MODEL
+
+
+NUM_CTX = _NUM_CTX_DEFAULT
 KEEP_ALIVE = os.environ.get("AI_ASSISTANT_KEEP_ALIVE", "30m")
 
 
@@ -40,18 +61,22 @@ def list_models():
         return [m["name"] for m in json.load(r).get("models", [])]
 
 
-def chat_stream(messages, tools=None, model=None, on_token=None, options=None):
+def chat_stream(messages, tools=None, model=None, on_token=None, options=None, fmt=None):
     """ストリーミングで応答を受け取り、(content, tool_calls) を返す。"""
     payload = {
-        "model": model or MODEL, "messages": messages, "stream": True,
+        "model": model or default_model(), "messages": messages, "stream": True,
         "keep_alive": KEEP_ALIVE,
-        "options": {"num_ctx": NUM_CTX, "temperature": 0.2},
+        "options": {"num_ctx": num_ctx(), "temperature": 0.2},
     }
     if options:
         payload["options"].update(options)
     if tools:
         payload["tools"] = tools
+    if fmt:
+        payload["format"] = fmt
     content, calls = "", []
+    import time as _t
+    t0, ttft = _t.time(), None
     with _open("/api/chat", payload) as r:
         for line in r:
             if not line.strip():
@@ -61,13 +86,28 @@ def chat_stream(messages, tools=None, model=None, on_token=None, options=None):
                 raise OllamaError(chunk["error"])
             msg = chunk.get("message", {})
             if msg.get("content"):
+                if ttft is None:
+                    ttft = _t.time() - t0
                 content += msg["content"]
                 if on_token:
                     on_token(msg["content"])
             calls.extend(msg.get("tool_calls") or [])
             if chunk.get("done"):
+                _record(payload, chunk, ttft, _t.time() - t0)
                 break
     return content, calls
+
+
+def _record(payload, chunk, ttft, total):
+    """応答速度を端末内に記録する(自己チューニング用)。失敗しても無視。"""
+    try:
+        n, d = chunk.get("eval_count") or 0, chunk.get("eval_duration") or 0
+        if n >= 8 and d:
+            from . import selftune
+            selftune.record(payload["model"], payload["options"].get("num_ctx", 0), ttft or 0.0, n / (d / 1e9), total,
+                            chunk.get("prompt_eval_count") or 0)
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def preload(model=None, tries=40):
@@ -78,9 +118,9 @@ def preload(model=None, tries=40):
     from .agent import SYSTEM_PROMPT
     for _ in range(tries):
         try:
-            payload = {"model": model or MODEL, "stream": False, "keep_alive": KEEP_ALIVE,
+            payload = {"model": model or default_model(), "stream": False, "keep_alive": KEEP_ALIVE,
                        "messages": [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": "こんにちは"}],
-                       "tools": tools.TOOLS_SPEC, "options": {"num_ctx": NUM_CTX, "temperature": 0.2, "num_predict": 1}}
+                       "tools": tools.TOOLS_SPEC, "options": {"num_ctx": num_ctx(), "temperature": 0.2, "num_predict": 1}}
             with _open("/api/chat", payload, timeout=600) as r:
                 r.read()
             return True

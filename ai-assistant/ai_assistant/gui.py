@@ -56,6 +56,10 @@ class Window(Gtk.ApplicationWindow):
         ime.set_tooltip_text("文章の変換・校正・敬語・続き (Super+J)")
         ime.connect("clicked", lambda *_: self.get_application().on_ime(text=self.entry.get_text()))
         row.pack_start(ime, False, False, 0)
+        self.panel_btn = Gtk.Button(label="提案・診断")
+        self.panel_btn.set_tooltip_text("OSからの提案、自己診断、変更履歴と元に戻す、システムの復元")
+        self.panel_btn.connect("clicked", lambda *_: self.get_application().open_panel("proposals"))
+        row.pack_start(self.panel_btn, False, False, 0)
         box.pack_start(row, False, False, 0)
 
         hint = Gtk.Label(label="危険な操作は実行前に必ず確認が出ます  ·  Esc で閉じる  ·  操作の記録: ~/.local/share/ai-assistant/audit.log", xalign=0)
@@ -63,11 +67,14 @@ class Window(Gtk.ApplicationWindow):
         hint.set_line_wrap(True)
         box.pack_start(hint, False, False, 0)
 
-        self.agent = Agent(self.confirm_from_thread, on_token=self.token_from_thread, on_tool=self.tool_from_thread)
+        self.agent = Agent(self.confirm_from_thread, on_token=self.token_from_thread, on_tool=self.tool_from_thread, ui=self.ui_from_thread)
         self.connect("key-press-event", self.on_key)
         self.connect("delete-event", lambda w, e: (w.hide(), True)[1])
         self.append("ai", "AIアシスタント\n")
-        self.append(None, "「PDFのファイルを探して」「音量を30%にして」「メモリの空きを教えて」など話しかけてください。\n入力支援: /変換 /校正 /敬語 /続き + 文章(どのアプリでも Super+J)\n\n")
+        self.append(None, "「PDFのファイルを探して」「音量を30%にして」「メモリの空きを教えて」など話しかけてください。\n入力支援: /変換 /校正 /敬語 /続き + 文章(どのアプリでも Super+J)\n設定: 「ダークモードにして」「音量を30%に」「元に戻して」/ 診断・提案: /診断 /提案 /履歴 /おまかせ /更新\n\n")
+        n = self.pending_count()
+        if n:
+            self.append("tool", f"💡 OSからの提案が{n}件あります(「提案・診断」ボタン / 「提案を見せて」)\n\n")
         self.refresh_status()
         self.entry.grab_focus()
 
@@ -119,6 +126,17 @@ class Window(Gtk.ApplicationWindow):
         from . import ime_assist
         head, _, rest = text[1:].partition(" ")
         rest = rest.strip()
+        natural = {"提案": "提案を見せて", "診断": "診断して", "履歴": "設定の履歴を見せて", "戻す": "元に戻して", "undo": "元に戻して",
+                   "おまかせ": "おまかせセットアップ", "更新": "アップデートを確認して", "学習": "学習した内容を見せて",
+                   "チューニング": "AIの速度を測って", "スキル": "スキルを追加して: " + rest}
+        if head in natural:   # 設定・診断系は自然文として処理する(確認ダイアログつき)
+            self.busy = True
+            self.btn.set_sensitive(False)
+            self.append("user", "あなた: ")
+            self.append(None, f"/{head} {rest}\n".replace(" \n", "\n"))
+            self.append("ai", "AI: ")
+            threading.Thread(target=self.worker, args=(natural[head],), daemon=True).start()
+            return
         if head.isdigit():  # /1 /2 /3: 直前の候補をクリップボードへ(貼り付けは自分で)
             n = int(head) - 1
             if 0 <= n < len(self.ime_last):
@@ -187,26 +205,20 @@ class Window(Gtk.ApplicationWindow):
         return out["ok"]
 
     def confirm_dialog(self, req):
-        d = Gtk.MessageDialog(transient_for=self, modal=True, message_type=Gtk.MessageType.WARNING,
-                              text="この操作を実行しますか?")
-        body = "理由: " + " / ".join(req.reasons)
-        if req.why:
-            body += "\n目的: " + req.why
-        body += "\n\n実行されるコマンド:"
-        d.format_secondary_text(body)
-        lbl = Gtk.Label(label=req.command, selectable=True, xalign=0, wrap=True)
-        lbl.set_margin_start(24)
-        lbl.set_margin_end(24)
-        lbl.set_margin_bottom(8)
-        lbl.override_font(__import__("gi.repository.Pango", fromlist=["FontDescription"]).FontDescription("monospace 10"))
-        d.get_message_area().pack_start(lbl, False, False, 0)
-        d.add_button("実行しない", Gtk.ResponseType.CANCEL)
-        d.add_button("実行する", Gtk.ResponseType.OK)
-        d.set_default_response(Gtk.ResponseType.CANCEL)
-        d.show_all()
-        r = d.run()
-        d.destroy()
-        return r == Gtk.ResponseType.OK
+        from . import confirm_ui
+        return confirm_ui.confirm_dialog(self, req)
+
+    # --- パネル(提案・診断・履歴・復元) ---
+    def ui_from_thread(self, name, *args):
+        if name == "panel":
+            GLib.idle_add(lambda: self.get_application().open_panel(args[0] if args else "proposals") or False)
+
+    def pending_count(self):
+        try:
+            from . import proposals
+            return len(proposals.pending())
+        except Exception:  # noqa: BLE001
+            return 0
 
 
 class App(Gtk.Application):
@@ -221,6 +233,11 @@ class App(Gtk.Application):
         act = Gio.SimpleAction.new("ime", None)
         act.connect("activate", self.on_ime)
         self.add_action(act)
+        for name in ("panel", "setup"):
+            a2 = Gio.SimpleAction.new(name, None)
+            a2.connect("activate", getattr(self, "on_" + name))
+            self.add_action(a2)
+        GLib.timeout_add_seconds(20, self._first_run)
         self.hold()  # ウィンドウを閉じても常駐し、Super+Space で即座に開けるようにする
         threading.Thread(target=ollama_client.preload, daemon=True).start()
 
@@ -236,6 +253,39 @@ class App(Gtk.Application):
             self.win.hide()
         else:
             self.show_win()
+
+    def _first_run(self):
+        """初回: おまかせセットアップを「提案」に載せる(自動では何も変えない)。インストール済みの環境なら一度だけパネルを開く。"""
+        def work():
+            try:
+                from . import autosetup
+                first = not autosetup.asked()
+                pid = autosetup.ensure_proposal()
+                live = autosetup.detect()["live"] if first else True
+                if pid and not live:
+                    GLib.idle_add(lambda: self.open_panel("proposals") or False)
+            except Exception:  # noqa: BLE001
+                pass
+        threading.Thread(target=work, daemon=True).start()
+        return False
+
+    def open_panel(self, tab="proposals"):
+        from . import panel
+        if getattr(self, "panel", None) is None:
+            if self.win is None:
+                self.win = Window(self)
+            self.panel = panel.Panel(self)
+        self.panel.show_tab(tab)
+
+    def on_panel(self, *_a):
+        self.open_panel("proposals")
+
+    def on_setup(self, *_a):
+        if self.win is None:
+            self.win = Window(self)
+        self.show_win()
+        self.win.entry.set_text("おまかせセットアップ")
+        self.win.on_send()
 
     def on_ime(self, *_args, text=None):
         """Super+J: 入力支援ポップアップ。ウィンドウを出す前に選択文字と元のウィンドウを控える。"""
@@ -257,8 +307,12 @@ class App(Gtk.Application):
         self.win.refresh_status()
 
 
-def run(show=True, ime=False):
+def run(show=True, ime=False, panel=False, setup=False):
     app = App(show)
+    if panel:
+        GLib.idle_add(lambda: app.open_panel("proposals") or False)
+    if setup:
+        GLib.idle_add(lambda: app.on_setup() or False)
     if ime:
         # 常駐が無いとき: 起動直後にポップアップを開く
         GLib.idle_add(lambda: app.on_ime() or False)

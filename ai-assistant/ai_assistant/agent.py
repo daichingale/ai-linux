@@ -3,10 +3,10 @@ from __future__ import annotations
 
 import json
 
-from . import audit, ollama_client, tools
+from . import assistant_cmds, audit, ollama_client, tools
 
 SYSTEM_PROMPT = """あなたはこのLinux PCに組み込まれたローカルAIアシスタントです。常に日本語で、短く分かりやすく答えてください。
-PCの操作が必要なときは、用意されたツールを使います。ファイル探しは find_files、ファイルを開くのは open_file、PCの状態は system_info、設定の確認は get_setting、変更は set_setting(音量・明るさ・Wi-Fi・解像度など)、アプリ起動は open_app、アプリの追加は search_apps で調べてから install_app、それ以外は run_command を使います。
+PCの操作が必要なときは、用意されたツールを使います。ファイル探しは find_files、ファイルを開くのは open_file、PCの状態は system_info、設定の確認は get_setting、変更は set_setting(音量・明るさ・ダークモード・Wi-Fi・解像度・拡大率・文字サイズ・ナイトライト・Bluetooth・電源など)、アプリ起動は open_app、アプリの追加は search_apps で調べてから install_app、それ以外は run_command を使います。
 削除・上書き・sudo・パッケージのインストール・設定変更・通信を伴う操作は、実行前にユーザーへ確認ダイアログが表示されます。ユーザーが拒否したら、無理に別の方法で同じことをせず、「実行しなかった」と正直に伝えてください(実行したと言ってはいけません)。
 推測でコマンドを作らず、不明なときはユーザーに質問してください。ツールの結果は要約して伝えてください。"""
 
@@ -14,8 +14,9 @@ MAX_STEPS = 6
 
 
 class Agent:
-    def __init__(self, confirm, on_token=None, on_tool=None, model=None):
+    def __init__(self, confirm, on_token=None, on_tool=None, model=None, ui=None):
         self.confirm = confirm
+        self.ui = ui  # (name, *args): GUIのパネルを開く
         self.on_token = on_token
         self.on_tool = on_tool  # (name, args, result) を通知
         self.model = model
@@ -27,6 +28,16 @@ class Agent:
     def ask(self, text: str) -> str:
         self.messages.append({"role": "user", "content": text})
         audit.log("user_message", text=text)
+        # 設定変更・診断・提案・更新・元に戻す などは、規則/小さなJSON解析で直接処理(速い)。確認ダイアログは必ず出る
+        try:
+            direct = assistant_cmds.handle(text, self.confirm, self.ui)
+        except ollama_client.OllamaError:
+            direct = None
+        if direct is not None:
+            if self.on_token:
+                self.on_token(direct)
+            self.messages.append({"role": "assistant", "content": direct})
+            return direct
         final = ""
         for _ in range(MAX_STEPS):
             content, calls = ollama_client.chat_stream(self.messages, tools=tools.TOOLS_SPEC, model=self.model,

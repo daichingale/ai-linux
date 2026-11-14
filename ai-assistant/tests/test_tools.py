@@ -37,7 +37,7 @@ class T(unittest.TestCase):
         tools.execute("set_setting", {"name": "volume", "value": "30"}, self.confirm_no)
         self.assertEqual(self.asked[0].command, "pactl set-sink-volume @DEFAULT_SINK@ 30%")
         out = tools.execute("set_setting", {"name": "volume", "value": "300"}, self.confirm_yes)
-        self.assertIn("不正", out)
+        self.assertIn("範囲", out)
         out = tools.execute("set_setting", {"name": "timezone", "value": "Asia/Tokyo; rm -rf ~"}, self.confirm_yes)
         self.assertIn("不正", out)
 

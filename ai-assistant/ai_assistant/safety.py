@@ -170,6 +170,23 @@ def _check_safe_command(argv: list) -> list:
     return problems
 
 
+# アシスタント自身・システム保護領域。AIが run_command で書き換えることは確認しても許さない
+# (変更は 提案 → サンドボックステスト → 差分つき確認 → 履歴 の正規ルートだけ)
+PROTECTED_PATHS = [r"/usr/lib/ai-linux", r"/usr/local/bin/ai-", r"/etc/systemd/(system|user)/ai-linux", r"/etc/sudoers", r"/var/lib/ai-linux",
+                   r"/usr/share/keyrings/ai-linux", r"ai-assistant/(skills|approved|changes|proposals|evolution|macros)", r"/etc/grub\.d", r"/boot/"]
+_PROT_RE = re.compile("|".join(PROTECTED_PATHS))
+_READONLY_CMDS = {"ls", "cat", "head", "tail", "grep", "stat", "file", "wc", "less", "diff", "find", "readlink", "realpath", "sha256sum", "md5sum"}
+
+
+def _touches_protected(command: str) -> bool:
+    if not _PROT_RE.search(command):
+        return False
+    first = re.split(r"\s+", command.strip().replace("sudo -A ", "").replace("sudo ", ""), maxsplit=1)[0]
+    if os.path.basename(first) in _READONLY_CMDS and not re.search(r"(^|[^<])>|\b-delete\b|-exec", command):
+        return False
+    return True
+
+
 def classify(command: str) -> Verdict:
     """シェルコマンド文字列の危険度を判定する。"""
     command = normalize_sudo(command)
@@ -179,6 +196,8 @@ def classify(command: str) -> Verdict:
     for rx, why in _DENY_RE:
         if rx.search(command):
             return Verdict(DENY, [why], command)
+    if _touches_protected(command):
+        return Verdict(DENY, ["アシスタント自身・システム保護領域の書き換え(提案→テスト→確認の手順でのみ変更できます)"], command)
     try:
         lex = shlex.shlex(command, posix=True, punctuation_chars=True)
         lex.whitespace_split = True
