@@ -1,15 +1,30 @@
 #!/bin/sh
 set -e
-# cwd は binary/。syslinux の timeout 0 は無限待ちなので 1秒(単位は 1/10秒)にする。
-# GRUB は未設定だと既定の数秒待ちになるので 1秒にする。
+# cwd は binary/。
+# 起動メニューは出さない。キーを押せば出せるようにする。
+# isolinux の timeout 0 は「無限待ち」(Enter が必要)になるので使わない。
+# 単位は 1/10 秒。timeout 10 = 1秒で既定項目へ進み、その間のキーでメニューが出る。
 for f in isolinux/isolinux.cfg syslinux/syslinux.cfg; do
   [ -f "$f" ] || continue
   sed -i 's/^timeout 0$/timeout 10/' "$f"
+  if grep -q '^timeout ' "$f" && ! grep -qi '^menu hidden' "$f"; then
+    # timeout の直後に隠し指定を入れる
+    sed -i '/^timeout /a menu hidden' "$f"
+  fi
 done
+# GRUB(UEFI とインストール後の ISO 側)は timeout=0 + hidden が正しい。
+# Shift か Esc を押しているとメニューが出る。
 if [ -f boot/grub/config.cfg ]; then
   if grep -q '^set timeout=' boot/grub/config.cfg; then
-    sed -i 's/^set timeout=.*/set timeout=1/' boot/grub/config.cfg
+    sed -i 's/^set timeout=.*/set timeout=0/' boot/grub/config.cfg
   else
-    printf '\nset timeout=1\nset timeout_style=menu\n' >> boot/grub/config.cfg
+    printf '\nset timeout=0\n' >> boot/grub/config.cfg
   fi
+  if grep -q '^set timeout_style=' boot/grub/config.cfg; then
+    sed -i 's/^set timeout_style=.*/set timeout_style=hidden/' boot/grub/config.cfg
+  else
+    printf 'set timeout_style=hidden\n' >> boot/grub/config.cfg
+  fi
+  # 起動時のビープを止める
+  sed -i '/^play /d' boot/grub/config.cfg
 fi
