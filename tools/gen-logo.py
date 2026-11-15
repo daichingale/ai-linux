@@ -145,9 +145,9 @@ def make_spinner_frame(size: int, angle_deg: float, bg=(0, 0, 0, 0)) -> Image.Im
 
 
 def compose_splash(mark: Image.Image) -> Image.Image:
-    """マーク + AI Linux + 起動中… を暗い縦長キャンバスに載せる(透過なし、Plymouth 用)。"""
+    """マーク + AI Linux + 起動中…。背景は透過(Plymouth が #0b0d12 を塗る)。"""
     w, h = 800, 800
-    im = Image.new("RGBA", (w, h), DARK)
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     # マーク
     ms = 340
     m = mark.resize((ms, ms), Image.Resampling.LANCZOS)
@@ -184,6 +184,17 @@ def write_all(out_icon: Path, out_theme: Path, artifacts: Path) -> None:
 
     splash = compose_splash(mark_clear)
     splash.save(out_theme / "splash.png")
+
+    # isolinux(640x480) と GRUB(800x600) の背景。Debian のヘルメット画像を上書きする
+    boot_dir = ROOT / "live/branding"
+    boot_dir.mkdir(parents=True, exist_ok=True)
+    for name, size in (("isolinux-splash.png", (640, 480)), ("grub-splash.png", (800, 600))):
+        bw, bh = size
+        boot = Image.new("RGBA", (bw, bh), DARK)
+        ms = min(bw, bh) * 2 // 5
+        m = mark_clear.resize((ms, ms), Image.Resampling.LANCZOS)
+        boot.alpha_composite(m, ((bw - ms) // 2, (bh - ms) // 2))
+        boot.save(boot_dir / name)
 
     # スピナー 24 コマ
     for i in range(24):
