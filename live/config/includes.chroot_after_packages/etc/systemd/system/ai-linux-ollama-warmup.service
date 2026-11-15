@@ -1,0 +1,14 @@
+[Unit]
+Description=Ollama のモデルを起動後にメモリへ載せる
+After=ollama.service
+Wants=ollama.service
+
+[Service]
+# simple なので multi-user / graphical は完了を待たない
+Type=simple
+Nice=10
+IOSchedulingClass=idle
+ExecStart=/usr/lib/ai-linux/ollama-warmup.sh
+
+[Install]
+WantedBy=multi-user.target

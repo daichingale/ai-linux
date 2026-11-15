@@ -31,7 +31,7 @@ if [ -d /usr/share/ai-linux/ollama-models ]; then
 fi
 chown -R ollama:ollama /var/lib/ollama
 chmod 755 /usr/local/bin/ollama /usr/local/bin/ai-assistant
-systemctl enable ollama.service ai-linux-live-autologin.service ai-linux-memreport.service ai-linux-perf.service ai-linux-ollama-memguard.timer
+systemctl enable ollama.service ai-linux-live-autologin.service ai-linux-memreport.service ai-linux-perf.service ai-linux-ollama-memguard.timer ai-linux-ollama-warmup.service
 # --- 自己診断(ユーザータイマー)・更新後の自己チェック・ブートメニューからの復元 ---
 chmod 755 /usr/lib/ai-linux/root-helper /etc/grub.d/42_ai-linux-rollback
 mkdir -p /var/lib/ai-linux/snapshots && chmod 700 /var/lib/ai-linux
@@ -81,7 +81,7 @@ if [ -d /usr/share/locale ]; then
 fi
 # initramfs を zstd で作り直す(conf.d/ai-linux.conf)
 if command -v update-initramfs >/dev/null; then update-initramfs -u || true; fi
-chmod 755 /usr/lib/ai-linux/ollama-memguard.sh /usr/lib/ai-linux/warm-cache.sh /usr/lib/ai-linux/memreport.sh /usr/lib/ai-linux/perf.sh 2>/dev/null || true
+chmod 755 /usr/lib/ai-linux/ollama-memguard.sh /usr/lib/ai-linux/ollama-warmup.sh /usr/lib/ai-linux/warm-cache.sh /usr/lib/ai-linux/memreport.sh /usr/lib/ai-linux/perf.sh 2>/dev/null || true
 # --- インストーラーの表示名を日本語に ---
 for f in /usr/share/applications/calamares-install-debian.desktop /etc/skel/Desktop/calamares-install-debian.desktop; do
   [ -f "$f" ] || continue

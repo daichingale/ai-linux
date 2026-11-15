@@ -2,5 +2,5 @@
 Type=Application
 Name=AI Assistant (常駐)
 Exec=ai-assistant --no-show
-X-GNOME-Autostart-Delay=3
+X-GNOME-Autostart-Delay=1
 NoDisplay=true
