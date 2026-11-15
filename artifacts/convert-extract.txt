@@ -1,0 +1,134 @@
+ ROOT_OK $(whoami)
+
+echo ROOT_OK $(whoami)
+echo ROOT_OK $(whoam[!p]104[?7h[6n[32766;32766H[6n[!p]104[?7h[6n[32766;32766H[6n[?2004hroot@localhost:/# echo ROOT_OK $(whoami)
+[?2004l
+ROOT_OK root
+[?2004hroot@localhost:/# export LANG=C.UTF-8 PS1='# '
+[?2004l
+[?2004h# for i in $(seq 1 60); do [ -d /home/user ] && echo HOME_OK && break; sleep 1; done
+[?2004l
+HOME_OK
+[?2004h# 
+
+[?2004l
+[?2004h# mkdir -p /home/user/Music
+[?2004l
+[?2004h# ffmpeg -nostdin -hide_banner -f lavfi -i sine=frequency=440:duration=2 -y /home/user/Music/sample.wav >/tmp/ff.err 2>&1
+
+[?2004l
+[?2004h# ls -l /home/user/Music/sample.wav
+[?2004l
+-rw-r--r-- 1 root root 176478 Nov 16 00:05 /home/user/Music/sample.wav
+
+[?2004h# chown -R user:user /home/user/Music
+
+[?2004l
+[?2004h# echo WAV_OK
+[?2004l
+WAV_OK
+[?2004h# cat > /tmp/media_test.py << 'PY'
+
+[?2004l
+[?2004h> import sys, os
+
+[?2004l
+[?2004h> sys.path.insert(0, "/usr/lib/ai-linux")
+[?2004l
+[?2004h> from ai_assistant import media_flow, media_intent as mi
+[?2004l
+[?2004h> 
+
+[?2004l
+[?2004h> src = "/home/user/Music/sample.wav"
+[?2004l
+[?2004h> print("RULES", mi.parse_rules(src + " をmp3にして"))
+[?2004l
+[?2004h> def yes(req):
+
+[?2004l
+[?2004h>     print("CONFIRM_CMD", req.command)
+[?2004l
+[?2004h>     print("CONFIRM_CHANGES", req.changes)
+[?2004l
+[?2004h>     return True
+
+[?2004l
+[?2004h> before = os.path.getsize(src)
+[?2004l
+[?2004h> r = media_flow.convert([{"action":"convert_audio","path":src,"format":"mp3"}], yes)
+[?2004l
+[?2004h> print("RESULT", r)
+
+[?2004l
+[?2004h> # output should be alongside source
+
+[?2004l
+[?2004h> cands = [os.path.join("/home/user/Music", f) for f in os.listdir("/home/user/Music")]
+[?2004l
+[?2004h> print("DIR", cands)
+
+[?2004l
+[?2004h> mp3s = [p for p in cands if p.endswith(".mp3")]
+
+[?2004l
+[?2004h> if mp3s:
+
+[?2004l
+[?2004h>     after = os.path.getsize(mp3s[0])
+[?2004l
+[?2004h>     print("OUT", mp3s[0], after)
+
+[?2004l
+[?2004h>     print("IN_STILL", os.path.exists(src), before)
+
+[?2004l
+[?2004h> else:
+
+[?2004l
+[?2004h>     print("OUT_MISSING")
+
+[?2004l
+[?2004h>     print("IN_STILL", os.path.exists(src), before)
+
+[?2004l
+[?2004h> print("MEDIA_TEST_DONE")
+
+[?2004l
+[?2004h> PY
+
+[?2004l
+[?2004h# echo SCRIPT_OK
+
+[?2004l
+SCRIPT_OK
+
+[?2004h# sudo -n -u user env HOME=/home/user PYTHONPATH=/usr/lib/ai-linux python3 -u /tmp/media_test.py; echo PY_EXIT:$?
+[?2004l
+RULES [{'action': 'convert_audio', 'path': '/home/user/Music/sample.wav', 'format': 'mp3', 'start': '', 'duration': ''}]
+CONFIRM_CMD ffmpeg -nostdin -hide_banner -loglevel error -protocol_whitelist file -i /home/user/Music/sample.wav -vn -c:a libmp3lame -q:a 2 -y /home/user/Music/sample.mp3
+CONFIRM_CHANGES [('音声の変換', 'sample.wav', 'sample.mp3')]
+
+RESULT 変換しました(「元に戻して」で、作ったファイルだけ削除します。元のファイルはそのままです)
+・音声の変換: sample.wav → sample.mp3
+  保存先: /home/user/Music/sample.mp3
+DIR ['/home/user/Music/sample.mp3', '/home/user/Music/sample.wav']
+OUT /home/user/Music/sample.mp3 10630
+IN_STILL True 176478
+
+MEDIA_TEST_DONE
+PY_EXIT:0
+[?2004h# systemd-analyze 2>&1; echo SA_DONE
+
+[?2004l
+[0;1;31mBootup is not yet finished (org.freedesktop.systemd1.Manager.FinishTimestampMonotonic=0).[0m
+
+
+[0;1;31mPlease try again later.[0m
+
+
+[0;1;31mHint: Use 'systemctl list-jobs' to see active jobs[0m
+
+
+SA_DONE
+[?2004h# 

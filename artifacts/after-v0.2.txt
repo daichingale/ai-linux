@@ -1,0 +1,28 @@
+# QEMU TCG, 4GB RAM, 4 smp, v0.2 ISO (337e0d8d...)
+# KVM device exists but vCPU did not run in this environment, so TCG was used.
+# Fair before/after vs artifacts/baseline-v0.1.txt (same method, -kernel/-initrd).
+# memreport at ~192s with model loaded. PERF marked graphical ~50s.
+# systemd-analyze "Startup finished" was not captured (still finishing when first queried).
+uptime_at_report_s: 192
+graphical_target_est_s: 50
+mem_total_mb: 3921
+mem_used_mb: 2923
+mem_available_mb: 997
+mem_cache_mb: 1184
+swap_zram_mb: 1960
+swap_used_mb: 16
+rss_llama_server_mb: 2069
+rss_xorg_mb: 109
+rss_xfce4_session_mb: 80
+rss_python3_mb: 73
+rss_mozc_mb: 67
+iso_bytes: 3459317760
+iso_sha256: 337e0d8dbd0a170f05caff3ca99fa218de8f54650d4fd120f41ebe02e5a26f1c
+iso_delta_bytes: 100270080
+packages: 1176
+# AI convert test (confirmation logged, source not overwritten):
+# /home/user/Music/sample.wav 176478B -> /home/user/Music/sample.mp3 10630B
+# CONFIRM_CMD: ffmpeg -nostdin -hide_banner -loglevel error -protocol_whitelist file -i /home/user/Music/sample.wav -vn -c:a libmp3lame -q:a 2 -y /home/user/Music/sample.mp3
+# /tmp/sample.wav correctly rejected (allowlist: home or removable media only)
+ttft_warm_s: not_measured
+# note: perf.sh TTFT was lost (block-buffered pipe; VM stopped before END PERF)

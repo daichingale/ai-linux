@@ -1,0 +1,18 @@
+# QEMU TCG, 4GB RAM, 4 smp, v0.1-test ISO (2b608f4f...)
+# KVM device exists but vCPU did not run in this environment, so TCG was used.
+# memreport sleeps 150s after graphical.target
+uptime_at_report_s: 191
+graphical_target_est_s: 41
+mem_total_mb: 3921
+mem_used_mb: 2792
+mem_available_mb: 1128
+mem_cache_mb: 1255
+swap_zram_mb: 1960
+swap_used_mb: 23
+rss_llama_server_mb: 2066
+rss_xorg_mb: 110
+rss_xfce4_session_mb: 82
+rss_python3_mb: 74
+rss_mozc_mb: 68
+iso_bytes: 3359047680
+iso_sha256: 2b608f4fbf20b3150eb3e98a289a0947c5d3538a786206bc402cd67a32b9c955
