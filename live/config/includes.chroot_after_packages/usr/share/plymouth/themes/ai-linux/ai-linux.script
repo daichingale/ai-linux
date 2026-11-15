@@ -1,0 +1,125 @@
+# AI Linux 起動スプラッシュ。ログは出さず、マークとスピナーだけを見せる。
+# Debian 付属テーマのコピーではない。
+
+bg.r = 0.043; bg.g = 0.051; bg.b = 0.071;
+Window.SetBackgroundTopColor(bg.r, bg.g, bg.b);
+Window.SetBackgroundBottomColor(bg.r, bg.g, bg.b);
+
+scr.w = Window.GetWidth();
+scr.h = Window.GetHeight();
+side = scr.h;
+if (scr.w < scr.h) {
+  side = scr.w;
+}
+
+splash = Image("splash.png");
+target = side * 0.58;
+if (target < 1) {
+  target = 1;
+}
+ratio = target / splash.GetWidth();
+splash = splash.Scale(splash.GetWidth() * ratio, splash.GetHeight() * ratio);
+logo = Sprite(splash);
+logo.SetX((scr.w - splash.GetWidth()) / 2);
+logo.SetY((scr.h - splash.GetHeight()) / 2 - side * 0.03);
+logo.SetZ(10);
+
+# 24 コマの円弧スピナー。「起動中…」の下あたりに置く
+spin[0] = Image("spinner-00.png");
+spin[1] = Image("spinner-01.png");
+spin[2] = Image("spinner-02.png");
+spin[3] = Image("spinner-03.png");
+spin[4] = Image("spinner-04.png");
+spin[5] = Image("spinner-05.png");
+spin[6] = Image("spinner-06.png");
+spin[7] = Image("spinner-07.png");
+spin[8] = Image("spinner-08.png");
+spin[9] = Image("spinner-09.png");
+spin[10] = Image("spinner-10.png");
+spin[11] = Image("spinner-11.png");
+spin[12] = Image("spinner-12.png");
+spin[13] = Image("spinner-13.png");
+spin[14] = Image("spinner-14.png");
+spin[15] = Image("spinner-15.png");
+spin[16] = Image("spinner-16.png");
+spin[17] = Image("spinner-17.png");
+spin[18] = Image("spinner-18.png");
+spin[19] = Image("spinner-19.png");
+spin[20] = Image("spinner-20.png");
+spin[21] = Image("spinner-21.png");
+spin[22] = Image("spinner-22.png");
+spin[23] = Image("spinner-23.png");
+
+spin_sz = side * 0.065;
+if (spin_sz < 16) {
+  spin_sz = 16;
+}
+frame = 0;
+throbber = Sprite();
+throbber.SetZ(11);
+
+fun place_spinner(img) {
+  local.im;
+  im = img.Scale(spin_sz, spin_sz);
+  throbber.SetImage(im);
+  throbber.SetX((scr.w - im.GetWidth()) / 2);
+  throbber.SetY(logo.GetY() + splash.GetHeight() * 0.78);
+}
+
+place_spinner(spin[0]);
+
+fun refresh_cb() {
+  place_spinner(spin[frame]);
+  frame = frame + 1;
+  if (frame >= 24) {
+    frame = 0;
+  }
+}
+Plymouth.SetRefreshFunction(refresh_cb);
+
+# カーネルや systemd のメッセージは画面に出さない
+fun ignore_msg(text) {
+}
+Plymouth.SetMessageFunction(ignore_msg);
+
+# 暗号化ディスクなど、パスワードを求められたときだけ簡素な入力を出す
+pw_prompt = Sprite();
+pw_prompt.SetZ(20);
+pw_bullets = Sprite();
+pw_bullets.SetZ(21);
+
+fun hide_password() {
+  pw_prompt.SetOpacity(0);
+  pw_bullets.SetOpacity(0);
+}
+
+fun show_password(prompt, bullets) {
+  local.img;
+  local.dots;
+  local.t;
+  t = prompt;
+  if (t == "") {
+    t = "Password";
+  }
+  img = Image.Text(t, 1, 1, 1);
+  pw_prompt.SetImage(img);
+  pw_prompt.SetX((scr.w - img.GetWidth()) / 2);
+  pw_prompt.SetY(logo.GetY() + splash.GetHeight() * 0.88);
+  pw_prompt.SetOpacity(1);
+  dots = Image.Text(bullets, 1, 1, 1);
+  pw_bullets.SetImage(dots);
+  pw_bullets.SetX((scr.w - dots.GetWidth()) / 2);
+  pw_bullets.SetY(pw_prompt.GetY() + img.GetHeight() + 8);
+  pw_bullets.SetOpacity(1);
+}
+
+fun password_cb(prompt, bullets) {
+  show_password(prompt, bullets);
+}
+Plymouth.SetDisplayPasswordFunction(password_cb);
+
+fun normal_cb() {
+  hide_password();
+}
+Plymouth.SetDisplayNormalFunction(normal_cb);
+hide_password();

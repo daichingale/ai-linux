@@ -79,7 +79,10 @@ done
 if [ -d /usr/share/locale ]; then
   find /usr/share/locale -mindepth 1 -maxdepth 1 -type d ! -name 'ja*' ! -name 'en*' ! -name 'C' -exec rm -rf {} + 2>/dev/null || true
 fi
-# initramfs を zstd で作り直す(conf.d/ai-linux.conf)
+# Plymouth を既定テーマにしてから initramfs を作り直す(lz4)
+if command -v plymouth-set-default-theme >/dev/null && [ -d /usr/share/plymouth/themes/ai-linux ]; then
+  plymouth-set-default-theme ai-linux || true
+fi
 if command -v update-initramfs >/dev/null; then update-initramfs -u || true; fi
 chmod 755 /usr/lib/ai-linux/ollama-memguard.sh /usr/lib/ai-linux/ollama-warmup.sh /usr/lib/ai-linux/warm-cache.sh /usr/lib/ai-linux/memreport.sh /usr/lib/ai-linux/perf.sh 2>/dev/null || true
 # --- インストーラーの表示名を日本語に ---

@@ -27,5 +27,5 @@ lb config noauto \
   --security true --updates true \
   --mirror-chroot-security http://deb.debian.org/debian-security/ \
   --mirror-binary-security http://deb.debian.org/debian-security/ \
-  --bootappend-live "boot=live components quiet splash locales=ja_JP.UTF-8 keyboard-layouts=jp keyboard-model=jp106 timezone=Asia/Tokyo username=user hostname=ai-linux" \
+  --bootappend-live "boot=live components quiet splash loglevel=3 vt.global_cursor_default=0 locales=ja_JP.UTF-8 keyboard-layouts=jp keyboard-model=jp106 timezone=Asia/Tokyo username=user hostname=ai-linux" \
   "${@}"

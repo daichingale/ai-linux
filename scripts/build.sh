@@ -23,6 +23,12 @@ chmod 700 "$INC/etc/skel/.config/mozc"; chmod 600 "$INC/etc/skel/.config/mozc"/*
 cp "$ROOT/cache/dict/LICENSE-sudachidict" "$ROOT/cache/dict/LICENSE-place-names" "$ROOT/docs/DICTIONARIES.md" "$INC/usr/share/licenses/ai-linux/"
 # --- 見た目(WhiteSurテーマ・アイコン・Plankテーマ)。取得は fetch-theme.sh、壁紙/ロゴ類は includes に入っている ---
 "$ROOT/scripts/fetch-theme.sh"
+# ロゴ・スプラッシュ画像を生成(ソースは tools/gen-logo.py)
+python3 "$ROOT/tools/gen-logo.py"
+python3 "$ROOT/tools/gen-branding.py" \
+  "$INC/usr/share/backgrounds/ai-linux" \
+  "$INC/usr/share/icons/hicolor/scalable/apps/ai-linux-logo.svg" \
+  "$INC/etc/calamares/branding/debian"
 rm -rf "$INC/usr/share/themes" "$INC/usr/share/plank" "$INC/usr/share/icons/WhiteSur" "$INC/usr/share/icons/WhiteSur-dark"
 mkdir -p "$INC/usr/share/themes" "$INC/usr/share/plank" "$INC/usr/share/icons"
 cp -a "$ROOT/cache/theme/usr/share/themes/." "$INC/usr/share/themes/"

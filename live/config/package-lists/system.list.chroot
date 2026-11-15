@@ -33,3 +33,6 @@ polkitd
 pkexec
 xdg-user-dirs
 lz4
+
+# 起動スプラッシュ(ログを隠す)
+plymouth

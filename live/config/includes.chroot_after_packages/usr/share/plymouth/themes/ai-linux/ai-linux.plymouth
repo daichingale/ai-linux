@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=AI Linux
+Description=暗い背景にオリジナルのマークとスピナー。起動ログは出さない。
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/ai-linux
+ScriptFile=/usr/share/plymouth/themes/ai-linux/ai-linux.script
