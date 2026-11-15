@@ -32,3 +32,4 @@ libpam-systemd
 polkitd
 pkexec
 xdg-user-dirs
+lz4

@@ -1,0 +1,15 @@
+#!/bin/sh
+set -e
+# cwd は binary/。syslinux の timeout 0 は無限待ちなので 1秒(単位は 1/10秒)にする。
+# GRUB は未設定だと既定の数秒待ちになるので 1秒にする。
+for f in isolinux/isolinux.cfg syslinux/syslinux.cfg; do
+  [ -f "$f" ] || continue
+  sed -i 's/^timeout 0$/timeout 10/' "$f"
+done
+if [ -f boot/grub/config.cfg ]; then
+  if grep -q '^set timeout=' boot/grub/config.cfg; then
+    sed -i 's/^set timeout=.*/set timeout=1/' boot/grub/config.cfg
+  else
+    printf '\nset timeout=1\nset timeout_style=menu\n' >> boot/grub/config.cfg
+  fi
+fi
