@@ -9,7 +9,7 @@ WAIT="${2:-120}"; RAM="${3:-4096}"
 ART="$ROOT/artifacts"; mkdir -p "$ART"
 SOCK=/tmp/ai-linux-qemu-mon.sock; sudo rm -f "$SOCK" 2>/dev/null || rm -f "$SOCK"
 ACCEL=tcg; SUDO=""
-if [ -w /dev/kvm ]; then ACCEL=kvm; elif sudo -n test -w /dev/kvm 2>/dev/null; then ACCEL=kvm; SUDO=sudo; fi
+if [ -w /dev/kvm ]; then ACCEL=kvm; elif sudo -n test -w /dev/kvm 2>/dev/null; then ACCEL=kvm; SUDO="sudo -n"; fi
 ACCEL="${ACCEL_OVERRIDE:-$ACCEL}"
 echo "ISO=$ISO accel=$ACCEL ram=${RAM}MB"
 $SUDO qemu-system-x86_64 -machine q35,accel=$ACCEL -cpu max -smp ${SMP:-4} -m "$RAM" \
@@ -18,9 +18,15 @@ $SUDO qemu-system-x86_64 -machine q35,accel=$ACCEL -cpu max -smp ${SMP:-4} -m "$
   -netdev user,id=n0 -device virtio-net-pci,netdev=n0 \
   </dev/null >"$ART/qemu.log" 2>&1 &
 sleep 2
-mon() { (echo "$1"; sleep 2) | $SUDO socat - UNIX-CONNECT:$SOCK >/dev/null; }
+# sudo 経由の socat がパスワード待ちで止まらないよう -n と timeout を付ける。
+# コマンド送信後に stdin を閉じ、待ちは socat の外で行う。
+mon() {
+  printf '%s\n' "$1" | $SUDO timeout 8 socat -t 5 - UNIX-CONNECT:$SOCK >/dev/null 2>&1 || true
+  sleep 0.3
+}
 shot() { mon "screendump /tmp/ai-linux-shot.ppm"; sleep 1; $SUDO chmod a+r /tmp/ai-linux-shot.ppm; convert /tmp/ai-linux-shot.ppm "$1"; echo "saved $1"; }
 sleep 3
+$SUDO chmod 666 "$SOCK" 2>/dev/null || true
 if [ -n "${BOOT_PARAMS:-}" ]; then   # ブートメニューで Tab を押してカーネル引数を追加 (例: BOOT_PARAMS=ai-linux.memreport)
   mon "sendkey tab"; sleep 1; mon "sendkey spc"
   for ch in $(echo "$BOOT_PARAMS" | sed 's/./& /g'); do
