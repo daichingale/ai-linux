@@ -2,7 +2,7 @@
 # 空きメモリが少ないときだけ、温めてあるモデルを下ろす(次の質問でまた読み込む)
 # 閾値は MB。8GB 機でブラウザなどを開いたときの逼迫を想定。
 set -eu
-TH="${AI_LINUX_OLLAMA_MEM_MIN:-384}"
+TH="${AI_LINUX_OLLAMA_MEM_MIN:-512}"
 avail="$(awk '/MemAvailable:/ {print int($2/1024)}' /proc/meminfo)"
 [ -n "$avail" ] || exit 0
 if [ "$avail" -lt "$TH" ]; then

@@ -141,7 +141,7 @@ class Tune(Env):
         from ai_assistant import ollama_client
         self.assertEqual(ollama_client.num_ctx(), 2048)
         settings_flow.undo_last(self.yes)
-        self.assertEqual(ollama_client.num_ctx(), 4096)
+        self.assertEqual(ollama_client.num_ctx(), 2048)
 
 
 class Learning(Env):

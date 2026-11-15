@@ -8,7 +8,7 @@ HOST = os.environ.get("OLLAMA_HOST", "127.0.0.1:11434")
 if not HOST.startswith("http"):
     HOST = "http://" + HOST
 MODEL = os.environ.get("AI_ASSISTANT_MODEL", "qwen2.5:3b")
-_NUM_CTX_DEFAULT = int(os.environ.get("AI_ASSISTANT_NUM_CTX", "4096"))
+_NUM_CTX_DEFAULT = int(os.environ.get("AI_ASSISTANT_NUM_CTX", "2048"))
 
 
 def _prefs():
@@ -29,10 +29,42 @@ def default_model():
     return _prefs().get("ai_model") or MODEL
 
 
+def _physical_cores() -> int:
+    """物理コア数。ハイパースレッドを含めない(llama.cpp は物理コア数が速いことが多い)。"""
+    cores = set()
+    try:
+        cur_pkg = "0"
+        with open("/proc/cpuinfo", encoding="utf-8", errors="replace") as f:
+            for line in f:
+                if line.startswith("physical id"):
+                    cur_pkg = line.split(":", 1)[-1].strip()
+                elif line.startswith("core id"):
+                    cores.add((cur_pkg, line.split(":", 1)[-1].strip()))
+    except OSError:
+        cores = set()
+    if cores:
+        return len(cores)
+    try:
+        import glob
+        ids = set()
+        for path in glob.glob("/sys/devices/system/cpu/cpu[0-9]*/topology/core_id"):
+            try:
+                pkg_p = path.replace("core_id", "physical_package_id")
+                pkg = open(pkg_p, encoding="utf-8").read().strip()
+                cid = open(path, encoding="utf-8").read().strip()
+                ids.add((pkg, cid))
+            except OSError:
+                continue
+        if ids:
+            return len(ids)
+    except Exception:  # noqa: BLE001
+        pass
+    return os.cpu_count() or 2
+
+
 def num_thread():
-    """生成に使うスレッド数。UIが固まらないよう、3コア以上なら1つ残す。"""
-    n = os.cpu_count() or 2
-    return max(1, n - 1) if n >= 3 else n
+    """生成に使うスレッド数。物理コア数を使う。"""
+    return max(1, _physical_cores())
 
 
 NUM_CTX = _NUM_CTX_DEFAULT
