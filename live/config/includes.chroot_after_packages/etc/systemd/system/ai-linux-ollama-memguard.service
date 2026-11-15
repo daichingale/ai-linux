@@ -1,0 +1,9 @@
+[Unit]
+Description=空きメモリが少ないとき Ollama のモデルを下ろす
+After=ollama.service
+
+[Service]
+Type=oneshot
+Nice=19
+IOSchedulingClass=idle
+ExecStart=/usr/lib/ai-linux/ollama-memguard.sh

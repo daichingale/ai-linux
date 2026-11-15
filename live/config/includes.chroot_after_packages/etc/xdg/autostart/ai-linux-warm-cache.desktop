@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Cache warmer
+Name[ja]=よく使うアプリの先読み
+Exec=/usr/lib/ai-linux/warm-cache.sh
+X-GNOME-Autostart-Delay=8
+Hidden=false
+NoDisplay=true

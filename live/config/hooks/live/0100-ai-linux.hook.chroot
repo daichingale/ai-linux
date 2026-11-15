@@ -31,7 +31,7 @@ if [ -d /usr/share/ai-linux/ollama-models ]; then
 fi
 chown -R ollama:ollama /var/lib/ollama
 chmod 755 /usr/local/bin/ollama /usr/local/bin/ai-assistant
-systemctl enable ollama.service ai-linux-live-autologin.service ai-linux-memreport.service
+systemctl enable ollama.service ai-linux-live-autologin.service ai-linux-memreport.service ai-linux-perf.service ai-linux-ollama-memguard.timer
 # --- 自己診断(ユーザータイマー)・更新後の自己チェック・ブートメニューからの復元 ---
 chmod 755 /usr/lib/ai-linux/root-helper /etc/grub.d/42_ai-linux-rollback
 mkdir -p /var/lib/ai-linux/snapshots && chmod 700 /var/lib/ai-linux
@@ -61,10 +61,18 @@ find /usr/share/doc -mindepth 1 -type d -empty -delete 2>/dev/null || true
 rm -rf /usr/share/man/* 2>/dev/null || true
 
 # --- 起動を速くする: 不要なタイマー/待ち合わせを止める ---
-for u in apt-daily.timer apt-daily-upgrade.timer man-db.timer dpkg-db-backup.timer e2scrub_all.timer fstrim.timer motd-news.timer; do
+for u in apt-daily.timer apt-daily-upgrade.timer man-db.timer dpkg-db-backup.timer e2scrub_all.timer fstrim.timer motd-news.timer          plocate-updatedb.timer updatedb.timer unattended-upgrades.service apt-listchanges.service; do
   systemctl disable "$u" 2>/dev/null || true; systemctl mask "$u" 2>/dev/null || true
 done
-systemctl mask NetworkManager-wait-online.service 2>/dev/null || true
+systemctl mask NetworkManager-wait-online.service systemd-networkd-wait-online.service 2>/dev/null || true
+systemctl mask ModemManager.service 2>/dev/null || true
+# 日本語と英語以外の翻訳を外して容量を抑える(アプリの日本語UIは残す)
+if [ -d /usr/share/locale ]; then
+  find /usr/share/locale -mindepth 1 -maxdepth 1 -type d ! -name 'ja*' ! -name 'en*' ! -name 'C' -exec rm -rf {} + 2>/dev/null || true
+fi
+# initramfs を zstd で作り直す(conf.d/ai-linux.conf)
+if command -v update-initramfs >/dev/null; then update-initramfs -u || true; fi
+chmod 755 /usr/lib/ai-linux/ollama-memguard.sh /usr/lib/ai-linux/warm-cache.sh /usr/lib/ai-linux/memreport.sh /usr/lib/ai-linux/perf.sh 2>/dev/null || true
 # --- インストーラーの表示名を日本語に ---
 for f in /usr/share/applications/calamares-install-debian.desktop /etc/skel/Desktop/calamares-install-debian.desktop; do
   [ -f "$f" ] || continue

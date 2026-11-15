@@ -29,6 +29,12 @@ def default_model():
     return _prefs().get("ai_model") or MODEL
 
 
+def num_thread():
+    """生成に使うスレッド数。UIが固まらないよう、3コア以上なら1つ残す。"""
+    n = os.cpu_count() or 2
+    return max(1, n - 1) if n >= 3 else n
+
+
 NUM_CTX = _NUM_CTX_DEFAULT
 KEEP_ALIVE = os.environ.get("AI_ASSISTANT_KEEP_ALIVE", "30m")
 
@@ -66,7 +72,7 @@ def chat_stream(messages, tools=None, model=None, on_token=None, options=None, f
     payload = {
         "model": model or default_model(), "messages": messages, "stream": True,
         "keep_alive": KEEP_ALIVE,
-        "options": {"num_ctx": num_ctx(), "temperature": 0.2},
+        "options": {"num_ctx": num_ctx(), "temperature": 0.2, "num_thread": num_thread()},
     }
     if options:
         payload["options"].update(options)
@@ -120,7 +126,7 @@ def preload(model=None, tries=40):
         try:
             payload = {"model": model or default_model(), "stream": False, "keep_alive": KEEP_ALIVE,
                        "messages": [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": "こんにちは"}],
-                       "tools": tools.TOOLS_SPEC, "options": {"num_ctx": num_ctx(), "temperature": 0.2, "num_predict": 1}}
+                       "tools": tools.TOOLS_SPEC, "options": {"num_ctx": num_ctx(), "temperature": 0.2, "num_predict": 1, "num_thread": num_thread()}}
             with _open("/api/chat", payload, timeout=600) as r:
                 r.read()
             return True

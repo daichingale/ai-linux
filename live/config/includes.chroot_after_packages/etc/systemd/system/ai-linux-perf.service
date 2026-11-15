@@ -1,0 +1,13 @@
+[Unit]
+Description=(テスト用)起動後の性能測定をシリアルに出力
+ConditionKernelCommandLine=ai-linux.perf
+After=graphical.target ollama.service
+Wants=ollama.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/ai-linux/perf.sh
+TimeoutStartSec=600
+
+[Install]
+WantedBy=graphical.target
