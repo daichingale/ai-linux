@@ -17,3 +17,4 @@ menu-width=420
 menu-height=520
 profile-shape=0
 confirm-session-command=true
+favorites=thunar.desktop,firefox-esr.desktop,org.shotcut.Shotcut.desktop,audacity.desktop,fr.handbrake.ghb.desktop,soundconverter.desktop,xfce4-settings-manager.desktop

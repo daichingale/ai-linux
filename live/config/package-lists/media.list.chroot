@@ -1,0 +1,21 @@
+# 動画・音声の変換と編集。8GB RAM向けに軽量な Debian 公式パッケージだけ入れる
+# (変換の実体は ffmpeg。AIアシスタントもこれを許可リスト経由で使う)
+ffmpeg
+
+# 波形編集(GTK)。翻訳は audacity-data に含まれる
+audacity
+
+# 動画編集。kdenlive より依存が少なく、Qt6+MLT で動く
+shotcut
+
+# 動画の変換 GUI(GTK4)。ffmpeg フロントエンドの WinFF より見た目が新しく、日本語UIあり
+handbrake
+
+# 音声の変換 GUI(GTK)。各種形式は下の GStreamer プラグインが担う
+soundconverter
+# --apt-recommends false のため、変換に必要なプラグインを明示する
+gstreamer1.0-libav
+gstreamer1.0-plugins-ugly
+
+# ウィンドウの最大化・最小化など、AIの操作に使う(小さい)
+wmctrl

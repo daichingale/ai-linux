@@ -50,6 +50,15 @@ TOOLS_SPEC = [
         "name": "open_app", "description": "アプリを起動する。例: firefox, ファイルマネージャー, ターミナル。",
         "parameters": {"type": "object", "properties": {"name": {"type": "string"}}, "required": ["name"]}}},
     {"type": "function", "function": {
+        "name": "convert_media", "description": "動画・音声の変換、音声の抽出、切り取り。元ファイルは上書きせず、同じフォルダに新しいファイルを作る。必ずユーザー確認が出る。action: convert_video / convert_audio / extract_audio / trim。format: mp4,webm,mkv,mov または mp3,wav,ogg,flac,m4a。",
+        "parameters": {"type": "object", "properties": {
+            "path": {"type": "string", "description": "入力ファイルの場所"},
+            "action": {"type": "string"},
+            "format": {"type": "string"},
+            "start": {"type": "string", "description": "切り取り開始(秒または HH:MM:SS)"},
+            "duration": {"type": "string", "description": "切り取りの長さ"}},
+            "required": ["path", "action"]}}},
+    {"type": "function", "function": {
         "name": "open_file", "description": "ファイルやフォルダを標準のアプリで開く(例: PDF、画像、フォルダ)。実行ファイルやスクリプトは確認が出る。",
         "parameters": {"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"]}}},
     {"type": "function", "function": {
@@ -320,6 +329,12 @@ def execute(name: str, args: dict, confirm: Confirm) -> str:
         if name == "open_app":
             audit.log("auto", tool=name, command=args.get("name"))
             return open_app(args["name"])
+        if name == "convert_media":
+            from . import media_flow
+            item = {"action": args.get("action") or "", "path": args.get("path") or "",
+                    "format": args.get("format") or "", "start": args.get("start") or "",
+                    "duration": args.get("duration") or ""}
+            return media_flow.convert([item], confirm)
         if name == "open_file":
             p = os.path.expanduser(args["path"])
             risky = (os.path.isfile(p) and os.access(p, os.X_OK)) or p.lower().endswith(EXEC_EXT) or is_sensitive_path(p)

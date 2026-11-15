@@ -68,9 +68,10 @@ class Config(unittest.TestCase):
         for p in ("whiskermenu", "systray", "pulseaudio", "clock"):
             self.assertIn(p, panel)
         launchers = sorted(os.listdir(os.path.join(INC, "etc/skel/.config/plank/dock1/launchers")))
-        self.assertEqual(len(launchers), 5)
+        self.assertEqual(len(launchers), 7)
         apps = " ".join(open(os.path.join(INC, "etc/skel/.config/plank/dock1/launchers", f)).read() for f in launchers)
-        for a in ("thunar", "firefox-esr", "xfce4-terminal", "ai-assistant", "xfce-settings-manager"):
+        for a in ("thunar", "firefox-esr", "xfce4-terminal", "ai-assistant", "xfce-settings-manager",
+                   "org.shotcut.Shotcut", "audacity"):
             self.assertIn(a + ".desktop", apps)
 
     def test_assets_and_branding(self):

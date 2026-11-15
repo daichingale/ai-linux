@@ -5,11 +5,12 @@ Agent.ask の最初に呼ばれ、扱える依頼なら結果の文章を返す(
 """
 from __future__ import annotations
 
+import os
 import re
 from typing import Callable, Optional
 
-from . import (audit, autosetup, changelog, diagnose, evolution, learning, proc, proposals, selftune, settings_actions as sa,
-               settings_flow, settings_intent, updater)
+from . import (audit, autosetup, changelog, diagnose, evolution, fast_cmds, learning, media_flow, media_intent, proc, proposals, selftune,
+               settings_actions as sa, settings_flow, settings_intent, updater)
 from .request import Request
 
 Confirm = Callable[[Request], bool]
@@ -59,7 +60,8 @@ def handle(text: str, confirm: Confirm, ui: Optional[Callable[..., None]] = None
 def _handle(text: str, confirm: Confirm, ui: Optional[Callable[..., None]] = None, use_llm: bool = True) -> Optional[str]:
     ui = ui or (lambda *a, **k: None)
     t = settings_intent.norm(text)
-    if not t or t.startswith("/"):
+    # スラッシュコマンド(/help 等)だけ無視。ファイルパス(/home/... )は扱う
+    if not t or re.fullmatch(r"/[A-Za-z][\w-]*", t):
         return None
     m = learning.find_macro(t)
     if m:
@@ -72,10 +74,15 @@ def _handle(text: str, confirm: Confirm, ui: Optional[Callable[..., None]] = Non
     if sk:
         return f"スキル「{sk['title']}」を実行します。\n" + evolution.run_skill(sk, confirm)
     intents, how = settings_intent.parse(t, use_llm=use_llm)
-    if not intents:
-        return None
-    audit.log("intent", method=how, intents=[[k, ("●●●●" if k == "wifi_connect" else v)] for k, v in intents])
-    k0, v0 = intents[0]
+    media, mhow = media_intent.parse(t, use_llm=use_llm and not intents) if not (intents and intents[0][0].startswith("@")) else ([], "none")
+    if not intents and not media:
+        r = fast_cmds.handle(t, confirm)
+        return r
+    if intents:
+        audit.log("intent", method=how, intents=[[k, ("●●●●" if k == "wifi_connect" else v)] for k, v in intents])
+        k0, v0 = intents[0]
+    else:
+        k0, v0 = "", ""
     if k0 == "@undo":
         return settings_flow.undo_last(confirm)
     if k0 == "@history":
@@ -114,4 +121,13 @@ def _handle(text: str, confirm: Confirm, ui: Optional[Callable[..., None]] = Non
         if r["status"] != "proposed":
             return "AIが作ったスキルはサンドボックスのテストに通らなかったので、提示しません:\n" + "\n".join(r["test"]["log"])
         return evolution.apply(r["id"], confirm)
-    return settings_flow.change(intents, confirm, why=t[:80])
+    msgs = []
+    if intents and not k0.startswith("@"):
+        msgs.append(settings_flow.change(intents, confirm, why=t[:80]))
+    if media:
+        audit.log("intent", method=mhow, tool="convert_media",
+                  intents=[[m.get("action"), m.get("format"), os.path.basename(m.get("path") or "")] for m in media])
+        msgs.append(media_flow.convert(media, confirm, why=t[:80]))
+    if msgs:
+        return "\n".join(msgs)
+    return None
