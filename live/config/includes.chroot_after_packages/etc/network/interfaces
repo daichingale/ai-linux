@@ -1,0 +1,3 @@
+# NetworkManager が実インターフェースを管理する。ifupdown は loopback のみ。
+auto lo
+iface lo inet loopback

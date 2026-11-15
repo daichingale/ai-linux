@@ -60,12 +60,21 @@ find /usr/share/doc -mindepth 1 \( -type f -o -type l \) ! -name copyright -dele
 find /usr/share/doc -mindepth 1 -type d -empty -delete 2>/dev/null || true
 rm -rf /usr/share/man/* 2>/dev/null || true
 
-# --- 起動を速くする: 不要なタイマー/待ち合わせを止める ---
-for u in apt-daily.timer apt-daily-upgrade.timer man-db.timer dpkg-db-backup.timer e2scrub_all.timer fstrim.timer motd-news.timer          plocate-updatedb.timer updatedb.timer unattended-upgrades.service apt-listchanges.service; do
+# --- 起動を速くする: 不要なタイマー/待ち合わせ/重複サービスを止める ---
+for u in apt-daily.timer apt-daily-upgrade.timer man-db.timer dpkg-db-backup.timer e2scrub_all.timer e2scrub_reap.service fstrim.timer motd-news.timer \
+         plocate-updatedb.timer updatedb.timer unattended-upgrades.service apt-listchanges.service \
+         networking.service ifupdown-pre.service wpa_supplicant.service; do
   systemctl disable "$u" 2>/dev/null || true; systemctl mask "$u" 2>/dev/null || true
 done
 systemctl mask NetworkManager-wait-online.service systemd-networkd-wait-online.service 2>/dev/null || true
 systemctl mask ModemManager.service 2>/dev/null || true
+# イメージ側で済ませた live-config 項目は毎回の実行を飛ばす(locales の locale-gen が特に重い)
+mkdir -p /var/lib/live/config
+echo ai-linux > /etc/hostname
+echo 127.0.1.1 ai-linux >> /etc/hosts
+for c in locales tzdata keyboard-configuration hostname; do
+  touch "/var/lib/live/config/$c"
+done
 # 日本語と英語以外の翻訳を外して容量を抑える(アプリの日本語UIは残す)
 if [ -d /usr/share/locale ]; then
   find /usr/share/locale -mindepth 1 -maxdepth 1 -type d ! -name 'ja*' ! -name 'en*' ! -name 'C' -exec rm -rf {} + 2>/dev/null || true
