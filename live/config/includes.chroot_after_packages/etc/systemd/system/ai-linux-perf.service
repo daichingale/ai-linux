@@ -6,7 +6,11 @@ Wants=ollama.service
 
 [Service]
 Type=oneshot
-ExecStart=/usr/lib/ai-linux/perf.sh
+Environment=PYTHONUNBUFFERED=1
+StandardOutput=null
+StandardError=journal
+# スクリプト自身が /dev/ttyS0 へ行バッファで書く
+ExecStart=/usr/bin/stdbuf -oL -eL /usr/lib/ai-linux/perf.sh
 TimeoutStartSec=600
 
 [Install]
