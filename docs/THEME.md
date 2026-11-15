@@ -8,7 +8,7 @@
 | カーソル「Bibata-Modern-Classic」 | Debian パッケージ bibata-cursor-theme | GPL-3.0 | |
 | ドック Plank / 設定保存 dconf | Debian パッケージ | GPL-3.0 / LGPL | |
 | 壁紙 light.jpg / dark.jpg | `tools/gen-wallpaper.py` で生成(オリジナル) | このプロジェクトに準ずる | 他社の画像は不使用 |
-| ロゴ ai-linux-logo.svg、インストーラ画像 | 自作 (`tools/gen-branding.py`) | このプロジェクトに準ずる | 中立的な「AI Linux」マーク。Apple のロゴ・商標・フォントは一切含まない |
+| ロゴ ai-linux-logo.svg、インストーラ画像、起動スプラッシュ | 自作 (`tools/gen-logo.py` / `tools/gen-branding.py`) | このプロジェクトに準ずる | 円環の内側に、リングへ届かない十字。円は四分割されない。任天堂 Super Smash Bros. の商標や Apple のロゴ・フォントは使わない |
 
 フォントは BIZ UDPゴシック(SIL OFL)と Noto(SIL OFL)。macOS のフォント(San Francisco 等)は使っていません。
 「WhiteSur」「Big Sur」は第三者のテーマ名・OS名であり、Apple 製品ではありません。
