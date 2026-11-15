@@ -1,0 +1,25 @@
+# QEMU TCG, 4GB RAM, 4 smp, v0.2 ISO (337e0d8d...), -kernel/-initrd
+# systemd-analyze succeeded at 43s uptime (this is the reliable graphical.target number).
+# Previous 50s "PERF start" / 41s (191-150) were estimates; use 42.467s here.
+startup_finished_s: 42.467
+kernel_s: 9.557
+userspace_s: 32.909
+graphical_target_userspace_s: 32.873
+# idle RAM before model (desktop coming up, llama not started): ~53-59s
+ram_before_model_uptime_s: 53
+ram_before_used_mb: 529
+ram_before_available_mb: 3392
+ram_before_llama_mb: 0
+# "RAM_AFTER_MODEL" at 103s was still loading (llama RSS ~1061MB / 893MB by ps -C).
+# Settled after-model number from the earlier 192s memreport on the same ISO:
+# used 2923, available 997, llama-server 2069.
+ram_after_model_uptime_s: 192
+ram_after_used_mb: 2923
+ram_after_available_mb: 997
+ram_after_llama_mb: 2069
+# TTFT: both calls hit urllib 180s timeout (TCG + model still loading). Not measured.
+# Hotkey: not reached (measurement window ended during TTFT timeouts).
+ttft_warm_s: not_measured
+hotkey_s: not_measured
+blame_top: live-config 22.879s, console-setup 6.735s, ldconfig 6.421s, NetworkManager 1.779s, networking 1.162s
+critical_chain: live-config +22.879s -> basic -> dbus -> NetworkManager -> user-sessions -> lightdm -> graphical @32.873s

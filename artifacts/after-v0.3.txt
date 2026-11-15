@@ -1,0 +1,29 @@
+# QEMU TCG, 4GB RAM, 4 smp, v0.3 ISO (ae803c61...), -kernel/-initrd
+# Same method as artifacts/v02-baseline.txt
+startup_finished_s: 39.483
+kernel_s: 10.260
+userspace_s: 29.222
+graphical_target_userspace_s: 29.201
+# second run (variance): 38.333s (9.756 + 28.577)
+# idle RAM before model: last sample at/after graphical with llama=0
+ram_before_model_uptime_s: 40
+ram_before_used_mb: 473
+ram_before_available_mb: 3448
+ram_before_llama_mb: 0
+# after model: RSS plateau (delta < 40MB x2), 92s
+ram_after_model_uptime_s: 92
+ram_after_used_mb: 2744
+ram_after_available_mb: 1177
+ram_after_llama_mb: 1943
+ttft_warm_s: not_measured
+# urllib 400s timeout on TCG even after model RSS plateau
+hotkey_s: not_measured
+# wmctrl/toggle did not return in the remaining measurement window
+blame_top: live-config 18.959s, dev-sr0 3.972s, NetworkManager 2.007s
+# ldconfig and console-setup no longer appear (live-only skip)
+# networking.service no longer appears (masked; NM only)
+critical_chain: live-config +18.959s -> basic -> dbus -> NetworkManager -> user-sessions -> lightdm -> graphical @29.201s
+iso_bytes: 3472883712
+iso_sha256: ae803c61d91771e4f4b0686ea74e6e1a56d39b1afb67d19372bc47d4d4ec0075
+iso_delta_vs_v02_bytes: 13566952
+tests: 145
