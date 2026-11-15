@@ -87,3 +87,14 @@ for f in /usr/share/applications/calamares-install-debian.desktop /etc/skel/Desk
   [ -f "$f" ] || continue
   sed -i -e '/^Name\(\[.*\]\)\?=/d' -e '/^GenericName\(\[.*\]\)\?=/d' -e '/^\[Desktop Entry\]/a Name=PCにインストール\nName[ja]=PCにインストール\nGenericName=PCにインストール' "$f"
 done
+
+# --- メディアアプリは自動起動しない。im-launch / light-locker も起動しない ---
+mkdir -p /etc/xdg/autostart
+for f in /etc/xdg/autostart/*; do
+  [ -f "$f" ] || continue
+  case "$(basename "$f")" in
+    *shotcut*|*audacity*|*Audacity*|*handbrake*|*ghb*|*soundconverter*)
+      printf '[Desktop Entry]\nHidden=true\nNoDisplay=true\nX-GNOME-Autostart-enabled=false\n' > "$f"
+      ;;
+  esac
+done

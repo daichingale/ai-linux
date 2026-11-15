@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=im-launch
+Exec=sh -c 'IM_CONFIG_CHECK_ENV=1 im-launch true'
+Type=Application
+NoDisplay=true
+Hidden=true
+X-GNOME-Autostart-enabled=false
+Comment=Disabled: fcitx5 is started by ai-linux-fcitx5.desktop

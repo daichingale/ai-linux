@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Screen Locker
+Exec=light-locker
+Hidden=true
+NoDisplay=true
+X-GNOME-Autostart-enabled=false
+Comment=Disabled to keep the live session light; lock can be enabled later
