@@ -3,10 +3,11 @@ use crate::media_actions as ma;
 use crate::settings_intent::norm;
 use once_cell::sync::Lazy;
 use regex::Regex;
+use crate::regex_cache::{re, re_i};
 use serde_json::Value;
 use std::path::Path;
 
-static FMT_RE: Lazy<Vec<(&'static str, Regex)>> = Lazy::new(|| {
+static FMT_RE: Lazy<Vec<(&'static str, &'static Regex)>> = Lazy::new(|| {
     [
         ("mp4", r"mp4|エムピーフォー"),
         ("webm", r"webm|ウェブエム"),
@@ -17,19 +18,19 @@ static FMT_RE: Lazy<Vec<(&'static str, Regex)>> = Lazy::new(|| {
         ("ogg", r"ogg|オッグ"),
         ("flac", r"flac|フラック"),
         ("m4a", r"m4a|エムフォーエー|aac"),
-    ].into_iter().map(|(k, p)| (k, Regex::new(&format!("(?i){p}")).unwrap())).collect()
+    ].into_iter().map(|(k, p)| (k, re(&format!("(?i){p}")))).collect()
 });
 
-fn quoted() -> Regex { Regex::new(r##"[「"']([^「」"']+)[」"']"##).unwrap() }
-fn path_re() -> Regex {
+fn quoted() -> &'static Regex { re(r##"[「"']([^「」"']+)[」"']"##) }
+fn path_re() -> &'static Regex {
     let exts: Vec<String> = ma::all_exts().into_iter().map(|e| regex::escape(&e)).collect();
-    Regex::new(&format!(r#"(?i)(?:~|/|\./)[^\s「」"'']+|(?:[^\s「」"'']+(?:{}))"#, exts.join("|"))).unwrap()
+    re(&format!(r#"(?i)(?:~|/|\./)[^\s「」"'']+|(?:[^\s「」"'']+(?:{}))"#, exts.join("|")))
 }
 
-static HINT: Lazy<Regex> = Lazy::new(|| Regex::new(
+static HINT: Lazy<&'static Regex> = Lazy::new(|| re(
     r#"(?i)変換|エンコード|書き出|mp4|webm|mkv|\.mov|mp3|wav|ogg|flac|m4a|切り出|切り取|カットして|トリム|トリミング|音声を(?:抽出|抜|取)|音だけ|音声だけ|音を(?:抜|取)|(?:動画|映像|ビデオ|音声|音源|ラジオ|ミュージック).*(?:して|変換|にして)|(?:mp4|webm|mkv|mov|mp3|wav|ogg|flac|m4a)に(?:して|変換)"#
-).unwrap());
-static NOT_MEDIA: Lazy<Regex> = Lazy::new(|| Regex::new(r#"(?i)天気|ニュース|翻訳|要約|インストール|アップデート|ダークモード|タイムゾーン"#).unwrap());
+));
+static NOT_MEDIA: Lazy<&'static Regex> = Lazy::new(|| re(r#"(?i)天気|ニュース|翻訳|要約|インストール|アップデート|ダークモード|タイムゾーン"#));
 
 pub fn looks_like_media(text: &str) -> bool {
     let t = norm(text);
@@ -47,23 +48,23 @@ fn fmt_in(text: &str, allowed: Option<&[&str]>) -> Option<String> {
 
 fn jp_seconds(text: &str) -> Option<f64> {
     let t = norm(text);
-    let re1 = Regex::new(r"(?:(\d+)\s*時間)?(?:(\d+)\s*分)?(\d+(?:\.\d+)?)\s*秒").unwrap();
+    let re1 = re(r"(?:(\d+)\s*時間)?(?:(\d+)\s*分)?(\d+(?:\.\d+)?)\s*秒");
     if let Some(m) = re1.captures(&t) {
         let h: f64 = m.get(1).map(|x| x.as_str().parse().unwrap_or(0.0)).unwrap_or(0.0);
         let min: f64 = m.get(2).map(|x| x.as_str().parse().unwrap_or(0.0)).unwrap_or(0.0);
         let s: f64 = m.get(3).map(|x| x.as_str().parse().unwrap_or(0.0)).unwrap_or(0.0);
         return Some(h * 3600.0 + min * 60.0 + s);
     }
-    let re2 = Regex::new(r"(?:(\d+)\s*時間)?(\d+)\s*分").unwrap();
+    let re2 = re(r"(?:(\d+)\s*時間)?(\d+)\s*分");
     if let Some(m) = re2.captures(&t) {
         let h: f64 = m.get(1).map(|x| x.as_str().parse().unwrap_or(0.0)).unwrap_or(0.0);
         let min: f64 = m.get(2).map(|x| x.as_str().parse().unwrap_or(0.0)).unwrap_or(0.0);
         return Some(h * 3600.0 + min * 60.0);
     }
-    if let Some(m) = Regex::new(r"(\d+)\s*時間").unwrap().captures(&t) {
+    if let Some(m) = re(r"(\d+)\s*時間").captures(&t) {
         return Some(m[1].parse::<f64>().unwrap_or(0.0) * 3600.0);
     }
-    let re4 = Regex::new(r"\b(\d{1,2}):(\d{2})(?::(\d{2}(?:\.\d+)?))?\b").unwrap();
+    let re4 = re(r"\b(\d{1,2}):(\d{2})(?::(\d{2}(?:\.\d+)?))?\b");
     if let Some(m) = re4.captures(&t) {
         if m.get(3).is_some() {
             return Some(m[1].parse::<f64>().unwrap_or(0.0) * 3600.0 + m[2].parse::<f64>().unwrap_or(0.0) * 60.0 + m[3].parse::<f64>().unwrap_or(0.0));
@@ -75,19 +76,19 @@ fn jp_seconds(text: &str) -> Option<f64> {
 
 fn trim_range(text: &str) -> (Option<String>, Option<String>) {
     let t = norm(text);
-    if Regex::new(r"(?:最初|先頭|はじめ)(?:の|から)?").unwrap().is_match(&t) {
+    if re(r"(?:最初|先頭|はじめ)(?:の|から)?").is_match(&t) {
         if let Some(n) = jp_seconds(&t) {
             return (Some("0".into()), ma::seconds_to_ts(n).ok());
         }
     }
-    if let Some(m) = Regex::new(r"(.+?)から(.+?)(?:まで|迄)").unwrap().captures(&t) {
+    if let Some(m) = re(r"(.+?)から(.+?)(?:まで|迄)").captures(&t) {
         if let (Some(a), Some(b)) = (jp_seconds(&m[1]), jp_seconds(&m[2])) {
             if b > a {
                 return (ma::seconds_to_ts(a).ok(), ma::seconds_to_ts(b - a).ok());
             }
         }
     }
-    if let Some(m) = Regex::new(r"(.+?)から(?:最後|末尾|終わり)?まで").unwrap().captures(&t) {
+    if let Some(m) = re(r"(.+?)から(?:最後|末尾|終わり)?まで").captures(&t) {
         if let Some(a) = jp_seconds(&m[1]) {
             return (ma::seconds_to_ts(a).ok(), None);
         }
@@ -168,8 +169,8 @@ pub fn parse_rules(text: &str) -> Vec<Value> {
     if t.is_empty() { return vec![]; }
     let path = extract_path(&t);
     let body = without_paths(&t, path.as_deref());
-    let is_trim = Regex::new(r"切り出|切り取|カットして|トリム|トリミング|秒だけ|分だけ").unwrap().is_match(&body);
-    let is_extract = Regex::new(r"音声を.{0,20}(?:抽出|抜|取|取り出|抜き)|音だけ|音声だけ|音を.{0,20}(?:抜|取|抜き)|音声抽出|抜き出").unwrap().is_match(&body);
+    let is_trim = re(r"切り出|切り取|カットして|トリム|トリミング|秒だけ|分だけ").is_match(&body);
+    let is_extract = re(r"音声を.{0,20}(?:抽出|抜|取|取り出|抜き)|音だけ|音声だけ|音を.{0,20}(?:抜|取|抜き)|音声抽出|抜き出").is_match(&body);
     let vfmt = fmt_in(&body, Some(&["mp4","webm","mkv","mov"]));
     let afmt = fmt_in(&body, Some(&["mp3","wav","ogg","flac","m4a"]));
     let (start, dur) = if is_trim { trim_range(&body) } else { (None, None) };
@@ -178,16 +179,16 @@ pub fn parse_rules(text: &str) -> Vec<Value> {
         let fmt = vfmt.or(afmt).unwrap_or_default();
         return vec![item("trim", &path_s, &fmt, start.as_deref().unwrap_or(""), dur.as_deref().unwrap_or(""))];
     }
-    if is_extract || (afmt.is_some() && Regex::new(r"(?i)動画|映像|ビデオ|video").unwrap().is_match(&body)) {
+    if is_extract || (afmt.is_some() && re(r"(?i)動画|映像|ビデオ|video").is_match(&body)) {
         return vec![item("extract_audio", &path_s, afmt.as_deref().unwrap_or("mp3"), "", "")];
     }
-    if vfmt.is_some() || Regex::new(r"(?i)動画|映像|ビデオ|video").unwrap().is_match(&body) {
+    if vfmt.is_some() || re(r"(?i)動画|映像|ビデオ|video").is_match(&body) {
         return vec![item("convert_video", &path_s, vfmt.as_deref().unwrap_or("mp4"), "", "")];
     }
-    if afmt.is_some() || Regex::new(r"(?i)音声|音源|オーディオ|audio|ラジオ").unwrap().is_match(&body) {
+    if afmt.is_some() || re(r"(?i)音声|音源|オーディオ|audio|ラジオ").is_match(&body) {
         return vec![item("convert_audio", &path_s, afmt.as_deref().unwrap_or("mp3"), "", "")];
     }
-    if Regex::new(r"変換|エンコード|書き出").unwrap().is_match(&body) && looks_like_media(&t) {
+    if re(r"変換|エンコード|書き出").is_match(&body) && looks_like_media(&t) {
         if let Some(ref p) = path {
             let ext = Path::new(p).extension().and_then(|s| s.to_str()).map(|s| format!(".{s}")).unwrap_or_default().to_lowercase();
             if ma::AUDIO_EXTS.iter().any(|e| e.eq_ignore_ascii_case(&ext)) {
@@ -200,7 +201,7 @@ pub fn parse_rules(text: &str) -> Vec<Value> {
 }
 
 pub fn parse_llm_output(raw: &str) -> Vec<Value> {
-    let m = Regex::new(r"(?s)\{.*\}").unwrap().find(raw);
+    let m = re(r"(?s)\{.*\}").find(raw);
     let data: Value = match m.and_then(|m| serde_json::from_str(m.as_str()).ok()) {
         Some(v) => v,
         None => return vec![],
@@ -227,4 +228,33 @@ pub fn parse(text: &str, use_llm: bool) -> (Vec<Value>, &'static str) {
     if !r.is_empty() { return (r, "rules"); }
     let _ = use_llm;
     (vec![], "none")
+}
+
+pub fn precompile() {
+    let _ = &*FMT_RE;
+    let _ = quoted();
+    let _ = path_re();
+    let _ = &*HINT;
+    let _ = &*NOT_MEDIA;
+    crate::regex_cache::precompile(
+        &[
+            r"(?:(\d+)\s*時間)?(?:(\d+)\s*分)?(\d+(?:\.\d+)?)\s*秒",
+            r"(?:(\d+)\s*時間)?(\d+)\s*分",
+            r"(\d+)\s*時間",
+            r"\b(\d{1,2}):(\d{2})(?::(\d{2}(?:\.\d+)?))?\b",
+            r"(?:最初|先頭|はじめ)(?:の|から)?",
+            r"(.+?)から(.+?)(?:まで|迄)",
+            r"(.+?)から(?:最後|末尾|終わり)?まで",
+            r"切り出|切り取|カットして|トリム|トリミング|秒だけ|分だけ",
+            r"音声を.{0,20}(?:抽出|抜|取|取り出|抜き)|音だけ|音声だけ|音を.{0,20}(?:抜|取|抜き)|音声抽出|抜き出",
+            r"(?i)動画|映像|ビデオ|video",
+            r"(?i)音声|音源|オーディオ|audio|ラジオ",
+            r"変換|エンコード|書き出",
+            r"(?s)\{.*\}",
+        ],
+        &[],
+    );
+    // touch parse once so branch-local patterns are warm
+    let _ = parse_rules("この動画をmp4にして");
+    let _ = parse_rules("最初の30秒を切り取って");
 }

@@ -24,6 +24,7 @@ fn cli_confirm(req: &Request) -> bool {
 }
 
 fn bench_intent() {
+    ai_assistant::regex_cache::precompile_all();
     let texts = [
         "音量を30%にして",
         "この動画をmp4にして",

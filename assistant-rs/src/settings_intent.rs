@@ -2,6 +2,7 @@
 use crate::settings_actions;
 use once_cell::sync::Lazy;
 use regex::Regex;
+use crate::regex_cache::{re, re_i};
 use unicode_normalization::UnicodeNormalization;
 
 pub type Intent = (String, String);
@@ -11,13 +12,13 @@ pub fn norm(text: &str) -> String {
 }
 
 fn num(s: &str) -> Option<i32> {
-    static RE: Lazy<Regex> = Lazy::new(|| Regex::new(r#"\d+"#).unwrap());
+    static RE: Lazy<&'static Regex> = Lazy::new(|| re(r#"\d+"#));
     RE.find(s).and_then(|m| m.as_str().parse().ok())
 }
 
 fn amount(c: &str, small: i32, mid: i32, big: i32) -> i32 {
-    static SMALL: Lazy<Regex> = Lazy::new(|| Regex::new(r#"少し|ちょっと|ほんの|little|slightly"#).unwrap());
-    static BIG: Lazy<Regex> = Lazy::new(|| Regex::new(r#"かなり|ぐっと|もっと|大幅|a lot|much"#).unwrap());
+    static SMALL: Lazy<&'static Regex> = Lazy::new(|| re(r#"少し|ちょっと|ほんの|little|slightly"#));
+    static BIG: Lazy<&'static Regex> = Lazy::new(|| re(r#"かなり|ぐっと|もっと|大幅|a lot|much"#));
     if SMALL.is_match(c) { small } else if BIG.is_match(c) { big } else { mid }
 }
 
@@ -25,10 +26,6 @@ const UP: &str = r#"上げ|あげ|上が|大き(?:く|め)?|増や|ふやし|強
 const DOWN: &str = r#"下げ|さげ|下が|小さ(?:く|め)?|減ら|へら|弱く|暗(?:く|め)|down|quieter|lower|dimmer|decrease|reduce"#;
 const OFF: &str = r#"オフ|切(?:っ|る|れ|り)|やめ|止め|とめ|無効|解除|消し|消す|しない|off|disable|stop"#;
 const ON: &str = r#"オン|入れ|つけ|付け|有効|開始|on\b|enable|start"#;
-
-fn re_i(pat: &str) -> Regex {
-    Regex::new(&format!("(?i){pat}")).unwrap()
-}
 
 fn onoff(c: &str, default: &str) -> String {
     if re_i(OFF).is_match(c) { "off".into() }
@@ -38,8 +35,8 @@ fn onoff(c: &str, default: &str) -> String {
 
 /// Python: (?:小さ|暗|低|弱|見えにく|見づら|見にく|聞こえにく|聞こえない|聞こえづら)(?:くて|い(?!です)|すぎ|過ぎ|かった)|読みにく|読みづら
 fn complain_up(c: &str) -> bool {
-    static RE: Lazy<Regex> = Lazy::new(|| {
-        Regex::new(r#"(?:小さ|暗|低|弱|見えにく|見づら|見にく|聞こえにく|聞こえない|聞こえづら)(?:くて|すぎ|過ぎ|かった|い)|読みにく|読みづら"#).unwrap()
+    static RE: Lazy<&'static Regex> = Lazy::new(|| {
+        re(r#"(?:小さ|暗|低|弱|見えにく|見づら|見にく|聞こえにく|聞こえない|聞こえづら)(?:くて|すぎ|過ぎ|かった|い)|読みにく|読みづら"#)
     });
     for m in RE.find_iter(c) {
         if m.as_str().ends_with('い')
@@ -57,8 +54,8 @@ fn complain_up(c: &str) -> bool {
 }
 
 fn complain_down(c: &str) -> bool {
-    static RE: Lazy<Regex> = Lazy::new(|| {
-        Regex::new(r#"(?:大き|明る|高|強)(?:くて|すぎ|過ぎ)|うるさ|まぶし|眩し|静かに|静か(?:め)?に"#).unwrap()
+    static RE: Lazy<&'static Regex> = Lazy::new(|| {
+        re(r#"(?:大き|明る|高|強)(?:くて|すぎ|過ぎ)|うるさ|まぶし|眩し|静かに|静か(?:め)?に"#)
     });
     RE.is_match(c)
 }
@@ -96,7 +93,7 @@ pub fn parse_clause(c: &str) -> Vec<Intent> {
     if re_i(r#"元に戻|もとに戻|取り消し|取り消して|ひとつ前|一つ前|\bundo\b|revert"#).is_match(c) {
         return vec![intent("@undo", "")];
     }
-    if re_i(r#"設定の履歴|変更の履歴|履歴を見|history"#).is_match(c) && !Regex::new(r#"検索|ブラウザ"#).unwrap().is_match(c) {
+    if re_i(r#"設定の履歴|変更の履歴|履歴を見|history"#).is_match(c) && !re(r#"検索|ブラウザ"#).is_match(c) {
         return vec![intent("@history", "")];
     }
     if re_i(r#"おまかせ|お任せ|自動セットアップ|初期設定|最適な設定|おすすめ設定|\bsetup\b|autoconfig"#).is_match(c) {
@@ -106,8 +103,8 @@ pub fn parse_clause(c: &str) -> Vec<Intent> {
         return vec![intent("@diagnose", "")];
     }
     {
-        let rec = Regex::new(r#"提案(?:を|は|一覧|リスト)?|改善案|(?i)proposals?|suggestions?"#).unwrap();
-        let rec2 = Regex::new(r#"おすすめ"#).unwrap();
+        let rec = re(r#"提案(?:を|は|一覧|リスト)?|改善案|(?i)proposals?|suggestions?"#);
+        let rec2 = re(r#"おすすめ"#);
         let mut ok = rec.is_match(c);
         if !ok {
             for m in rec2.find_iter(c) {
@@ -116,7 +113,7 @@ pub fn parse_clause(c: &str) -> Vec<Intent> {
         }
         if ok { return vec![intent("@proposals", "")]; }
     }
-    if re_i(r#"アップデート|更新(?:の確認|確認|して|ある)|update|upgrade"#).is_match(c) && !Regex::new(r#"設定"#).unwrap().is_match(c) {
+    if re_i(r#"アップデート|更新(?:の確認|確認|して|ある)|update|upgrade"#).is_match(c) && !re(r#"設定"#).is_match(c) {
         return vec![intent("@update", "")];
     }
     if re_i(r#"プリンタ|プリンター|印刷機|printer"#).is_match(c) {
@@ -131,20 +128,20 @@ pub fn parse_clause(c: &str) -> Vec<Intent> {
     if re_i(r#"チューニング|速度を測|AIを速く|応答が遅|tune|benchmark"#).is_match(c) {
         return vec![intent("@tune", "")];
     }
-    if let Some(_m) = Regex::new(r#"(.+?)(?:が|を)?(?:できるように|する機能を|を扱えるように)(?:して|なって|追加|作って)|スキル(?:を)?(?:追加|作|覚え)|(?:機能|スキル)を(?:追加|作|覚え)|evolve"#).unwrap().find(c) {
+    if let Some(_m) = re(r#"(.+?)(?:が|を)?(?:できるように|する機能を|を扱えるように)(?:して|なって|追加|作って)|スキル(?:を)?(?:追加|作|覚え)|(?:機能|スキル)を(?:追加|作|覚え)|evolve"#).find(c) {
         return vec![intent("@evolve", c)];
     }
 
     if re_i(r#"(画面|ディスプレイ|モニター|screen)"#).is_match(c)
-        && Regex::new(r#"(\d+)\s*分"#).unwrap().is_match(c)
+        && re(r#"(\d+)\s*分"#).is_match(c)
         && re_i(r#"消|オフ|暗く?なる|off|blank|切"#).is_match(c)
-        && !Regex::new(r#"スリープ|サスペンド|ロック"#).unwrap().is_match(c)
+        && !re(r#"スリープ|サスペンド|ロック"#).is_match(c)
     {
         return vec![intent("screen_off", &num(c).unwrap_or(0).to_string())];
     }
 
     let mut cbuf = c.to_string();
-    if Regex::new(r#"^(?:もっと|少し|ちょっと)?(?:明る|暗)(?:く|め)"#).unwrap().is_match(c) && !Regex::new(r#"ダーク|テーマ"#).unwrap().is_match(c) {
+    if re(r#"^(?:もっと|少し|ちょっと)?(?:明る|暗)(?:く|め)"#).is_match(c) && !re(r#"ダーク|テーマ"#).is_match(c) {
         cbuf = format!("画面を{c}");
     }
     let c = cbuf.as_str();
@@ -152,7 +149,7 @@ pub fn parse_clause(c: &str) -> Vec<Intent> {
     if re_i(r#"明るさ|輝度|brightness|画面を(?:明る|暗)|画面が(?:明る|暗|まぶし|眩し)|まぶし|眩し|暗すぎ|暗くて"#).is_match(c)
         && !re_i(r#"ダーク|dark mode|テーマ"#).is_match(c)
     {
-        let stripped = Regex::new(r#"\d+\s*分"#).unwrap().replace_all(c, "");
+        let stripped = re(r#"\d+\s*分"#).replace_all(c, "");
         let n = num(&stripped);
         let r = rel(c, 5, 10, 20);
         if n.is_some() && r.is_none() {
@@ -167,7 +164,7 @@ pub fn parse_clause(c: &str) -> Vec<Intent> {
         return if out.is_empty() { vec![intent("brightness", "+10")] } else { out };
     }
     if re_i(r#"ミュート|消音|mute|音を消|音を出さ|無音"#).is_match(c) {
-        let off = re_i(r#"解除|戻|unmute|出して|オフ|off"#).is_match(c) && !Regex::new(r#"ミュートにして|ミュートオン"#).unwrap().is_match(c);
+        let off = re_i(r#"解除|戻|unmute|出して|オフ|off"#).is_match(c) && !re(r#"ミュートにして|ミュートオン"#).is_match(c);
         return vec![intent("mute", if off { "off" } else { "on" })];
     }
     if re_i(r#"音量|ボリューム|音(?:を|が)|volume|サウンド"#).is_match(c) && !re_i(r#"出力|スピーカーに|ヘッドホン|イヤホン|HDMI"#).is_match(c) {
@@ -190,16 +187,16 @@ pub fn parse_clause(c: &str) -> Vec<Intent> {
     if re_i(r#"(?:ウィンドウ|窓|画面)?の?(?:影|かげ|透明|エフェクト|アニメーション|コンポジ|compositor|視覚効果)"#).is_match(c)
         && re_i(r#"消|切|オフ|off|やめ|なし|無効|軽く|つけ|付け|入れ|オン|on|有効|戻|出"#).is_match(c)
     {
-        let off = re_i(OFF).is_match(c) || Regex::new(r#"消|やめ|なし|無効|軽く"#).unwrap().is_match(c);
+        let off = re_i(OFF).is_match(c) || re(r#"消|やめ|なし|無効|軽く"#).is_match(c);
         return vec![intent("compositor", if off { "off" } else { "on" })];
     }
     if re_i(r#"ダーク|dark ?(?:mode|theme)?|夜モード|暗いテーマ|黒い画面|ライトモード|light ?mode|明るいテーマ|白い画面"#).is_match(c) {
         let light = re_i(r#"ライト|light|明るいテーマ|白い画面"#).is_match(c);
         if light && !re_i(r#"ダーク|dark"#).is_match(c) {
-            let v = if Regex::new(OFF).unwrap().is_match(c) && c.contains("ライト") && Regex::new(r#"やめ|解除"#).unwrap().is_match(c) { "on" } else { "off" };
+            let v = if re(OFF).is_match(c) && c.contains("ライト") && re(r#"やめ|解除"#).is_match(c) { "on" } else { "off" };
             return vec![intent("dark_mode", v)];
         }
-        let v = if re_i(OFF).is_match(c) || Regex::new(r#"戻"#).unwrap().is_match(c) { "off" } else { "on" };
+        let v = if re_i(OFF).is_match(c) || re(r#"戻"#).is_match(c) { "off" } else { "on" };
         return vec![intent("dark_mode", v)];
     }
     if re_i(r#"拡大率|スケーリング|スケール|scaling|DPI|画面(?:の)?表示(?:サイズ)?(?:を)?(?:大きく|拡大)|HiDPI"#).is_match(c) {
@@ -227,7 +224,7 @@ pub fn parse_clause(c: &str) -> Vec<Intent> {
         if n.is_some() && r.is_none() { return vec![intent("font_size", &n.unwrap().to_string())]; }
         if let Some(r) = r { return vec![intent("font_size", &r)]; }
     }
-    if let Some(m) = Regex::new(r#"(\d{3,5})\s*[x×]\s*(\d{3,5})"#).unwrap().captures(c) {
+    if let Some(m) = re(r#"(\d{3,5})\s*[x×]\s*(\d{3,5})"#).captures(c) {
         if re_i(r#"解像度|resolution|画面|ディスプレイ"#).is_match(c) {
             return vec![intent("resolution", &format!("{}x{}", &m[1], &m[2]))];
         }
@@ -241,9 +238,9 @@ pub fn parse_clause(c: &str) -> Vec<Intent> {
         return vec![intent("bluetooth", &onoff(c, "on"))];
     }
     if re_i(r#"wi-?fi|ワイファイ|無線LAN"#).is_match(c) {
-        let cap = Regex::new(r##"[「"'](.+?)[」"']"##).unwrap().captures(c)
+        let cap = re(r##"[「"'](.+?)[」"']"##).captures(c)
             .or_else(|| re_i(r#"(?:SSID|ssid)\s*[:=は]?\s*(\S+)"#).captures(c))
-            .or_else(|| Regex::new(r#"(\S+?)\s*(?:に|へ)\s*接続"#).unwrap().captures(c));
+            .or_else(|| re(r#"(\S+?)\s*(?:に|へ)\s*接続"#).captures(c));
         if let Some(m) = cap {
             if re_i(r#"接続|つなげ|繋げ|つなぎ|connect|join"#).is_match(c) {
                 let ssid = m.get(1).unwrap().as_str();
@@ -288,7 +285,7 @@ pub fn parse_clause(c: &str) -> Vec<Intent> {
             }
         }
     }
-    if Regex::new(r#"(?:起動時|ログイン時|スタートアップ|自動起動)"#).unwrap().is_match(c) {
+    if re(r#"(?:起動時|ログイン時|スタートアップ|自動起動)"#).is_match(c) {
         if let Some(app) = APP_WORDS.iter().find(|w| low.contains(&w.to_lowercase())) {
             let st = if re_i(&format!("{OFF}|外")).is_match(c) { "off" } else { "on" };
             return vec![intent("startup_app", &format!("{app}={st}"))];
@@ -298,7 +295,7 @@ pub fn parse_clause(c: &str) -> Vec<Intent> {
         for (w, z) in TZ_WORDS {
             if low.contains(&w.to_lowercase()) { return vec![intent("timezone", z)]; }
         }
-        if let Some(m) = Regex::new(r#"[A-Z][A-Za-z_]+/[A-Za-z_+-]+"#).unwrap().find(c) {
+        if let Some(m) = re(r#"[A-Z][A-Za-z_]+/[A-Za-z_+-]+"#).find(c) {
             return vec![intent("timezone", m.as_str())];
         }
     }
@@ -316,7 +313,7 @@ pub fn parse_clause(c: &str) -> Vec<Intent> {
 
 /// Python SPLIT has して(?=.{2,}?(?:を|は|も|に))
 fn split_clauses(text: &str) -> Vec<String> {
-    static BASE: Lazy<Regex> = Lazy::new(|| Regex::new(r#"[、,。;；\n]|そして|それから|あと(?:は)?|および|\band\b|ついでに"#).unwrap());
+    static BASE: Lazy<&'static Regex> = Lazy::new(|| re(r#"[、,。;；\n]|そして|それから|あと(?:は)?|および|\band\b|ついでに"#));
     let mut parts: Vec<String> = vec![];
     let mut rest = text;
     loop {
@@ -331,7 +328,7 @@ fn split_clauses(text: &str) -> Vec<String> {
                 let chars: Vec<char> = after.chars().collect();
                 if chars.len() >= 2 {
                     let slice: String = chars.iter().collect();
-                    if Regex::new(r#"^.{2,}?(?:を|は|も|に)"#).unwrap().is_match(&slice) {
+                    if re(r#"^.{2,}?(?:を|は|も|に)"#).is_match(&slice) {
                         found = Some(off + i);
                         break;
                     }
@@ -387,11 +384,11 @@ pub fn parse_rules(text: &str) -> Vec<Intent> {
     found
 }
 
-static HINT: Lazy<Regex> = Lazy::new(|| {
-    Regex::new(r#"(?i)設定|にして|にする|変えて|変更|オン|オフ|切って|つけて|増や|減ら|上げ|下げ|大きく|小さく|モード|自動|分後|分で|接続|したい|直して|戻して|表示|ずっと|消さない|暗|明る|うるさ|静か|見にくい|見づらい|まぶし|疲れ|暖か|ほしい|欲しい|フォント|書体|font"#).unwrap()
+static HINT: Lazy<&'static Regex> = Lazy::new(|| {
+    re(r#"(?i)設定|にして|にする|変えて|変更|オン|オフ|切って|つけて|増や|減ら|上げ|下げ|大きく|小さく|モード|自動|分後|分で|接続|したい|直して|戻して|表示|ずっと|消さない|暗|明る|うるさ|静か|見にくい|見づらい|まぶし|疲れ|暖か|ほしい|欲しい|フォント|書体|font"#)
 });
-static NOT_SETTINGS: Lazy<Regex> = Lazy::new(|| {
-    Regex::new(r#"(?i)探|開いて|調べ|教えて|検索|インストール|削除|消して|作成|書いて|読んで|ファイル|フォルダ|アプリ|起動して|天気|ニュース|翻訳|要約"#).unwrap()
+static NOT_SETTINGS: Lazy<&'static Regex> = Lazy::new(|| {
+    re(r#"(?i)探|開いて|調べ|教えて|検索|インストール|削除|消して|作成|書いて|読んで|ファイル|フォルダ|アプリ|起動して|天気|ニュース|翻訳|要約"#)
 });
 
 pub fn looks_like_settings_request(text: &str) -> bool {
@@ -399,7 +396,7 @@ pub fn looks_like_settings_request(text: &str) -> bool {
 }
 
 pub fn parse_llm_output(raw: &str) -> Vec<Intent> {
-    let m = Regex::new(r#"(?s)\{.*\}"#).unwrap().find(raw);
+    let m = re(r#"(?s)\{.*\}"#).find(raw);
     let data: serde_json::Value = match m.and_then(|m| serde_json::from_str(m.as_str()).ok()) {
         Some(v) => v,
         None => return vec![],
@@ -440,4 +437,17 @@ fn parse_llm(text: &str) -> Result<Vec<Intent>, crate::ollama_client::OllamaErro
     ];
     let (content, _) = crate::ollama_client::chat_stream(&msgs, None, None, None, Some(opts), Some("json"))?;
     Ok(parse_llm_output(&content))
+}
+
+pub fn precompile() {
+    for t in [
+        "元に戻して", "設定の履歴", "おまかせセットアップ", "診断して", "提案を見せて",
+        "更新して", "プリンタ一覧", "Wi-Fiの一覧", "学習したこと", "チューニングして",
+        "会議モードを作って", "画面を5分で消して", "明るくして", "音量を30%にして",
+        "ミュートして", "ダークモードにして", "フォントを大きくして", "1920x1080にして",
+        "Firefoxを開いて", "履歴書を探して", "画面全体のスクリーンショットを撮って",
+    ] {
+        let _ = parse_rules(t);
+    }
+    let _ = looks_like_settings_request("ダークモードにして");
 }
