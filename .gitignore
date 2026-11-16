@@ -34,3 +34,4 @@ live/config/includes.chroot_after_packages/usr/share/themes/
 live/config/includes.chroot_after_packages/usr/share/plank/
 live/config/includes.chroot_after_packages/usr/share/icons/WhiteSur/
 live/config/includes.chroot_after_packages/usr/share/icons/WhiteSur-dark/
+assistant-rs/target/
