@@ -1,0 +1,88 @@
+[?2004h> echo INSPECT_START
+[?2004h>   echo "DEV $d fs=$fs"
+[?2004h> if [ -z "$rootdev" ]; then echo NO_ROOT; exit 1; fi
+[?2004h> echo "ROOT $rootdev"
+[?2004h> echo "APT_DAILY_LINK: $(readlink /mnt/i/etc/systemd/system/apt-daily.timer 2>/dev/null || echo none)"
+[?2004h> echo "APT_DAILY_UP_LINK: $(readlink /mnt/i/etc/systemd/system/apt-daily-upgrade.timer 2>/dev/null || echo none)"
+[?2004h> echo "UNATTENDED_LINK: $(readlink /mnt/i/etc/systemd/system/unattended-upgrades.service 2>/dev/null || echo none)"
+[?2004h> ls -l /mnt/i/etc/systemd/system/multi-user.target.wants/unattended-upgrades.service /mnt/i/etc/systemd/system/timers.target.wants/apt-daily.timer /mnt/i/etc/systemd/system/timers.target.wants/apt-daily-upgrade.timer 2>&1 | sed 's/^/WANTS: /'
+[?2004h> ls -l /mnt/i/etc/systemd/system/multi-user.target.wants/ufw.service /mnt/i/etc/systemd/system/sysinit.target.wants/ufw.service /mnt/i/etc/systemd/system/graphical.target.wants/ufw.service 2>&1 | sed 's/^/UFW_WANTS: /'
+[?2004h> echo "UFW_CONF: $(grep ENABLED /mnt/i/etc/ufw/ufw.conf)"
+[?2004h> echo "UFW_IN: $(grep DEFAULT_INPUT_POLICY /mnt/i/etc/default/ufw)"
+[?2004h> echo "UFW_OUT: $(grep DEFAULT_OUTPUT_POLICY /mnt/i/etc/default/ufw)"
+[?2004h> grep -E 'origin=|label=' /mnt/i/etc/apt/apt.conf.d/50unattended-upgrades | grep -v '^\s*//' | sed 's/^/ORIGIN: /'
+[?2004h> echo "persist $(date -Iseconds)" > /mnt/i/home/user/PERSIST_OK
+[?2004h> chown 1000:1000 /mnt/i/home/user/PERSIST_OK 2>/dev/null || true
+[?2004h> ls -l /mnt/i/home/user/PERSIST_OK | sed 's/^/PERSIST_WRITE: /'
+[?2004h>   echo "DEV $d fs=$fs"
+[?2004h>   find /mnt/esp -iname '*.efi' | sed 's/^/EFI: /'
+[?2004h>   ls -l /mnt/esp/EFI/BOOT /mnt/esp/EFI/AILinux 2>/dev/null | sed 's/^/EFI_LS: /'
+[?2004h> echo INSPECT_END
+[?2004h# stdbuf -oL /tmp/inspect.sh; echo INSPECT_RC:$?
++ echo INSPECT_START
+INSPECT_START
+├─vda1  512M vfat     EFI      120E-797D
++ echo DEV /dev/vda2 fs=ext4
+DEV /dev/vda2 fs=ext4
++ echo DEV /dev/vda1 fs=vfat
+DEV /dev/vda1 fs=vfat
++ echo ROOT /dev/vda2
+ROOT /dev/vda2
++ echo APT_DAILY_LINK: none
+APT_DAILY_LINK: none
++ echo APT_DAILY_UP_LINK: none
+APT_DAILY_UP_LINK: none
++ echo UNATTENDED_LINK: none
+UNATTENDED_LINK: none
++ sed s/^/WANTS: /
+WANTS: lrwxrwxrwx 1 root root 51 Nov 16 13:10 /mnt/i/etc/systemd/system/multi-user.target.wants/unattended-upgrades.service -> /usr/lib/systemd/system/unattended-upgrades.service
+WANTS: lrwxrwxrwx 1 root root 47 Nov 16 13:10 /mnt/i/etc/systemd/system/timers.target.wants/apt-daily-upgrade.timer -> /usr/lib/systemd/system/apt-daily-upgrade.timer
+WANTS: lrwxrwxrwx 1 root root 39 Nov 16 13:10 /mnt/i/etc/systemd/system/timers.target.wants/apt-daily.timer -> /usr/lib/systemd/system/apt-daily.timer
++ sed s/^/UFW_WANTS: /
+UFW_WANTS: ls: cannot access '/mnt/i/etc/systemd/system/sysinit.target.wants/ufw.service': No such file or directory
+UFW_WANTS: ls: cannot access '/mnt/i/etc/systemd/system/graphical.target.wants/ufw.service': No such file or directory
+UFW_WANTS: lrwxrwxrwx 1 root root 35 Nov 16 12:51 /mnt/i/etc/systemd/system/multi-user.target.wants/ufw.service -> /usr/lib/systemd/system/ufw.service
++ echo UFW_CONF: ENABLED=yes
+UFW_CONF: ENABLED=yes
++ echo UFW_IN: DEFAULT_INPUT_POLICY="DROP"
+UFW_IN: DEFAULT_INPUT_POLICY="DROP"
++ echo UFW_OUT: DEFAULT_OUTPUT_POLICY="ACCEPT"
+UFW_OUT: DEFAULT_OUTPUT_POLICY="ACCEPT"
++ sed s/^/ORIGIN: /
+ORIGIN:         "origin=Debian,codename=${distro_codename},label=Debian-Security";
+ORIGIN:         "origin=Debian,codename=${distro_codename}-security,label=Debian-Security";
++ chown 1000:1000 /mnt/i/home/user/PERSIST_OK
++ ls -l /mnt/i/home/user/PERSIST_OK
++ sed s/^/PERSIST_WRITE: /
+PERSIST_WRITE: -rw-r--r-- 1 user user 34 Nov 16 13:16 /mnt/i/home/user/PERSIST_OK
++ echo DEV /dev/vda1 fs=vfat
+DEV /dev/vda1 fs=vfat
++ echo DEV /dev/sda1 fs=
+DEV /dev/sda1 fs=
++ sed s/^/EFI: /
+EFI: /mnt/esp/EFI/AILinux/shimx64.efi
+EFI: /mnt/esp/EFI/AILinux/grubx64.efi
+EFI: /mnt/esp/EFI/AILinux/mmx64.efi
+EFI: /mnt/esp/EFI/AILinux/fbx64.efi
+EFI: /mnt/esp/EFI/BOOT/BOOTX64.EFI
+EFI: /mnt/esp/EFI/BOOT/grubx64.efi
+EFI: /mnt/esp/EFI/BOOT/mmx64.efi
++ ls -l /mnt/esp/EFI/BOOT /mnt/esp/EFI/AILinux
++ sed s/^/EFI_LS: /
+EFI_LS: /mnt/esp/EFI/AILinux:
+EFI_LS: total 4620
+EFI_LS: -rwxr-xr-x 1 root root     108 Nov 16 13:10 BOOTX64.CSV
+EFI_LS: -rwxr-xr-x 1 root root  118832 Nov 16 13:10 fbx64.efi
+EFI_LS: -rwxr-xr-x 1 root root     117 Nov 16 13:10 grub.cfg
+EFI_LS: -rwxr-xr-x 1 root root 2684352 Nov 16 13:10 grubx64.efi
+EFI_LS: -rwxr-xr-x 1 root root  873904 Nov 16 13:10 mmx64.efi
+EFI_LS: -rwxr-xr-x 1 root root 1036152 Nov 16 13:10 shimx64.efi
+EFI_LS: 
+EFI_LS: /mnt/esp/EFI/BOOT:
+EFI_LS: total 4492
+EFI_LS: -rwxr-xr-x 1 root root 1036152 Nov 16 13:10 BOOTX64.EFI
+EFI_LS: -rwxr-xr-x 1 root root 2684352 Nov 16 13:10 grubx64.efi
+EFI_LS: -rwxr-xr-x 1 root root  873904 Nov 16 13:10 mmx64.efi
++ echo INSPECT_END
+INSPECT_END
+INSPECT_RC:0

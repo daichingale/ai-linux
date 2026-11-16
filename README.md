@@ -17,7 +17,7 @@ Debian 13 (trixie) をベースに `live-build` でハイブリッドISOを作�
 
 1. ISO を USB に書き込む: `sudo dd if=out/ai-linux-amd64.hybrid.iso of=/dev/sdX bs=4M status=progress oflag=sync`(`/dev/sdX` は必ず確認)
 2. USB から起動 → 自動でデスクトップが開く(ユーザー `user`、パスワードなし)
-3. インストールするにはデスクトップの「Install Debian」(Calamares)を使う
+3. インストールするにはデスクトップの「Install Debian」(Calamares)を使う。ブートローダ用パッケージはイメージに同梱しており、オフラインでも完了する想定(v0.7。Calamares の画面クリック操作そのものは未検証。自動インストール経路で確認)
 4. **Super+Space** でAIアシスタントを開く。例:
    - 「PDF のファイルを探して」 → 自動で検索(読み取り専用)
    - 「メモリの空きを教えて」 → 自動で調べる
@@ -81,6 +81,20 @@ ISO 内でのビルド機能は入れていません(重いため)。速さは�
 - v0.4-test は起動画面をスプラッシュだけにした版。同じ QEMU TCG 条件で graphical.target は 39.592秒(kernel 10.066 + userspace 29.525)。v0.3 から +0.11秒。ISO は 3,553,296,384 B(+76.7MiB。Plymouth と GPU ファームウェアが initrd に入るため)。
 - v0.5-test は常駐アシスタントを Rust(GTK3 / gtk-rs 0.18)に置き換えた版。同じ QEMU TCG(-kernel/-initrd、4GB、4smp)での before/after は次の通り。ISO サイズは 3,553,296,384 B(変化なし)。画面: `artifacts/rust-assistant.png`、確認ダイアログ: `artifacts/rust-confirm.png`。
 - v0.6-test は v0.5 の回帰を直し、背景の調べ物を入れた版。同じ QEMU TCG 条件。ISO サイズは 3,556,769,792 B(+3.3MiB)。画面: `artifacts/rust-assistant.png`、確認ダイアログ: `artifacts/rust-confirm.png`、調べ物: `artifacts/research-job.png`。
+
+- v0.7-test は日常利用に必要な部品を足した版。オフラインでもインストールが完了するよう grub/shim/dosfstools などを同梱し、インストール後だけ apt のセキュリティ自動更新と ufw(入拒否・出許可)を有効にする。電源管理(xfce4-power-manager / tlp)、Bluetooth(bluez + blueman、起動時は無効で必要なときだけ)、印刷・スキャン(CUPS はソケット起動、simple-scan)、書庫(xarchiver / zip)、動画再生(parole)、NTFS/exFAT(ntfs-3g / exfatprogs)を追加。LibreOffice / NVIDIA ドライバ / Steam / Timeshift は同梱せず、アシスタントが確認のうえ提案できる。
+- 同じ QEMU TCG 条件(`-kernel`/`-initrd`、4GB、4smp)での前後比較。ISO サイズは 3,616,800,768 B(+57.2MiB vs v0.6 3,556,769,792 B。フォールバック修正後もサイズは同じ)。画面: インストール後デスクトップ `artifacts/v07-installed-desktop.png`、BIOS インストール後 `artifacts/v07-installed-desktop-bios.png`、Secure Boot ライブ `artifacts/v07-secboot-live.png`、Secure Boot インストール後 `artifacts/v07-secboot-installed.png`。QEMU で UEFI と BIOS(SeaBIOS)の自動インストール後にデスクトップまで起動することを確認。ファイルの永続化・ufw・apt タイマーは UEFI インストール先で確認。Calamares の画面操作そのものは未検証。
+
+| 項目 | v0.6(同一スクリプト再測) | v0.7 |
+|---|---|---|
+| graphical.target | 40.213s(kernel 10.825 + userspace 29.388) | 53.700s(kernel 11.881 + userspace 41.818) |
+| 常駐デーモン RSS | 6,080 kB | 6,040 kB |
+| ホットキー〜ウィンドウ | 2.799s ok=1(この回は GUI が既に起動していた) | 12.801s ok=1(初回 GUI 起動を含む) |
+| コールドスタート(起動〜窓) | 3.632s ok=1 | 3.114s ok=1 |
+| 規則による意図解析 | 0.234〜1.320ms | 0.273〜1.503ms |
+
+  起動は約13.5秒遅い。主因は `cryptsetup-initramfs` で initrd が大きくなったことと、追加パッケージ、TCG のばらつき。常駐 RSS はほぼ同じ。再ビルドして数値を追い込むことはしていない。README 掲載の v0.6 以前値(37.139s)とは別ラン。
+
 
 | 項目 | v0.4(Python 常駐) | v0.5(Rust 常駐) | v0.6 |
 |---|---|---|---|
@@ -246,7 +260,7 @@ cd ai-assistant && python3 -m unittest discover -s tests   # 安全判定とツ�
 - (自動設定・進化) 実機での確認が未了のもの: btrfs スナップショットの実際の巻き戻し、GRUB の「前のスナップショットで起動」エントリ(スクリプトは同梱、QEMUのライブ環境では GRUB を使わないため未検証)、ブート時の自動ロールバック(ロジックは偽のランナーでの単体テストのみ)、`sudo -A` を使う管理者操作の実機通し(ルート操作は一時ディレクトリでの単体テストで検証)。
 - ライブUSBでは設定・履歴・スナップショットは再起動で消えます(永続化は未実装。インストール後のシステムで有効)。
 - 署名鍵束 `/usr/share/keyrings/ai-linux-modules.gpg` は空(上流のモジュール配布チャネルは未用意)。署名つきバンドルの検証ロジックは一時鍵でテスト済み。
-- ナイトライトは xrandr のガンマ調整で、ログアウトで戻ります。画面ロックは light-locker 前提。Bluetooth は rfkill のオンオフのみ。プリンタは検出のみ(追加は未対応)。
+- ナイトライトは xrandr のガンマ調整で、ログアウトで戻ります。画面ロックは light-locker 前提。Bluetooth は Blueman(デーモンは起動時無効、必要なときだけ)。印刷は CUPS(ソケット起動)と system-config-printer、スキャンは simple-scan。実機のプリンタ/スキャナ/Bluetooth 動作は未検証。
 - 3Bモデルが作るスキル案は粗いことがあります(例: 頼んでいない項目の追加、音量の値の不一致)。だから必ず差分を見せて確認してから適用します。
 - 入力支援の「変換」「校正」は3Bモデルの限界で、文脈のない同音異義語を取りこぼすことがあります(候補の2番目に出る/出ない)。7Bクラスはメモリ8GBでは重いため未採用。
 - ゲームなど一部のアプリは xdotool の貼り付けを受け付けない場合があります(その場合は候補がクリップボードに入っているので Ctrl+V)。
@@ -254,7 +268,7 @@ cd ai-assistant && python3 -m unittest discover -s tests   # 安全判定とツ�
 - 画面の端(ホットコーナー)からの呼び出しは未実装(Super+Space とパネルのアイコンのみ)。
 - AIの音声入力、画面の内容を読む機能は未実装。
 - Windows アプリ(Wine)・Android アプリ(Waydroid)の隔離実行は未導入。Flatpak のみ。
-- Secure Boot 用の署名は未対応(Debian 標準の shim は使わず grub-efi のみ)。
+- Secure Boot: ライブISOは Debian 署名の shim で、OVMF の MS 鍵付きファームウェアからデスクトップまで起動することを確認(`artifacts/v07-secboot-live.png`)。インストール後は grub-install --uefi-secure-boot と EFI/BOOT への shim+grub.cfg フォールバックを入れる。修正前は NVRAM が空だと grub シェルで止まっていた。修正後の ISO で入れたディスクは、MS 鍵・空の NVRAM でもフォールバック経由でデスクトップまで起動した(`artifacts/v07-secboot-installed.png`)。起動中に grub が “prohibited by secure boot policy” を2回出したが、カーネルは読み込まれた。独自の SB 署名はしていない。実機の Secure Boot は未検証。
 - 実機USBでの起動確認は未実施(QEMU のみ)。
 - 設計書にある「アプリごとの権限管理UI」「ポリシーファイル」は未実装。
 

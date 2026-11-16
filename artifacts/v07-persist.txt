@@ -1,0 +1,4 @@
+i/home/user/PERSIST_OK ]; then echo PERSIST_STILL_OK; cat /mnt/i/home/user/PERSIS
+ST_OK; else echo PERSIST_MISSING; fi; umount /mnt/i; echo PERSIST_DONE
+PERSIST_STILL_OK
+PERSIST_DONE
