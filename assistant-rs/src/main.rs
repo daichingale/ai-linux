@@ -1,5 +1,86 @@
+//! AIアシスタントの入り口。常駐(--no-show)、ホットキー切替、CLI、入力支援。
+use ai_assistant::agent::Agent;
+use ai_assistant::media_intent;
+use ai_assistant::request::Request;
+use ai_assistant::settings_intent;
+use std::io::{self, Write};
+use std::time::Instant;
+
+fn cli_confirm(req: &Request) -> bool {
+    println!("\n⚠ 確認が必要な操作です");
+    println!("  理由: {}", req.reasons.join(" / "));
+    if !req.why.is_empty() { println!("  目的: {}", req.why); }
+    for (name, before, after) in &req.changes {
+        println!("  ・{name}: {before} → {after}");
+    }
+    if !req.diff.is_empty() { println!("{}", req.diff); }
+    if !req.explanation.is_empty() { println!("{}", req.explanation); }
+    println!("  コマンド: {}", req.command);
+    print!("実行しますか? [y/N] ");
+    let _ = io::stdout().flush();
+    let mut s = String::new();
+    let _ = io::stdin().read_line(&mut s);
+    matches!(s.trim().to_lowercase().as_str(), "y" | "yes")
+}
+
+fn bench_intent() {
+    let texts = [
+        "音量を30%にして",
+        "この動画をmp4にして",
+        "Firefoxを開いて",
+        "履歴書を探して",
+        "画面全体のスクリーンショットを撮って",
+        "ダークモードにして",
+    ];
+    for t in texts {
+        let a = Instant::now();
+        let _ = settings_intent::parse_rules(t);
+        let _ = media_intent::parse_rules(t);
+        let ms = a.elapsed().as_secs_f64() * 1000.0;
+        println!("rules {t:?}: {ms:.3}ms");
+    }
+}
+
+fn print_help() {
+    eprintln!("ai-assistant: ローカルAIアシスタント\n  (指定なし)     ウィンドウを開く(常駐していれば開閉)\n  --no-show      起動時に窓を出さず常駐する\n  --cli PROMPT   端末で1回質問する\n  --panel        履歴パネルを開く\n  --ime          入力支援を開く\n  --setup        おまかせセットアップを始める\n  --bench-intent 規則による意図解析の時間を測る");
+}
+
 fn main() {
-    // 後のマイルストーンで GUI / CLI を接続する
-    eprintln!("ai-assistant: コアのみ(GUIは後続のコミット)");
-    std::process::exit(2);
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let mut show = true;
+    let mut ime = false;
+    let mut panel = false;
+    let mut setup = false;
+    let mut cli: Option<String> = None;
+    let mut i = 0;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--no-show" => show = false,
+            "--panel" => panel = true,
+            "--ime" => ime = true,
+            "--setup" => setup = true,
+            "--bench-intent" => { bench_intent(); return; }
+            "--help" | "-h" => { print_help(); return; }
+            "--cli" => {
+                i += 1;
+                if i < args.len() { cli = Some(args[i].clone()); }
+                else { eprintln!("--cli には質問文が必要です"); std::process::exit(2); }
+            }
+            other if other.starts_with("--cli=") => cli = Some(other[6..].into()),
+            other => { eprintln!("不明な引数: {other}"); print_help(); std::process::exit(2); }
+        }
+        i += 1;
+    }
+    if let Some(prompt) = cli {
+        let on_token = |t: &str| { print!("{t}"); let _ = io::stdout().flush(); };
+        let on_tool = |n: &str, args: &serde_json::Value, r: &str| { println!("\n[tool] {n} {args}\n{r}\n"); };
+        let mut ag = Agent::new(cli_confirm, Some(on_token), Some(on_tool), None);
+        match ag.ask(&prompt) {
+            Ok(_) => println!(),
+            Err(e) => { eprintln!("{e}"); std::process::exit(1); }
+        }
+        return;
+    }
+    let code = ai_assistant::gui::run(show && !ime && !panel, ime, panel, setup);
+    std::process::exit(code);
 }

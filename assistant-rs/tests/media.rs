@@ -11,6 +11,7 @@ use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::PathBuf;
+use std::sync::{Mutex, MutexGuard};
 
 struct FakeSystem {
     xf: HashMap<(String, String), String>,
@@ -75,9 +76,11 @@ fn fake_run(argv: &[String], t: f64, i: Option<&str>) -> (i32, String) {
     SYS.with(|s| s.borrow_mut().run(argv, t, i))
 }
 
-struct Env { home: PathBuf, src: PathBuf, wav: PathBuf, mp4: PathBuf }
+static ENV_LOCK: Mutex<()> = Mutex::new(());
+struct Env { home: PathBuf, src: PathBuf, wav: PathBuf, mp4: PathBuf, _lock: MutexGuard<'static, ()> }
 impl Env {
     fn setup(with_extra: bool) -> Self {
+        let lock = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let tmp = tempfile_dir();
         let home = tmp.join("home");
         fs::create_dir_all(home.join("Videos")).unwrap();
@@ -100,7 +103,7 @@ impl Env {
         FAIL_FFMPEG.with(|f| *f.borrow_mut() = false);
         // leak old home in thread for teardown via Drop? store in env var
         if let Some(h) = old_home { std::env::set_var("AI_TEST_OLD_HOME", h); } else { std::env::remove_var("AI_TEST_OLD_HOME"); }
-        Self { home, src, wav, mp4 }
+        Self { home, src, wav, mp4, _lock: lock }
     }
     fn yes(&self, req: &Request) -> bool { ASKED.with(|a| a.borrow_mut().push(req.clone())); true }
     fn no(&self, req: &Request) -> bool { ASKED.with(|a| a.borrow_mut().push(req.clone())); false }
