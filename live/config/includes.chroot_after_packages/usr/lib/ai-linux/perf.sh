@@ -36,6 +36,12 @@ emit "--- free"
 runlog free -m
 llama=$(ps -C llama-server -o rss= 2>/dev/null | awk '{s+=$1} END {print int((s+0)/1024)}')
 emit "llama-server RSS: ${llama:-0}MB"
+# 常駐アシスタントのアイドル RSS
+asst_kb=$(ps -u "$U" -o rss=,args= | awk 'BEGIN{s=0} /ai-assistant/ && !/ai-assistant-toggle/ && !/perf.sh/ {s+=$1} END{print s+0}')
+if [ "$asst_kb" -eq 0 ]; then
+  asst_kb=$(ps -u "$U" -o rss=,args= | awk 'BEGIN{s=0} /python3 -m ai_assistant/ {s+=$1} END{print s+0}')
+fi
+emit "AI_ASSISTANT_IDLE_RSS: $((asst_kb/1024))MB (${asst_kb}kB)"
 
 time_app() {
   name="$1"; shift
@@ -107,7 +113,10 @@ one("TTFT_2_WARM")
 PY
 
 emit "--- rule-intent"
-su -s /bin/sh -c 'cd /usr/lib/ai-linux && PYTHONUNBUFFERED=1 python3 - <<"PY"
+if su -s /bin/sh -c 'command -v ai-assistant >/dev/null && ai-assistant --help 2>&1 | grep -q bench-intent' "$U"; then
+  su -s /bin/sh -c 'ai-assistant --bench-intent' "$U" 2>&1 | stdbuf -oL tee -a "$LOG" >> /dev/ttyS0 || true
+else
+  su -s /bin/sh -c 'cd /usr/lib/ai-linux && PYTHONUNBUFFERED=1 python3 - <<"PY"
 import time
 from ai_assistant import settings_intent as si, media_intent as mi, fast_cmds
 texts=["音量を30%にして","この動画をmp4にして","Firefoxを開いて","履歴書を探して","画面全体のスクリーンショットを撮って"]
@@ -116,4 +125,25 @@ for t in texts:
     print(f"rules {t!r}: {(b-a)*1000:.3f}ms")
 PY
 ' "$U" 2>&1 | stdbuf -oL tee -a "$LOG" >> /dev/ttyS0 || true
+fi
+
+# コールドスタート: 常駐を止めてから窓が出るまで
+emit "--- cold-start"
+pkill -u "$U" -f '/usr/local/bin/ai-assistant' >/dev/null 2>&1 || true
+pkill -u "$U" -f 'python3 -m ai_assistant' >/dev/null 2>&1 || true
+sleep 0.8
+start=$(date +%s.%N)
+su -s /bin/sh -c 'DISPLAY=:0 /usr/local/bin/ai-assistant' "$U" >/dev/null 2>&1 &
+j=0; ok=0
+while [ "$j" -lt 80 ]; do
+  if su -s /bin/sh -c 'DISPLAY=:0 wmctrl -l' "$U" 2>/dev/null | grep -qiE 'アシスタント|assistant|AI'; then ok=1; break; fi
+  j=$((j+1)); sleep 0.05
+done
+end=$(date +%s.%N)
+python3 -c "print('COLD_START: {:.3f}s ok=$ok'.format(float('$end')-float('$start')))" | tee -a "$LOG" >> /dev/ttyS0
+# 測定後は常駐に戻す
+pkill -u "$U" -f '/usr/local/bin/ai-assistant' >/dev/null 2>&1 || true
+sleep 0.3
+su -s /bin/sh -c 'DISPLAY=:0 /usr/local/bin/ai-assistant --no-show' "$U" >/dev/null 2>&1 || true
+
 emit "=== END PERF"

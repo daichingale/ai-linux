@@ -8,7 +8,15 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 "$ROOT/scripts/fetch-assets.sh"
 INC="$ROOT/live/config/includes.chroot_after_packages"
 rm -rf "$INC/usr/local/lib/ollama" "$INC/usr/lib/ai-linux/ai_assistant" "$INC/usr/share/ai-linux"
-mkdir -p "$INC/usr/local/lib" "$INC/usr/share/ai-linux" "$INC/usr/lib/ai-linux"
+mkdir -p "$INC/usr/local/lib" "$INC/usr/share/ai-linux" "$INC/usr/lib/ai-linux" "$INC/usr/local/bin"
+# 常駐アシスタントは Rust (LTO/strip)。付属の進化・rootops・診断は Python のまま残す。
+export PATH="${HOME}/.cargo/bin:/usr/local/cargo/bin:${PATH}"
+if ! command -v cargo >/dev/null 2>&1; then
+  echo "cargo が必要です (常駐アシスタントのリリースビルド)" >&2
+  exit 1
+fi
+( cd "$ROOT/assistant-rs" && cargo build --release --locked )
+install -m 0755 "$ROOT/assistant-rs/target/release/ai-assistant" "$INC/usr/local/bin/ai-assistant"
 cp -a "$ROOT/cache/ollama-x/bin/ollama" "$INC/usr/local/bin/ollama"
 cp -a "$ROOT/cache/ollama-x/lib/ollama" "$INC/usr/local/lib/ollama"
 cp -a "$ROOT/ai-assistant/ai_assistant" "$INC/usr/lib/ai-linux/ai_assistant"

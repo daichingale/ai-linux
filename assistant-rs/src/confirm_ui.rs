@@ -150,3 +150,38 @@ pub fn confirm_from_thread(req: &Request) -> bool {
     });
     rx.recv().unwrap_or(false)
 }
+
+/// sudo -A 用のパスワード入力。常駐プロセスとは別プロセスで開き、OK なら標準出力へ出す。
+pub fn askpass(prompt: &str) -> i32 {
+    if gtk::init().is_err() {
+        eprintln!("GTK を初期化できません");
+        return 1;
+    }
+    let d = MessageDialog::new(
+        None::<&Window>,
+        DialogFlags::MODAL,
+        MessageType::Question,
+        ButtonsType::None,
+        "管理者パスワードが必要です",
+    );
+    d.set_title("確認");
+    d.set_secondary_text(Some(if prompt.is_empty() { "sudo" } else { prompt }));
+    let e = gtk::Entry::builder().visibility(false).activates_default(true).build();
+    if let Some(box_) = d.message_area().downcast_ref::<gtk::Box>() {
+        box_.pack_start(&e, false, false, 0);
+    }
+    d.add_button("キャンセル", ResponseType::Cancel);
+    d.add_button("OK", ResponseType::Ok);
+    d.set_default_response(ResponseType::Ok);
+    d.show_all();
+    e.grab_focus();
+    let r = d.run();
+    let text = e.text().to_string();
+    d.hide();
+    if r == ResponseType::Ok {
+        println!("{text}");
+        0
+    } else {
+        1
+    }
+}

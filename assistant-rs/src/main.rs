@@ -42,16 +42,20 @@ fn bench_intent() {
 }
 
 fn print_help() {
-    eprintln!("ai-assistant: ローカルAIアシスタント\n  (指定なし)     ウィンドウを開く(常駐していれば開閉)\n  --no-show      起動時に窓を出さず常駐する\n  --cli PROMPT   端末で1回質問する\n  --panel        履歴パネルを開く\n  --ime          入力支援を開く\n  --setup        おまかせセットアップを始める\n  --bench-intent 規則による意図解析の時間を測る");
+    eprintln!("ai-assistant: ローカルAIアシスタント\n  (指定なし)     ウィンドウを開く(常駐していれば開閉)\n  --no-show      起動時に窓を出さず常駐する\n  --cli PROMPT   端末で1回質問する\n  --panel        履歴パネルを開く\n  --ime          入力支援を開く\n  --setup        おまかせセットアップを始める\n  --bench-intent 規則による意図解析の時間を測る\n  --askpass      sudo -A 用のパスワード入力");
 }
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if std::env::var_os("SUDO_ASKPASS").is_none() {
+        std::env::set_var("SUDO_ASKPASS", "/usr/lib/ai-linux/askpass");
+    }
     let mut show = true;
     let mut ime = false;
     let mut panel = false;
     let mut setup = false;
     let mut cli: Option<String> = None;
+    let mut askpass: Option<String> = None;
     let mut i = 0;
     while i < args.len() {
         match args[i].as_str() {
@@ -60,6 +64,10 @@ fn main() {
             "--ime" => ime = true,
             "--setup" => setup = true,
             "--bench-intent" => { bench_intent(); return; }
+            "--askpass" => {
+                i += 1;
+                askpass = Some(if i < args.len() { args[i].clone() } else { String::new() });
+            }
             "--help" | "-h" => { print_help(); return; }
             "--cli" => {
                 i += 1;
@@ -70,6 +78,9 @@ fn main() {
             other => { eprintln!("不明な引数: {other}"); print_help(); std::process::exit(2); }
         }
         i += 1;
+    }
+    if let Some(prompt) = askpass {
+        std::process::exit(ai_assistant::confirm_ui::askpass(&prompt));
     }
     if let Some(prompt) = cli {
         let on_token = |t: &str| { print!("{t}"); let _ = io::stdout().flush(); };

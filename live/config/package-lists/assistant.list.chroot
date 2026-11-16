@@ -1,7 +1,6 @@
-# AIアシスタント(Python + GTK3)の依存
+# AIアシスタント(Rust GTK3 常駐 + 付属の Python ヘルパー)
 python3
-python3-gi
-gir1.2-gtk-3.0
+libgtk-3-0
 libgtk-3-bin
 xdotool
 x11-xkb-utils

@@ -14,5 +14,8 @@ sleep "${1:-150}"
   systemd-analyze critical-chain 2>/dev/null || true
   echo "--- top RSS (MB)"
   ps -eo rss,comm --sort=-rss | head -12 | while read r c; do [ "$r" = RSS ] || echo "$((r/1024)) $c"; done
+  echo "--- AI assistant RSS"
+  ps -eo rss,pid,args | awk '/ai-assistant/ && !/ai-assistant-toggle/ && !/awk/ {printf "AI_ASSISTANT_RSS: %d kB pid=%s\n",$1,$2}'
+  ps -eo rss,pid,args | awk '/python3 -m ai_assistant/ && !/awk/ {printf "AI_ASSISTANT_PY_RSS: %d kB pid=%s\n",$1,$2}'
   echo "=== END"
 } | stdbuf -oL tee /run/ai-linux-memreport.txt >> /dev/ttyS0

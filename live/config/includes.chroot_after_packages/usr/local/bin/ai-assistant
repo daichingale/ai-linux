@@ -1,4 +1,0 @@
-#!/bin/sh
-export PYTHONPATH=/usr/lib/ai-linux${PYTHONPATH:+:$PYTHONPATH}
-export SUDO_ASKPASS=/usr/lib/ai-linux/askpass
-exec python3 -m ai_assistant "$@"
