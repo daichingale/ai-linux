@@ -1,6 +1,10 @@
+[workspace]
+members = [".", "daemon"]
+resolver = "2"
+
 [package]
 name = "ai-assistant"
-version = "0.5.0"
+version = "0.6.0"
 edition = "2021"
 description = "AI Linux アシスタント(常駐デーモン・規則経路・確認つき操作)。Python 実装の置き換え。"
 license = "MIT"

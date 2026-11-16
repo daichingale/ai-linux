@@ -10,7 +10,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::mpsc;
 
-pub const APP_ID: &str = "jp.ailinux.Assistant";
+pub const APP_ID: &str = "jp.ailinux.Assistant.Gui";
 
 const CSS: &[u8] = br#"
 textview, entry { font-size: 11pt; }
@@ -240,7 +240,6 @@ pub fn run(show: bool, ime: bool, panel: bool, setup: bool) -> i32 {
                 action.connect_activate(move |_, _| handle_action(&app_c, &state_c, &name_s));
                 app.add_action(&action);
             }
-            std::thread::spawn(|| { let _ = ollama_client::preload(None, 40); });
         }
     });
 

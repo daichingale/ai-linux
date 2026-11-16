@@ -10,6 +10,7 @@ live/config/chroot
 live/config/common
 live/config/source
 live/config/includes.chroot_after_packages/usr/local/bin/ai-assistant
+live/config/includes.chroot_after_packages/usr/local/bin/ai-assistant-daemon
 live/config/includes.chroot_after_packages/usr/local/bin/ollama
 live/config/includes.chroot_after_packages/usr/local/lib/
 live/config/includes.chroot_after_packages/usr/lib/ai-linux/ai_assistant/

@@ -23,6 +23,32 @@ fn cli_confirm(req: &Request) -> bool {
     matches!(s.trim().to_lowercase().as_str(), "y" | "yes")
 }
 
+
+fn daemon_path() -> Option<std::path::PathBuf> {
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            let p = dir.join("ai-assistant-daemon");
+            if p.exists() { return Some(p); }
+        }
+    }
+    let p = std::path::PathBuf::from("/usr/local/bin/ai-assistant-daemon");
+    p.exists().then_some(p)
+}
+
+fn try_exec_daemon() {
+    let Some(path) = daemon_path() else {
+        eprintln!("ai-assistant-daemon が見つかりません。GUI プロセスで常駐します。");
+        return;
+    };
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        let err = std::process::Command::new(&path).exec();
+        eprintln!("ai-assistant-daemon を起動できません: {err}");
+        std::process::exit(1);
+    }
+}
+
 fn bench_intent() {
     ai_assistant::regex_cache::precompile_all();
     let texts = [
@@ -60,7 +86,7 @@ fn main() {
     let mut i = 0;
     while i < args.len() {
         match args[i].as_str() {
-            "--no-show" => show = false,
+            "--no-show" => { show = false; try_exec_daemon(); }
             "--panel" => panel = true,
             "--ime" => ime = true,
             "--setup" => setup = true,

@@ -1,0 +1,14 @@
+[package]
+name = "ai-assistant-daemon"
+version = "0.6.0"
+edition = "2021"
+description = "AI Linux アシスタントの軽量常駐(D-Bus のみ。GTK は持たない)"
+license = "MIT"
+
+[[bin]]
+name = "ai-assistant-daemon"
+path = "src/main.rs"
+
+[dependencies]
+gio = "0.18"
+glib = "0.18"

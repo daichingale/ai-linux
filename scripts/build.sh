@@ -15,8 +15,9 @@ if ! command -v cargo >/dev/null 2>&1; then
   echo "cargo が必要です (常駐アシスタントのリリースビルド)" >&2
   exit 1
 fi
-( cd "$ROOT/assistant-rs" && cargo build --release --locked )
+( cd "$ROOT/assistant-rs" && cargo build --release --locked --workspace )
 install -m 0755 "$ROOT/assistant-rs/target/release/ai-assistant" "$INC/usr/local/bin/ai-assistant"
+install -m 0755 "$ROOT/assistant-rs/target/release/ai-assistant-daemon" "$INC/usr/local/bin/ai-assistant-daemon"
 cp -a "$ROOT/cache/ollama-x/bin/ollama" "$INC/usr/local/bin/ollama"
 cp -a "$ROOT/cache/ollama-x/lib/ollama" "$INC/usr/local/lib/ollama"
 cp -a "$ROOT/ai-assistant/ai_assistant" "$INC/usr/lib/ai-linux/ai_assistant"

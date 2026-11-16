@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
 Name=AI Assistant (常駐)
-Exec=ai-assistant --no-show
+Exec=ai-assistant-daemon
 X-GNOME-Autostart-Delay=1
 NoDisplay=true
