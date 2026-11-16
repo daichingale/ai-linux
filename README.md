@@ -61,7 +61,7 @@ Debian 13 (trixie) をベースに `live-build` でハイブリッドISOを作�
 
 ISO 内でのビルド機能は入れていません(重いため)。速さは起動・常駐・規則での即実行で確保します。
 
-- 起動: 不要なタイマー/`NetworkManager-wait-online` を停止、Ollama はネットワーク待ち合わせをしない、initramfs は lz4、ライブの isolinux/GRUB 待ちは1秒、インストール後の GRUB 待ちも1秒、ジャーナルは小さく。
+- 起動: 不要なタイマー/`NetworkManager-wait-online` を停止、Ollama はネットワーク待ち合わせをしない、initramfs は lz4、ジャーナルは小さく。画面は Plymouth のスプラッシュ(マークとスピナー)だけ。GRUB メニューは隠してすぐ起動(Shift/Esc で表示)。isolinux はメニューを隠し、timeout 0 だと黒画面で止まるため 1秒で進む。
 - メモリ: zram(zstd、RAMの半分)、`swappiness=100` / `vfs_cache_pressure=50`(圧縮メモリへ寄せつつキャッシュも残す)。Ollama はモデルを30分保持(`keep_alive`)し、空きメモリが 512MB を下回ったときだけ下ろす。KVキャッシュは q8、Flash Attention あり。生成スレッドは物理コア数。既定の文脈は 2048(メモリを抑える。設定で変更可)。
 - アシスタントはログイン時に常駐+モデル温め。よく使う操作(設定、アプリ起動、ファイル検索、スクショ、メディア変換)は**規則で即実行**し、LLMを経由しません。
 - 実測(v0.2-test=最適化前 / v0.3-test=最適化後)は下表。測定は QEMU TCG、RAM 4GB、4CPU、同じ `-kernel`/`-initrd` 起動。この環境では KVM デバイスはあるが vCPU が動かないため TCG を使いました。実機の速さではなく、同じ方法での前後比較です。`systemd-analyze` が成功するまで待って graphical.target を記録しています。
@@ -77,6 +77,7 @@ ISO 内でのビルド機能は入れていません(重いため)。速さは�
 | ISOサイズ | 3,459,317,760 B | 3,472,883,712 B(+12.9MiB、lz4 initrd) |
 
 - userspace は約3.7秒短縮。主因は live-config が 22.9秒→19.0秒(ロケール等をイメージ側で済ませて再実行しない)、およびライブでは ldconfig / console-setup / ifupdown を動かさないこと。kernel は initrd が大きくなった分、このTCG測定では約0.7秒遅い。モデル読込後の空きRAMは約180MB増、llama-server は約126MB減(既定コンテキスト 4096→2048)。ウォームTTFTはこの箱の TCG では生成が終わらず未取得。実機では `perf.sh`(行バッファに修正済み、カーネル引数 `ai-linux.perf`)で測れます。
+- v0.4-test は起動画面をスプラッシュだけにした版。同じ QEMU TCG 条件で graphical.target は 39.592秒(kernel 10.066 + userspace 29.525)。v0.3 から +0.11秒。ISO は 3,553,296,384 B(+76.7MiB。Plymouth と GPU ファームウェアが initrd に入るため)。
 
 ## 日本語入力と「AI入力支援」
 
