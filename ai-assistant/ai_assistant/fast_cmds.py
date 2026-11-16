@@ -30,6 +30,11 @@ APP_ALIASES = [
     (r"handbrake|ハンドブレーキ", "handbrake"),
     (r"soundconverter|サウンドコンバーター|音声変換", "soundconverter"),
     (r"画像ビューア|ristretto", "ristretto"),
+    (r"parole|パロール|動画プレイヤー|動画再生", "parole"),
+    (r"blueman|ブルートゥース設定|bluetooth設定", "blueman-manager"),
+    (r"プリンター設定|プリンタ設定|system-config-printer", "system-config-printer"),
+    (r"スキャン|simple-scan|シンプルスキャン", "simple-scan"),
+    (r"書庫|アーカイバ|xarchiver", "xarchiver"),
     (r"アシスタント", "ai-assistant"),
 ]
 

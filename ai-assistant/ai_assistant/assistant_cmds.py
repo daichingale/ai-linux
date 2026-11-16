@@ -29,7 +29,7 @@ def _detect_printers() -> str:
         lines.append("ネットワーク上のプリンター(IPP)が見つかりました")
     if not lines:
         lines.append("プリンターは見つかりませんでした(USB接続・電源を確認してください)。")
-    lines.append("プリンターの追加・設定: 印刷システム(CUPS)のインストールが必要な場合があります。")
+    lines.append("プリンターの追加・設定は「プリンター設定」から行えます(CUPS は最初から入っています)。")
     return "\n".join(lines)
 
 
