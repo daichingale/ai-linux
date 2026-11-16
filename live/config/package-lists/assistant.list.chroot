@@ -4,6 +4,7 @@ libgtk-3-0
 libgtk-3-bin
 xdotool
 xclip
+libnotify-bin
 x11-xkb-utils
 x11-xserver-utils
 pulseaudio-utils
