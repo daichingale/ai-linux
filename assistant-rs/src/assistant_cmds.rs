@@ -27,6 +27,9 @@ fn handle_inner(text: &str, mut confirm: impl FnMut(&Request) -> bool, use_llm: 
     if t.is_empty() || regex::Regex::new(r"^/[A-Za-z][\w-]*$").unwrap().is_match(&t) {
         return None;
     }
+    if let Some(msg) = crate::research_jobs::handle(&t) {
+        return Some(msg);
+    }
     let (intents, how) = settings_intent::parse(&t, use_llm);
     let (media, mhow) = if intents.first().map(|i| i.0.starts_with('@')).unwrap_or(false) {
         (vec![], "none")

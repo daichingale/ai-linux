@@ -1,0 +1,15 @@
+[Unit]
+Description=AI Linux 調べ物(読み取り専用。ウェブ検索と要約だけを、キューから1件ずつ)
+After=ollama.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/ai-researchd --worker
+Nice=15
+IOSchedulingClass=idle
+IOSchedulingPriority=7
+CPUSchedulingPolicy=idle
+CPUQuota=25%
+MemoryMax=350M
+KillMode=process
+TimeoutStartSec=600

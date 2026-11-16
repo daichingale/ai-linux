@@ -17,6 +17,7 @@ pub mod ollama_client;
 pub mod paths;
 pub mod proc;
 pub mod regex_cache;
+pub mod research_jobs;
 pub mod request;
 pub mod safety;
 pub mod settings_actions;

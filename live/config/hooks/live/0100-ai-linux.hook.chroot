@@ -30,7 +30,7 @@ if [ -d /usr/share/ai-linux/ollama-models ]; then
   rm -rf /usr/share/ai-linux/ollama-models
 fi
 chown -R ollama:ollama /var/lib/ollama
-chmod 755 /usr/local/bin/ollama /usr/local/bin/ai-assistant /usr/local/bin/ai-assistant-daemon
+chmod 755 /usr/local/bin/ollama /usr/local/bin/ai-assistant /usr/local/bin/ai-assistant-daemon /usr/local/bin/ai-researchd
 systemctl enable ollama.service ai-linux-live-autologin.service ai-linux-memreport.service ai-linux-perf.service ai-linux-ollama-memguard.timer ai-linux-ollama-warmup.service
 # --- 自己診断(ユーザータイマー)・更新後の自己チェック・ブートメニューからの復元 ---
 chmod 755 /usr/lib/ai-linux/root-helper /etc/grub.d/42_ai-linux-rollback
