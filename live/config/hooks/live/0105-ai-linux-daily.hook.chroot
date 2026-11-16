@@ -2,7 +2,7 @@
 set -e
 # 日常使い向け: 印刷はソケット起動、Bluetooth は必要時、更新はセキュリティのみ(有効化はインストール後)。
 
-chmod 755 /usr/lib/ai-linux/grub-install /usr/lib/ai-linux/calamares-postinst \
+chmod 755 /usr/lib/ai-linux/grub-install /usr/lib/ai-linux/calamares-postinst /usr/lib/ai-linux/restrict-unattended-origins \
   /usr/share/calamares/helpers/calamares-bootloader-config \
   /usr/lib/ai-linux/autoinstall.sh 2>/dev/null || true
 
@@ -16,35 +16,7 @@ systemctl disable bluetooth.service 2>/dev/null || true
 # 無人インストール用ユニット(カーネル引数が無いときは Condition で動かない)
 systemctl enable ai-linux-autoinstall.service 2>/dev/null || true
 
-# unattended-upgrades: セキュリティ更新だけ残す(本家の Allowed-Origins から main / updates を外す)
-# タイマー自体はライブでは 0100 がマスク済み。インストール後に calamares-postinst が外す。
-if [ -f /etc/apt/apt.conf.d/50unattended-upgrades ]; then
-  python3 -c '
-from pathlib import Path
-p = Path("/etc/apt/apt.conf.d/50unattended-upgrades")
-t = p.read_text()
-out = []
-in_origins = False
-for line in t.splitlines():
-    s = line.strip()
-    if "Unattended-Upgrade::Allowed-Origins" in line:
-        in_origins = True
-        out.append(line)
-        continue
-    if in_origins:
-        if s.startswith("};"):
-            in_origins = False
-            out.append(line)
-            continue
-        if s and not s.startswith("//") and s.startswith("\""):
-            if "-security" in s or "ESM" in s:
-                out.append(line)
-            else:
-                out.append("// AI Linux: security only: " + line)
-            continue
-        out.append(line)
-        continue
-    out.append(line)
-p.write_text("\n".join(out) + "\n")
-'
+# unattended-upgrades: セキュリティ更新だけ残す(タイマーはライブでは 0100 がマスク済み)
+if [ -x /usr/lib/ai-linux/restrict-unattended-origins ]; then
+  /usr/lib/ai-linux/restrict-unattended-origins || true
 fi

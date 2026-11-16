@@ -58,6 +58,7 @@ class DailyDriverConfig(unittest.TestCase):
         self.assertIn("unmask", t)
         self.assertIn("apt-daily.timer", t)
         self.assertIn("unattended-upgrades.service", t)
+        self.assertIn("restrict-unattended-origins", t)
         self.assertIn("ENABLED=yes", t)
         self.assertIn("DEFAULT_INPUT_POLICY", t)
         # ライブ側のファイアウォールを変えない
@@ -71,7 +72,10 @@ class DailyDriverConfig(unittest.TestCase):
         daily = _read(ROOT, "live/config/hooks/live/0105-ai-linux-daily.hook.chroot")
         self.assertIn("cups.socket", daily)
         self.assertIn("disable bluetooth.service", daily)
-        self.assertIn("security only", daily)
+        self.assertIn("restrict-unattended-origins", daily)
+        helper = _read(INC, "usr/lib/ai-linux/restrict-unattended-origins")
+        self.assertIn("Origins-Pattern", helper)
+        self.assertIn("Debian-Security", helper)
 
     def test_panel_has_power_plugin(self):
         t = _read(INC, "etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml")

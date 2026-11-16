@@ -1,0 +1,29 @@
+#!/usr/bin/env python3
+"""unattended-upgrades の対象をセキュリティ更新だけにする。何度実行してもよい。"""
+from pathlib import Path
+p = Path("/etc/apt/apt.conf.d/50unattended-upgrades")
+if not p.is_file():
+    raise SystemExit(0)
+out = []
+in_origins = False
+for line in p.read_text().splitlines():
+    s = line.strip()
+    if "Unattended-Upgrade::Allowed-Origins" in line or "Unattended-Upgrade::Origins-Pattern" in line:
+        in_origins = True
+        out.append(line)
+        continue
+    if in_origins:
+        if s.startswith("};"):
+            in_origins = False
+            out.append(line)
+            continue
+        if s and not s.startswith("//") and s.startswith('"'):
+            if "-security" in s or "ESM" in s or "Debian-Security" in s:
+                out.append(line)
+            else:
+                out.append("// AI Linux: security only: " + line)
+            continue
+        out.append(line)
+        continue
+    out.append(line)
+p.write_text("\n".join(out) + "\n")

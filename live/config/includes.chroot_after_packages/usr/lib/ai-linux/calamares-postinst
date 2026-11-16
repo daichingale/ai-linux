@@ -9,7 +9,10 @@ log() { printf 'calamares-postinst: %s\n' "$*"; }
 # --- 更新: ライブ用にマスクしたタイマーを戻し、セキュリティ更新だけ自動適用 ---
 systemctl --root=/ unmask apt-daily.timer apt-daily-upgrade.timer unattended-upgrades.service 2>/dev/null || true
 systemctl --root=/ enable apt-daily.timer apt-daily-upgrade.timer unattended-upgrades.service 2>/dev/null || true
-# 20auto-upgrades / セキュリティ限定の設定はイメージに同梱済み。
+# セキュリティ更新だけ自動適用(Debian 13 の Origins-Pattern を含む)
+if [ -x /usr/lib/ai-linux/restrict-unattended-origins ]; then
+  /usr/lib/ai-linux/restrict-unattended-origins || true
+fi
 
 # --- ファイアウォール: 入は拒否、出は許可。次回起動から有効 ---
 if [ -f /etc/default/ufw ]; then
