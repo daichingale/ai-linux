@@ -42,3 +42,18 @@ pub fn out(argv: &[String], timeout: f64) -> Option<String> {
     let (rc, o) = run(argv, timeout, None);
     if rc == 0 { Some(o) } else { None }
 }
+
+
+pub fn shell_quote(s: &str) -> String {
+    if s.is_empty() {
+        return "''".into();
+    }
+    if s.chars().all(|c| c.is_ascii() && !c.is_whitespace() && !"|&;<>()$`\\\"'*?[]#~".contains(c)) {
+        return s.into();
+    }
+    format!("'{}'", s.replace('\'', "'\"'\"'"))
+}
+
+pub fn shell_join(args: &[String]) -> String {
+    args.iter().map(|a| shell_quote(a)).collect::<Vec<_>>().join(" ")
+}
