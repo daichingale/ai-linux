@@ -15,6 +15,7 @@
         <value type="int" value="3"/>
         <value type="int" value="4"/>
         <value type="int" value="5"/>
+        <value type="int" value="7"/>
         <value type="int" value="6"/>
       </property>
     </property>
@@ -29,6 +30,7 @@
       <property name="icon-size" type="int" value="18"/>
     </property>
     <property name="plugin-5" type="string" value="pulseaudio"/>
+    <property name="plugin-7" type="string" value="power-manager-plugin"/>
     <property name="plugin-6" type="string" value="clock">
       <property name="mode" type="uint" value="2"/>
       <property name="digital-layout" type="uint" value="3"/>

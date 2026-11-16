@@ -1,0 +1,51 @@
+# 日常使い(Win代替)向け。軽量を優先し、巨大なドライバ束や Office/Steam は入れない。
+# --apt-recommends false のため、必要なものは明示する。
+
+# オフラインでディスクへインストールできるよう、ブートローダ一式をISOに入れる
+# (grub-efi-amd64 / grub-pc のメタパッケージは postinst が NVRAM/ディスクを触るので避ける)
+dosfstools
+grub2-common
+grub-efi-amd64-bin
+grub-efi-amd64-signed
+shim-signed
+shim-helpers-amd64-signed
+efibootmgr
+mokutil
+grub-pc-bin
+cryptsetup-initramfs
+
+# ノートPCの電源・バッテリー・輝度キー
+xfce4-power-manager
+xfce4-power-manager-plugins
+upower
+tlp
+
+# インストール後にセキュリティ更新だけ自動適用(ライブではフックでマスク)
+unattended-upgrades
+
+# Bluetooth(本体は起動時に disable。D-Bus / Blueman で必要時に起動)
+bluez
+blueman
+
+# 印刷・スキャン(cups はソケット起動。プリンタドライバ全部入りは入れない)
+cups
+cups-filters
+system-config-printer
+simple-scan
+sane-utils
+
+# 書庫
+xarchiver
+thunar-archive-plugin
+zip
+unzip
+
+# 動画再生(変換・編集とは別に、軽い再生専用)
+parole
+
+# ファイアウォール(有効化はインストール後だけ)
+ufw
+
+# Windows ディスクや USB メモリ
+ntfs-3g
+exfatprogs

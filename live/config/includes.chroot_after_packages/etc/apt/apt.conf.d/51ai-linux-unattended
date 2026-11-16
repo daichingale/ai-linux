@@ -1,0 +1,5 @@
+// AI Linux: セキュリティ更新だけ自動適用(通常の updates は手動/確認つき)。
+// 50unattended-upgrades の Allowed-Origins を置き換えるため、フックでも 50 を整形する。
+Unattended-Upgrade::Automatic-Reboot "false";
+Unattended-Upgrade::Remove-Unused-Kernel-Packages "true";
+Unattended-Upgrade::Remove-Unused-Dependencies "false";

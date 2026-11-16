@@ -1,0 +1,18 @@
+[Unit]
+Description=AI Linux 無人ディスクインストール(カーネル引数 ai-linux.autoinstall=)
+ConditionKernelCommandLine=ai-linux.autoinstall
+DefaultDependencies=no
+After=local-fs.target
+After=live-config.service
+# ライブメディアの squashfs が見えるまで待つ
+Wants=network-pre.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'i=0; while [ $i -lt 90 ] && [ ! -f /run/live/medium/live/filesystem.squashfs ] && [ ! -f /lib/live/mount/medium/live/filesystem.squashfs ]; do i=$((i+1)); sleep 1; done; exec /usr/lib/ai-linux/autoinstall.sh'
+TimeoutStartSec=1200
+StandardOutput=journal+console
+StandardError=journal+console
+
+[Install]
+WantedBy=multi-user.target

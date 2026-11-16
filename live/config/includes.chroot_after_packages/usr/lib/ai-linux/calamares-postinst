@@ -1,0 +1,83 @@
+#!/bin/sh
+# インストール先(Calamares が chroot した環境)でだけ走らせる後処理。
+# ライブISOでは実行しない。systemd が動いていなくても、ユニットの enable/unmask だけ行う。
+# ufw コマンドはライブ側のファイアウォールを変えないよう使わない(設定ファイルだけ書く)。
+set -eu
+
+log() { printf 'calamares-postinst: %s\n' "$*"; }
+
+# --- 更新: ライブ用にマスクしたタイマーを戻し、セキュリティ更新だけ自動適用 ---
+systemctl --root=/ unmask apt-daily.timer apt-daily-upgrade.timer unattended-upgrades.service 2>/dev/null || true
+systemctl --root=/ enable apt-daily.timer apt-daily-upgrade.timer unattended-upgrades.service 2>/dev/null || true
+# 20auto-upgrades / セキュリティ限定の設定はイメージに同梱済み。
+
+# --- ファイアウォール: 入は拒否、出は許可。次回起動から有効 ---
+if [ -f /etc/default/ufw ]; then
+  sed -i 's/^DEFAULT_INPUT_POLICY=.*/DEFAULT_INPUT_POLICY="DROP"/' /etc/default/ufw
+  sed -i 's/^DEFAULT_OUTPUT_POLICY=.*/DEFAULT_OUTPUT_POLICY="ACCEPT"/' /etc/default/ufw
+  sed -i 's/^DEFAULT_FORWARD_POLICY=.*/DEFAULT_FORWARD_POLICY="DROP"/' /etc/default/ufw
+fi
+if [ -f /etc/ufw/ufw.conf ]; then
+  sed -i 's/^ENABLED=.*/ENABLED=yes/' /etc/ufw/ufw.conf
+else
+  mkdir -p /etc/ufw
+  printf 'ENABLED=yes\nLOGLEVEL=low\n' > /etc/ufw/ufw.conf
+fi
+systemctl --root=/ enable ufw.service 2>/dev/null || true
+
+# --- Secure Boot 用フォールバック: EFI/BOOT に shim を置く ---
+if [ -d /sys/firmware/efi ]; then
+  esp=""
+  for d in /boot/efi /efi /boot/EFI; do
+    if [ -d "$d/EFI" ] || mountpoint -q "$d" 2>/dev/null; then
+      esp="$d"
+      break
+    fi
+  done
+  if [ -n "$esp" ]; then
+    # grub-install --uefi-secure-boot 後の配置を探し、無ければコピーする
+    shim_src=""
+    for s in /usr/lib/shim/shimx64.efi.signed /usr/lib/shim/shimx64.efi \
+             /usr/lib/shim/shimx64.efi.dualsigned; do
+      [ -f "$s" ] && { shim_src="$s"; break; }
+    done
+    grub_src=""
+    for g in /usr/lib/grub/x86_64-efi-signed/grubx64.efi.signed \
+             /usr/lib/grub/x86_64-efi-signed/grubx64.efi; do
+      [ -f "$g" ] && { grub_src="$g"; break; }
+    done
+    mm_src=""
+    for m in /usr/lib/shim/mmx64.efi.signed /usr/lib/shim/mmx64.efi \
+             /usr/lib/shim/fbx64.efi.signed; do
+      [ -f "$m" ] && { mm_src="$m"; break; }
+    done
+    mkdir -p "$esp/EFI/BOOT" "$esp/EFI/AILinux"
+    if [ -n "$shim_src" ]; then
+      # 既に grub-install が debian/AILinux へ入れていればそれを優先して BOOT へ複製
+      installed_shim=""
+      for p in "$esp"/EFI/*/shimx64.efi; do
+        [ -f "$p" ] && { installed_shim="$p"; break; }
+      done
+      cp -f "${installed_shim:-$shim_src}" "$esp/EFI/BOOT/BOOTX64.EFI"
+      # 同じディレクトリに署名 grub と MokManager も置く(shim が隣を探す)
+      if [ -n "$grub_src" ]; then
+        installed_grub=""
+        for p in "$esp"/EFI/*/grubx64.efi; do
+          [ -f "$p" ] && { installed_grub="$p"; break; }
+        done
+        cp -f "${installed_grub:-$grub_src}" "$esp/EFI/BOOT/grubx64.efi"
+      fi
+      if [ -n "$mm_src" ]; then
+        cp -f "$mm_src" "$esp/EFI/BOOT/$(basename "${mm_src%.signed}")"
+      fi
+      log "shim fallback installed at $esp/EFI/BOOT/BOOTX64.EFI"
+    else
+      log "warning: shim signed binary not found; Secure Boot fallback skipped"
+    fi
+  else
+    log "warning: ESP not found; Secure Boot fallback skipped"
+  fi
+fi
+
+log "done"
+exit 0

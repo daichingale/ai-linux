@@ -1,0 +1,17 @@
+#!/bin/sh
+# Calamares から呼ばれる grub-install のラッパ。
+# EFI では Debian の署名済み shim + grub を使う(--uefi-secure-boot)。
+set -e
+efi=0
+for a in "$@"; do
+  case "$a" in
+    --target=*-efi) efi=1 ;;
+    --uefi-secure-boot|--no-uefi-secure-boot)
+      exec /usr/sbin/grub-install "$@"
+      ;;
+  esac
+done
+if [ "$efi" = 1 ]; then
+  exec /usr/sbin/grub-install --uefi-secure-boot "$@"
+fi
+exec /usr/sbin/grub-install "$@"

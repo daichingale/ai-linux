@@ -1,0 +1,56 @@
+#!/bin/bash
+# AI Linux: ブートローダ用パッケージはISO(squashfs)に同梱済み。apt は使わない
+# (オフラインインストール、および ISO にパッケージプールが無いため)。
+set -e
+CHROOT=$(mount | grep proc | grep calamares | awk '{print $3}' | sed -e "s#/proc##g")
+
+if [ -z "$CHROOT" ] || [ ! -d "$CHROOT/etc" ]; then
+    echo "calamares-bootloader-config: target chroot not found" >&2
+    exit 1
+fi
+
+# LUKS のときだけ initramfs の権限を絞る。cryptsetup 類はイメージに入っている。
+if [ "$(mount | grep "$CHROOT " | cut -c -16)" = "/dev/mapper/luks" ]; then
+    echo "UMASK=0077" > "$CHROOT/etc/initramfs-tools/conf.d/initramfs-permissions"
+    for p in cryptsetup-initramfs cryptsetup keyutils; do
+        if ! chroot "$CHROOT" dpkg-query -W -f='${Status}' "$p" 2>/dev/null | grep -q 'install ok installed'; then
+            echo "calamares-bootloader-config: $p がインストール先にありません(ISOに含める必要があります)" >&2
+            exit 1
+        fi
+    done
+fi
+
+echo "Running bootloader-config (offline, packages already in the image)..."
+
+if [ -d /sys/firmware/efi/efivars ]; then
+    echo " * UEFI: shim-signed / grub-efi-amd64-signed / efibootmgr を確認"
+    required="grub2-common grub-efi-amd64-bin grub-efi-amd64-signed shim-signed efibootmgr dosfstools"
+else
+    echo " * BIOS: grub-pc-bin を確認"
+    required="grub2-common grub-pc-bin"
+fi
+
+missing=""
+for p in $required; do
+    if ! chroot "$CHROOT" dpkg-query -W -f='${Status}' "$p" 2>/dev/null | grep -q 'install ok installed'; then
+        missing="$missing $p"
+    fi
+done
+if [ -n "$missing" ]; then
+    echo "calamares-bootloader-config: 次のパッケージがインストール先にありません:$missing" >&2
+    echo "ネットから取得せずに中止します(ISOへ同梱してください)。" >&2
+    exit 1
+fi
+
+# os-prober を有効化(デュアルブート検出)
+if [ -f "$CHROOT/etc/default/grub" ]; then
+    sed -i "s/#GRUB_DISABLE_OS_PROBER=false/# OS_PROBER re-enabled by AI Linux Calamares installation:\nGRUB_DISABLE_OS_PROBER=false/g" "$CHROOT/etc/default/grub"
+fi
+# update-grub は後続の bootloader / grubcfg モジュールが grub-mkconfig を走らせる。
+# ここでは起動可能な grub-install があることだけ確認する。
+if ! chroot "$CHROOT" command -v grub-install >/dev/null 2>&1; then
+    echo "calamares-bootloader-config: grub-install が見つかりません" >&2
+    exit 1
+fi
+
+exit 0
