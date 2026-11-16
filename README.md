@@ -25,6 +25,7 @@ Debian 13 (trixie) をベースに `live-build` でハイブリッドISOを作�
    - 「vlc をインストールして」 → **確認ダイアログ**(管理者権限・パッケージ変更)が出てから実行
    - 「Downloads/映画.mov を mp4 にして」 → **確認ダイアログ**(変換コマンドと保存先)が出てから、元ファイルは残して隣に新しいファイルを作る
    - 「Firefoxを開いて」「履歴書を探して」「スクリーンショットを撮って」 → 規則で即実行(LLMを使わない)
+   - 「Rustの所有権について調べておいて」 → バックグラウンドで無料のウェブ検索をし、日本語のメモを ~/調べ物 に保存して通知する(読み取り専用。状況は「調べ物の状況」)
 5. 別のモデルを使うには: `ai-linux-model-pull qwen2.5:1.5b`(ネット接続が必要)。使うモデルは環境変数 `AI_ASSISTANT_MODEL` で切り替え
 
 ### AIにできること(ツール)
@@ -79,16 +80,17 @@ ISO 内でのビルド機能は入れていません(重いため)。速さは�
 - userspace は約3.7秒短縮。主因は live-config が 22.9秒→19.0秒(ロケール等をイメージ側で済ませて再実行しない)、およびライブでは ldconfig / console-setup / ifupdown を動かさないこと。kernel は initrd が大きくなった分、このTCG測定では約0.7秒遅い。モデル読込後の空きRAMは約180MB増、llama-server は約126MB減(既定コンテキスト 4096→2048)。ウォームTTFTはこの箱の TCG では生成が終わらず未取得。実機では `perf.sh`(行バッファに修正済み、カーネル引数 `ai-linux.perf`)で測れます。
 - v0.4-test は起動画面をスプラッシュだけにした版。同じ QEMU TCG 条件で graphical.target は 39.592秒(kernel 10.066 + userspace 29.525)。v0.3 から +0.11秒。ISO は 3,553,296,384 B(+76.7MiB。Plymouth と GPU ファームウェアが initrd に入るため)。
 - v0.5-test は常駐アシスタントを Rust(GTK3 / gtk-rs 0.18)に置き換えた版。同じ QEMU TCG(-kernel/-initrd、4GB、4smp)での before/after は次の通り。ISO サイズは 3,553,296,384 B(変化なし)。画面: `artifacts/rust-assistant.png`、確認ダイアログ: `artifacts/rust-confirm.png`。
+- v0.6-test は v0.5 の回帰を直し、背景の調べ物を入れた版。同じ QEMU TCG 条件。ISO サイズは 3,556,769,792 B(+3.3MiB)。画面: `artifacts/rust-assistant.png`、確認ダイアログ: `artifacts/rust-confirm.png`、調べ物: `artifacts/research-job.png`。
 
-| 項目 | v0.4(Python 常駐) | v0.5(Rust 常駐) |
-|---|---|---|
-| 常駐アイドル RSS | 14,612 kB(14.3MiB、`python3 -m ai_assistant --no-show`) | 39,328 kB(38.4MiB、`ai-assistant --no-show`。Python 常駐は 0) |
-| ホットキー〜ウィンドウ | 8.754s ok=1 | 4.588s ok=1 |
-| 規則による意図解析 | 0.622〜26.992ms | 85.642〜256.440ms(初回が遅い。ホストのリリース相当では数十ms) |
-| コールドスタート(起動〜窓) | 0.357s ok=1 | 0.594s ok=1 |
-| graphical.target | 41.054s(kernel 10.939 + userspace 30.115) | 39.402s(kernel 10.189 + userspace 29.213) |
+| 項目 | v0.4(Python 常駐) | v0.5(Rust 常駐) | v0.6 |
+|---|---|---|---|
+| 常駐アイドル RSS | 14,612 kB(14.3MiB、`python3 -m ai_assistant --no-show`) | 39,328 kB(38.4MiB、`ai-assistant --no-show`。Python 常駐は 0) | 6,088 kB(5.9MiB、`ai-assistant-daemon`。GUI は初回ホットキーまで起動しない) |
+| ホットキー〜ウィンドウ | 8.754s ok=1 | 4.588s ok=1(隠れ窓を事前作成) | 8.027s ok=1(初回は GUI プロセス起動を含む。以降は隠して再利用) |
+| 規則による意図解析 | 0.622〜26.992ms | 85.642〜256.440ms(初回が遅い。ホストのリリース相当では数十ms) | 0.194〜0.933ms |
+| コールドスタート(起動〜窓) | 0.357s ok=1 | 0.594s ok=1 | 2.443s ok=1 |
+| graphical.target | 41.054s(kernel 10.939 + userspace 30.115) | 39.402s(kernel 10.189 + userspace 29.213) | 37.139s(kernel 10.051 + userspace 27.088) |
 
-  進化サンドボックス・署名・rootops・定期診断は常駐しない付属の Python のまま。`python3-gi` はパッケージリストから外したが、他パッケージの依存でイメージには残る。
+  進化サンドボックス・署名・rootops・定期診断は常駐しない付属の Python のまま。`python3-gi` はパッケージリストから外したが、他パッケージの依存でイメージには残る。調べ物ワーカーは読み取り専用で、ジョブは直列、低優先度。
 
 ## 日本語入力と「AI入力支援」
 
