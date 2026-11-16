@@ -424,9 +424,20 @@ pub fn parse(text: &str, use_llm: bool) -> (Vec<Intent>, &'static str) {
     let r = parse_rules(text);
     if !r.is_empty() { return (r, "rules"); }
     if use_llm && looks_like_settings_request(text) {
-        // LLM クライアントは後続マイルストーン。ここでは空。
-        let l: Vec<Intent> = vec![];
-        if !l.is_empty() { return (l, "llm"); }
+        if let Ok(l) = parse_llm(text) {
+            if !l.is_empty() { return (l, "llm"); }
+        }
     }
     (vec![], "none")
+}
+
+fn parse_llm(text: &str) -> Result<Vec<Intent>, crate::ollama_client::OllamaError> {
+    let opts = serde_json::json!({"num_predict": 80, "temperature": 0.0, "num_ctx": 1536});
+    // プロンプトは短く: ユーザー文だけ渡し、JSON で返させる
+    let msgs = vec![
+        serde_json::json!({"role":"system","content":"あなたはPC設定の意図解析器です。該当する設定が無ければ {\"actions\": []}。JSONだけを出力します。出力形式: {\"actions\": [{\"key\": \"...\", \"value\": \"...\"}]}"}),
+        serde_json::json!({"role":"user","content": text}),
+    ];
+    let (content, _) = crate::ollama_client::chat_stream(&msgs, None, None, None, Some(opts), Some("json"))?;
+    Ok(parse_llm_output(&content))
 }

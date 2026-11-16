@@ -6,6 +6,7 @@ use crate::safety::{self, classify, is_sensitive_path, Verdict, CONFIRM, DENY, S
 use crate::settings_actions;
 use crate::settings_flow;
 use regex::Regex;
+use once_cell::sync::Lazy;
 use serde_json::{json, Value};
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
@@ -272,3 +273,21 @@ pub fn execute(name: &str, args: &Value, mut confirm: impl FnMut(&Request) -> bo
         _ => format!("不明なツール: {name}"),
     }
 }
+
+
+pub static TOOLS_SPEC: Lazy<serde_json::Value> = Lazy::new(|| serde_json::json!([
+    {"type":"function","function":{"name":"find_files","description":"ファイル名でファイルを探す(読み取り専用)。部分一致、大文字小文字は区別しない。","parameters":{"type":"object","properties":{"query":{"type":"string","description":"ファイル名の一部。例: 履歴書, report, *.pdf"},"directory":{"type":"string","description":"探す場所。省略するとホームディレクトリ"}},"required":["query"]}}},
+    {"type":"function","function":{"name":"list_dir","description":"フォルダの中身を一覧する(読み取り専用)。","parameters":{"type":"object","properties":{"path":{"type":"string"}},"required":["path"]}}},
+    {"type":"function","function":{"name":"read_file","description":"テキストファイルの先頭を読む(読み取り専用)。","parameters":{"type":"object","properties":{"path":{"type":"string"}},"required":["path"]}}},
+    {"type":"function","function":{"name":"system_info","description":"OS・メモリ・ディスク・稼働時間などPCの状態を調べる(読み取り専用)。","parameters":{"type":"object","properties":{}}}},
+    {"type":"function","function":{"name":"get_setting","description":"設定の現在値を読む。name は volume, brightness, wifi, theme, timezone, keyboard, display, network, locale のどれか。","parameters":{"type":"object","properties":{"name":{"type":"string"}},"required":["name"]}}},
+    {"type":"function","function":{"name":"set_setting","description":"設定を変更する(必ずユーザー確認が出る。あとで元に戻せる)。","parameters":{"type":"object","properties":{"name":{"type":"string"},"value":{"type":"string"}},"required":["name","value"]}}},
+    {"type":"function","function":{"name":"open_app","description":"アプリを起動する。例: firefox, ファイルマネージャー, ターミナル。","parameters":{"type":"object","properties":{"name":{"type":"string"}},"required":["name"]}}},
+    {"type":"function","function":{"name":"convert_media","description":"動画・音声の変換、音声の抽出、切り取り。元ファイルは上書きせず、同じフォルダに新しいファイルを作る。必ずユーザー確認が出る。","parameters":{"type":"object","properties":{"path":{"type":"string"},"action":{"type":"string"},"format":{"type":"string"},"start":{"type":"string"},"duration":{"type":"string"}},"required":["path","action"]}}},
+    {"type":"function","function":{"name":"open_file","description":"ファイルやフォルダを標準のアプリで開く。実行ファイルやスクリプトは確認が出る。","parameters":{"type":"object","properties":{"path":{"type":"string"}},"required":["path"]}}},
+    {"type":"function","function":{"name":"open_url","description":"ブラウザでURLを開く(通信を伴うので確認が出る)。","parameters":{"type":"object","properties":{"url":{"type":"string"}},"required":["url"]}}},
+    {"type":"function","function":{"name":"wifi_list","description":"近くのWi-Fiネットワークを一覧する(読み取り専用)。","parameters":{"type":"object","properties":{}}}},
+    {"type":"function","function":{"name":"search_apps","description":"Flathub でアプリを検索する。","parameters":{"type":"object","properties":{"query":{"type":"string"}},"required":["query"]}}},
+    {"type":"function","function":{"name":"install_app","description":"Flatpak でアプリをインストールする(必ず確認が出る)。","parameters":{"type":"object","properties":{"app_id":{"type":"string"}},"required":["app_id"]}}},
+    {"type":"function","function":{"name":"run_command","description":"シェルコマンドを実行する。読み取り専用のものは自動実行、それ以外は必ずユーザー確認が出る。","parameters":{"type":"object","properties":{"command":{"type":"string"},"reason":{"type":"string"}},"required":["command"]}}}
+]));
