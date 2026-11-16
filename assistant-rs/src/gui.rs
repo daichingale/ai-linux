@@ -72,8 +72,8 @@ fn build_window(app: &Application, ui_tx: glib::Sender<UiMsg>) -> Widgets {
     let win = ApplicationWindow::builder()
         .application(app)
         .title("AIアシスタント")
-        .default_width(600)
-        .default_height(640)
+        .default_width(620)
+        .default_height(700)
         .icon_name("ai-assistant")
         .build();
     win.connect_delete_event(|w, _| {
@@ -90,7 +90,7 @@ fn build_window(app: &Application, ui_tx: glib::Sender<UiMsg>) -> Widgets {
     });
 
     let vbox = gtk::Box::new(Orientation::Vertical, 6);
-    vbox.set_margin_top(8); vbox.set_margin_bottom(8); vbox.set_margin_start(8); vbox.set_margin_end(8);
+    vbox.set_margin_top(8); vbox.set_margin_bottom(14); vbox.set_margin_start(10); vbox.set_margin_end(10);
     win.add(&vbox);
 
     let status = gtk::Label::new(None);
@@ -141,14 +141,16 @@ fn build_window(app: &Application, ui_tx: glib::Sender<UiMsg>) -> Widgets {
     vbox.pack_start(&row, false, false, 0);
 
     let hint = gtk::Label::new(Some(
-        "危険な操作は実行前に必ず確認が出ます。Esc で閉じます。\n操作の記録: ~/.local/share/ai-assistant/audit.log",
+        "危険な操作は実行前に確認します。Esc で閉じます。\n記録: ~/.local/share/ai-assistant/audit.log",
     ));
     hint.set_xalign(0.0);
     hint.set_line_wrap(true);
-    hint.set_line_wrap_mode(pango::WrapMode::WordChar);
-    hint.set_max_width_chars(52);
-    hint.set_margin_top(2);
-    hint.set_margin_bottom(4);
+    hint.set_line_wrap_mode(pango::WrapMode::Char);
+    hint.set_max_width_chars(48);
+    hint.set_width_chars(48);
+    hint.set_margin_top(4);
+    hint.set_margin_bottom(6);
+    hint.set_selectable(true);
     hint.style_context().add_class("dim-label");
     vbox.pack_start(&hint, false, false, 0);
 
