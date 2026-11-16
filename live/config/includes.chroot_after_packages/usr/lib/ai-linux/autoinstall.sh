@@ -136,6 +136,13 @@ if [ "$AUTOLOGIN" = 1 ]; then
   mkdir -p /mnt/target/etc/lightdm/lightdm.conf.d
   printf '[Seat:*]\nautologin-user=user\nautologin-user-timeout=0\nuser-session=xfce\n' \
     > /mnt/target/etc/lightdm/lightdm.conf.d/70-ai-linux-installed-autologin.conf
+  # 自動テスト用: シリアルとデバッグシェル(このフラグのときだけ)
+  mkdir -p /mnt/target/etc/default/grub.d
+  cat > /mnt/target/etc/default/grub.d/99-ai-linux-autoinstall-serial.cfg << 'GRUBTEST'
+GRUB_CMDLINE_LINUX_DEFAULT="${GRUB_CMDLINE_LINUX_DEFAULT} console=ttyS0 console=tty0 systemd.debug-shell=ttyS1"
+GRUB_TERMINAL_OUTPUT="console serial"
+GRUB_SERIAL_COMMAND="serial --unit=0 --speed=115200"
+GRUBTEST
 fi
 
 # バインドして chroot でブートローダと postinst
