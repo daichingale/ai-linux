@@ -72,7 +72,7 @@ fn build_window(app: &Application, ui_tx: glib::Sender<UiMsg>) -> Widgets {
     let win = ApplicationWindow::builder()
         .application(app)
         .title("AIアシスタント")
-        .default_width(560)
+        .default_width(600)
         .default_height(640)
         .icon_name("ai-assistant")
         .build();
@@ -140,9 +140,15 @@ fn build_window(app: &Application, ui_tx: glib::Sender<UiMsg>) -> Widgets {
     row.pack_start(&panel_btn, false, false, 0);
     vbox.pack_start(&row, false, false, 0);
 
-    let hint = gtk::Label::new(Some("危険な操作は実行前に必ず確認が出ます  ·  Esc で閉じる  ·  操作の記録: ~/.local/share/ai-assistant/audit.log"));
+    let hint = gtk::Label::new(Some(
+        "危険な操作は実行前に必ず確認が出ます。Esc で閉じます。\n操作の記録: ~/.local/share/ai-assistant/audit.log",
+    ));
     hint.set_xalign(0.0);
     hint.set_line_wrap(true);
+    hint.set_line_wrap_mode(pango::WrapMode::WordChar);
+    hint.set_max_width_chars(52);
+    hint.set_margin_top(2);
+    hint.set_margin_bottom(4);
     hint.style_context().add_class("dim-label");
     vbox.pack_start(&hint, false, false, 0);
 
