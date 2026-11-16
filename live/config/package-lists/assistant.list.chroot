@@ -3,6 +3,7 @@ python3
 libgtk-3-0
 libgtk-3-bin
 xdotool
+xclip
 x11-xkb-utils
 x11-xserver-utils
 pulseaudio-utils

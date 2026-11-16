@@ -287,7 +287,8 @@ pub fn run(show: bool, ime: bool, panel: bool, setup: bool) -> i32 {
         glib::idle_add_local_once(move || { handle_action(&app_c, &state, "ime"); });
     }
 
-    app.run().into()
+    // 自前の --no-show などを Gio に渡すと未知の引数で常駐が即終了する
+    app.run_with_args(&["ai-assistant"]).into()
 }
 
 fn ensure_window(app: &Application, state: &Rc<RefCell<AppState>>) {
