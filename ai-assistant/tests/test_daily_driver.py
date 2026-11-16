@@ -60,6 +60,7 @@ class DailyDriverConfig(unittest.TestCase):
         self.assertIn("unattended-upgrades.service", t)
         self.assertIn("restrict-unattended-origins", t)
         self.assertIn("ENABLED=yes", t)
+        self.assertIn("EFI/BOOT/grub.cfg", t)
         self.assertIn("DEFAULT_INPUT_POLICY", t)
         # ライブ側のファイアウォールを変えない
         self.assertNotRegex(t, r"(?m)^\s*ufw\s")

@@ -73,6 +73,19 @@ if [ -d /sys/firmware/efi ]; then
       if [ -n "$mm_src" ]; then
         cp -f "$mm_src" "$esp/EFI/BOOT/$(basename "${mm_src%.signed}")"
       fi
+      # NVRAM が無いときファームウェアは EFI/BOOT を使う。grub.cfg が無いと grub シェルで止まる。
+      cfg=""
+      for p in "$esp"/EFI/*/grub.cfg; do
+        [ -f "$p" ] || continue
+        case "$p" in */BOOT/grub.cfg) continue ;; esac
+        cfg="$p"
+        break
+      done
+      if [ -n "$cfg" ]; then
+        cp -f "$cfg" "$esp/EFI/BOOT/grub.cfg"
+      elif [ -f /boot/grub/grub.cfg ]; then
+        cp -f /boot/grub/grub.cfg "$esp/EFI/BOOT/grub.cfg"
+      fi
       log "shim fallback installed at $esp/EFI/BOOT/BOOTX64.EFI"
     else
       log "warning: shim signed binary not found; Secure Boot fallback skipped"
