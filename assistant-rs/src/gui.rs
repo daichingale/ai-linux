@@ -222,9 +222,7 @@ struct AppState {
 
 pub fn run(show: bool, ime: bool, panel: bool, setup: bool) -> i32 {
     glib::set_prgname(Some("ai-assistant"));
-    if let Ok(_) = std::panic::catch_unwind(|| { let _ = gdk::Display::default(); }) {
-        // program class if available is set via prgname
-    }
+    // GDK の呼び出しは GtkApplication::run のあと(activate 以降)に限る
     let app = Application::builder().application_id(APP_ID).build();
     let state = Rc::new(RefCell::new(AppState {
         win: None, show_on_start: show, hold: None, panel: None, ime: None,
