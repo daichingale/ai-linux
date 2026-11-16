@@ -4,7 +4,7 @@
 use gio::prelude::*;
 use gio::{Application, ApplicationFlags, DBusCallFlags};
 use glib::{Variant, VariantDict, VariantTy};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
 
@@ -15,6 +15,8 @@ const GUI_IFACE: &str = "org.freedesktop.Application";
 
 thread_local! {
     static HOLD: RefCell<Option<gio::ApplicationHoldGuard>> = const { RefCell::new(None) };
+    // g_application_run は起動時に必ず activate を一度出す。初回は常駐だけにし、GUI は開かない。
+    static IGNORE_FIRST_ACTIVATE: Cell<bool> = const { Cell::new(true) };
 }
 
 fn sibling_or(name: &str, fallback: &str) -> PathBuf {
@@ -144,6 +146,9 @@ fn main() {
     });
 
     app.connect_activate(|_| {
+        if IGNORE_FIRST_ACTIVATE.with(|f| f.replace(false)) {
+            return;
+        }
         activate_gui();
     });
 
