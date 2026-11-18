@@ -1,0 +1,47 @@
+MARK_START $(cut -d. -f1 /proc/uptime)
+    echo X_OK up=$(cut -d. -f1 /proc/uptime)
+    echo ASSISTANT_UP up=$(cut -d. -f1 /proc/uptime)
+echo "AI_ASSISTANT_IDLE_RSS_KB: $asst_kb"
+echo "AI_ASSISTANT_DAEMON_RSS_KB: $daemon_kb"
+echo "AI_ASSISTANT_GUI_RSS_KB: $gui_kb"
+echo "AI_ASSISTANT_PY_RSS_KB: $py_kb"
+  echo ANALYZE_OK
+  echo ANALYZE_END
+python3 -c "print('HOTKEY_TOGGLE: {:.3f}s ok=$ok'.format(float('$end')-float('$start')))"
+    print("rules %r: %.3fms" % (t, (b-a)*1000))
+python3 -c "print('COLD_START: {:.3f}s ok=$ok'.format(float('$end')-float('$start')))"
+echo MARK_END $(cut -d. -f1 /proc/uptime)
+[?2004h> echo MARK_START $(cut -d. -f1 /proc/uptime)
+[?2004h>     echo X_OK up=$(cut -d. -f1 /proc/uptime)
+[?2004h>     echo ASSISTANT_UP up=$(cut -d. -f1 /proc/uptime)
+[?2004h> echo "AI_ASSISTANT_IDLE_RSS_KB: $asst_kb"
+[?2004h> echo "AI_ASSISTANT_DAEMON_RSS_KB: $daemon_kb"
+[?2004h> echo "AI_ASSISTANT_GUI_RSS_KB: $gui_kb"
+[?2004h> echo "AI_ASSISTANT_PY_RSS_KB: $py_kb"
+[?2004h>   echo ANALYZE_OK
+[?2004h>   echo ANALYZE_END
+[?2004h> python3 -c "print('HOTKEY_TOGGLE: {:.3f}s ok=$ok'.format(float('$end')-float('$start')))"
+[?2004h>     print("rules %r: %.3fms" % (t, (b-a)*1000))
+[?2004h> python3 -c "print('COLD_START: {:.3f}s ok=$ok'.format(float('$end')-float('$start')))"
+[?2004h> echo MARK_END $(cut -d. -f1 /proc/uptime)
+[?2004h# stdbuf -oL /tmp/measure.sh; echo MEASURE_RC:$?
+MARK_START 16
+X_OK up=48
+ASSISTANT_UP up=60
+AI_ASSISTANT_IDLE_RSS_KB: 6188
+AI_ASSISTANT_DAEMON_RSS_KB: 6188
+AI_ASSISTANT_GUI_RSS_KB: 0
+AI_ASSISTANT_PY_RSS_KB: 0
+ANALYZE_OK
+Startup finished in 10.075s (kernel) + 36.647s (userspace) = 46.723s 
+ANALYZE_END
+HOTKEY_TOGGLE: 11.181s ok=1
+rules "音量を30%にして": 1.953ms
+rules "この動画をmp4にして": 1.148ms
+rules "Firefoxを開いて": 0.370ms
+rules "履歴書を探して": 0.364ms
+rules "画面全体のスクリーンショットを撮って": 0.334ms
+rules "ダークモードにして": 0.198ms
+COLD_START: 3.092s ok=1
+MARK_END 82
+MEASURE_RC:0
