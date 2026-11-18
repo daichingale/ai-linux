@@ -62,7 +62,9 @@ v0.9f ISO をビルドし、QEMU 検証とライブ測定を終えた。GitHub �
 
 v0.9e では LightDM が出ず比較できる値が取れなかった。`1b1d96c` の修正後に測り直した。
 
-## リリース準備
+## GitHub リリース
 
-`out/rel-v09/` に part0=1,782,579,200 B、part1、part2、ファイル名のみの sha256、`AI-Linux-USB-Writer.exe` を置いた。
-結合ハッシュは ISO と一致する。このコミットのあと `v0.9-test` を `--target master` で公開する。
+`v0.9-test` を公開した: https://github.com/daichingale/ai-linux/releases/tag/v0.9-test
+
+`--target master`（`ede2414`）。part0=1,782,579,200 B、part1、part2、ファイル名のみの sha256、`AI-Linux-USB-Writer.exe`。
+結合ハッシュは ISO と一致する（`183baf72f28175f28bd6fcca36d8821325762837eadbd492d689071de95250d9`）。
