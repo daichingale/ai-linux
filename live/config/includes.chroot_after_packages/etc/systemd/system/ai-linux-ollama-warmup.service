@@ -1,7 +1,8 @@
 [Unit]
 Description=Ollama のモデルを起動後にメモリへ載せる
-After=ollama.service
+After=ollama.service ai-linux-hwprobe.service
 Wants=ollama.service
+Wants=ai-linux-hwprobe.service
 
 [Service]
 # simple なので multi-user / graphical は完了を待たない

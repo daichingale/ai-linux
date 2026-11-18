@@ -2,6 +2,7 @@
 //! `AI_ASSISTANT_LLM=llama-server` かつ `LLAMA_SERVER_HOST`(既定 127.0.0.1:8080) なら llama-server の
 //! OpenAI 互換 API を使う。
 use crate::settings_actions;
+use ai_linux_tools::hwprobe;
 use serde_json::{json, Value};
 use std::io::{BufRead, BufReader};
 use std::time::{Duration, Instant};
@@ -36,17 +37,30 @@ pub struct OllamaError(pub String);
 impl std::fmt::Display for OllamaError { fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { write!(f, "{}", self.0) } }
 impl std::error::Error for OllamaError {}
 
+fn profile_choice() -> Option<hwprobe::Choice> {
+    hwprobe::load_profile(None).map(|p| hwprobe::apply_overrides(p).choice)
+}
+
 pub fn num_ctx() -> i64 {
     let p = settings_actions::load_prefs(None);
     match p.get("ai_context") {
         Some(Value::Number(n)) => n.as_i64().unwrap_or(env_ctx()),
         Some(Value::String(s)) if s.chars().all(|c| c.is_ascii_digit()) => s.parse().unwrap_or(env_ctx()),
-        _ => env_ctx(),
+        _ => {
+            if std::env::var("AI_ASSISTANT_NUM_CTX").is_ok() { env_ctx() }
+            else if let Some(c) = profile_choice() { c.num_ctx }
+            else { env_ctx() }
+        }
     }
 }
 
 pub fn default_model() -> String {
-    settings_actions::load_prefs(None).get("ai_model").and_then(|v| v.as_str()).filter(|s| !s.is_empty()).map(|s| s.to_string()).unwrap_or_else(env_model)
+    if let Some(s) = settings_actions::load_prefs(None).get("ai_model").and_then(|v| v.as_str()).filter(|s| !s.is_empty()) {
+        return s.to_string();
+    }
+    if std::env::var("AI_ASSISTANT_MODEL").is_ok() { return env_model(); }
+    if let Some(c) = profile_choice() { return c.model; }
+    env_model()
 }
 
 pub fn physical_cores() -> usize {
@@ -78,7 +92,21 @@ pub fn physical_cores() -> usize {
     std::thread::available_parallelism().map(|n| n.get()).unwrap_or(2)
 }
 
-pub fn num_thread() -> usize { physical_cores().max(1) }
+pub fn num_thread() -> usize {
+    if let Ok(s) = std::env::var("AI_ASSISTANT_NUM_THREAD") {
+        if let Ok(n) = s.parse::<usize>() { return n.max(1); }
+    }
+    if let Some(c) = profile_choice() { return c.num_thread.max(1); }
+    physical_cores().max(1)
+}
+
+pub fn num_gpu() -> Option<i64> {
+    if let Ok(s) = std::env::var("AI_ASSISTANT_NUM_GPU") {
+        return s.parse().ok();
+    }
+    profile_choice().and_then(|c| if c.gpu_offload { Some(c.num_gpu) } else { None })
+}
+
 
 fn map_http_err(e: ureq::Error, model: &str) -> OllamaError {
     match e {
@@ -120,6 +148,7 @@ pub fn chat_stream(messages: &[Value], tools: Option<&Value>, model: Option<&str
     }
     let model = model.map(|s| s.to_string()).unwrap_or_else(default_model);
     let mut opts = json!({"num_ctx": num_ctx(), "temperature": 0.2, "num_thread": num_thread()});
+    if let Some(g) = num_gpu() { if let Value::Object(o) = &mut opts { o.insert("num_gpu".into(), json!(g)); } }
     if let Some(Value::Object(extra)) = options {
         if let Value::Object(o) = &mut opts { for (k,v) in extra { o.insert(k, v); } }
     }

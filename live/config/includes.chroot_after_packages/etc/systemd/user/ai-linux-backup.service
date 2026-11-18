@@ -1,0 +1,10 @@
+[Unit]
+Description=Idle snapshot of user documents (rsync hardlink)
+After=default.target
+
+[Service]
+Type=oneshot
+Nice=19
+IOSchedulingClass=idle
+IOSchedulingPriority=7
+ExecStart=/usr/local/bin/ai-backup run

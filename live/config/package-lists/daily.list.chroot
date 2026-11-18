@@ -35,6 +35,9 @@ system-config-printer
 simple-scan
 sane-utils
 
+# PDF の本文抽出(検索用)
+poppler-utils
+
 # 書庫
 xarchiver
 thunar-archive-plugin

@@ -1,0 +1,10 @@
+[Unit]
+Description=Index home documents for AI content search (idle)
+After=default.target
+
+[Service]
+Type=oneshot
+Nice=19
+IOSchedulingClass=idle
+IOSchedulingPriority=7
+ExecStart=/usr/local/bin/ai-filesearch index

@@ -1,0 +1,13 @@
+[Unit]
+Description=Probe CPU/RAM/GPU and write the local AI profile
+After=local-fs.target
+DefaultDependencies=yes
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/ai-hwprobe --write /var/lib/ai-linux/hwprofile.json
+RemainAfterExit=yes
+Nice=10
+
+[Install]
+WantedBy=multi-user.target

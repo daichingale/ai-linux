@@ -30,12 +30,12 @@ if [ -d /usr/share/ai-linux/ollama-models ]; then
   rm -rf /usr/share/ai-linux/ollama-models
 fi
 chown -R ollama:ollama /var/lib/ollama
-chmod 755 /usr/local/bin/ollama /usr/local/bin/ai-assistant /usr/local/bin/ai-assistant-daemon /usr/local/bin/ai-researchd
-systemctl enable ollama.service ai-linux-live-autologin.service ai-linux-memreport.service ai-linux-perf.service ai-linux-ollama-memguard.timer ai-linux-ollama-warmup.service
+chmod 755 /usr/local/bin/ollama /usr/local/bin/ai-assistant /usr/local/bin/ai-assistant-daemon /usr/local/bin/ai-researchd /usr/local/bin/ai-filesearch /usr/local/bin/ai-backup /usr/local/bin/ai-hwprobe
+systemctl enable ollama.service ai-linux-live-autologin.service ai-linux-memreport.service ai-linux-perf.service ai-linux-ollama-memguard.timer ai-linux-ollama-warmup.service ai-linux-hwprobe.service
 # --- 自己診断(ユーザータイマー)・更新後の自己チェック・ブートメニューからの復元 ---
 chmod 755 /usr/lib/ai-linux/root-helper /etc/grub.d/42_ai-linux-rollback
 mkdir -p /var/lib/ai-linux/snapshots && chmod 700 /var/lib/ai-linux
-systemctl --global enable ai-linux-diagnose.timer
+systemctl --global enable ai-linux-diagnose.timer ai-linux-filesearch.timer ai-linux-backup.timer
 systemctl enable ai-linux-healthcheck.service ai-linux-boot-rollback.service
 # --- Flatpak (Flathub 登録は設定のみ。インストールはネットワーク接続後) ---
 if [ -f /usr/share/ai-linux/flathub.flatpakrepo ]; then

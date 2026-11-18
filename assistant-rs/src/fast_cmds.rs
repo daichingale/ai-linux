@@ -4,6 +4,7 @@ use crate::proc;
 use crate::request::Request;
 use crate::settings_intent::norm;
 use crate::tools;
+use ai_linux_tools::{backup, filesearch, win_alts};
 use once_cell::sync::Lazy;
 use regex::Regex;
 use crate::regex_cache::{re, re_i};
@@ -69,6 +70,9 @@ fn query_from(text: &str) -> Option<String> {
 pub fn handle(text: &str, mut confirm: impl FnMut(&Request) -> bool) -> Option<String> {
     let t = norm(text);
     if t.is_empty() { return None; }
+    if let Some(msg) = handle_win_alts(&t, &mut confirm) { return Some(msg); }
+    if let Some(msg) = handle_content_search(&t) { return Some(msg); }
+    if let Some(msg) = handle_backup(&t, &mut confirm) { return Some(msg); }
     if INFO.is_match(&t) && !re(r"変換|切り").is_match(&t) {
         audit::log_map("auto", vec![("tool", json!("system_info")), ("method", json!("rules"))]);
         return Some(tools::system_info());
@@ -98,6 +102,138 @@ pub fn handle(text: &str, mut confirm: impl FnMut(&Request) -> bool) -> Option<S
         return Some(tools::open_app(&name));
     }
     None
+}
+
+
+fn handle_win_alts(t: &str, confirm: &mut impl FnMut(&Request) -> bool) -> Option<String> {
+    let q = win_alts::extract_query(t)
+        .or_else(|| if t.contains("代わり") { Some(t.to_string()) } else { None })?;
+    let app = win_alts::lookup(&q)?;
+    audit::log_map("auto", vec![("tool", json!("win_alts")), ("method", json!("rules")), ("app", json!(app.id))]);
+    let mut msg = win_alts::format_answer(app);
+    if win_alts::wants_install(t) {
+        if let Some(alt) = win_alts::primary_installable(app) {
+            if let Some(cmd) = win_alts::install_command(alt) {
+                let req = Request::with_why_changes(
+                    "install_app",
+                    cmd.clone(),
+                    vec!["パッケージ変更".into(), "ネットワーク".into()],
+                    format!("{} を入れる", alt.name),
+                    vec![],
+                );
+                let ok = confirm(&req);
+                audit::log_map("confirm", vec![
+                    ("tool", json!("install_app")), ("command", json!(cmd)),
+                    ("decision", json!(if ok { "approved" } else { "denied" })),
+                ]);
+                if !ok {
+                    msg.push_str("\n【拒否】インストールは行っていません。");
+                } else {
+                    let (rc, out) = proc::run(&["bash".into(), "-c".into(), cmd], proc::DEFAULT_TIMEOUT, None);
+                    msg.push_str(&format!("\n{}", if rc == 0 { format!("{} を入れました。", alt.name) } else { format!("入れられませんでした: {}", out.chars().take(240).collect::<String>()) }));
+                }
+            }
+        } else {
+            msg.push_str("\nこの代替は最初から入っているか、自動では入れられません。");
+        }
+    }
+    Some(msg)
+}
+
+fn handle_content_search(t: &str) -> Option<String> {
+    if !filesearch::wants_content_search(t) { return None; }
+    let q = filesearch::extract_content_query(t)?;
+    audit::log_map("auto", vec![("tool", json!("search_content")), ("method", json!("rules")), ("query", json!(q))]);
+    match filesearch::query(&q, None, 15) {
+        Ok(hits) => Some(filesearch::format_hits(&hits)),
+        Err(e) => Some(format!("本文検索に失敗しました: {e}")),
+    }
+}
+
+fn handle_backup(t: &str, confirm: &mut impl FnMut(&Request) -> bool) -> Option<String> {
+    if backup::wants_set_target(t) {
+        if let Some(path) = backup::extract_target(t) {
+            let req = Request::with_why_changes(
+                "backup_target",
+                format!("ai-backup set-target {path}"),
+                vec!["バックアップ先の設定".into()],
+                format!("文書の定期保存先を {path} にします"),
+                vec![],
+            );
+            let ok = confirm(&req);
+            audit::log_map("confirm", vec![("tool", json!("backup_target")), ("decision", json!(if ok { "approved" } else { "denied" }))]);
+            if !ok { return Some("【拒否】バックアップ先は変えていません。".into()); }
+            return Some(match backup::set_target(&path) {
+                Ok(c) => format!("バックアップ先を {} にしました。アイドル時に文書を保存します。", c.target),
+                Err(e) => e,
+            });
+        }
+        let cands = backup::list_candidate_targets();
+        let cur = backup::load_config();
+        let mut msg = if cur.target.is_empty() {
+            "バックアップ先はまだ決まっていません。外付けUSBや第2パーティションのパスを指定してください。".to_string()
+        } else {
+            format!("いまのバックアップ先は {} です。", cur.target)
+        };
+        if !cands.is_empty() {
+            msg.push_str("\n見つかりそうな場所:\n");
+            msg.push_str(&cands.iter().map(|p| format!("・{p}")).collect::<Vec<_>>().join("\n"));
+        }
+        return Some(msg);
+    }
+    if backup::wants_backup(t) && !backup::wants_restore(t) {
+        let req = Request::with_why_changes(
+            "backup",
+            "ai-backup run",
+            vec!["文書のバックアップ".into()],
+            "ドキュメントなどのコピーを、決めた保存先に追加します。元のファイルは消しません。",
+            vec![],
+        );
+        let ok = confirm(&req);
+        audit::log_map("confirm", vec![("tool", json!("backup")), ("decision", json!(if ok { "approved" } else { "denied" }))]);
+        if !ok { return Some("【拒否】バックアップは取っていません。".into()); }
+        return Some(match backup::run_backup() {
+            Ok(s) => format!("保存しました: {}", s.id),
+            Err(e) => e,
+        });
+    }
+    if backup::wants_restore(t) {
+        let snaps = backup::list_snaps(None);
+        let Some(s) = backup::resolve_when(t, &snaps) else {
+            return Some("戻せる文書バックアップが見つかりません。先に保存先を決めてバックアップしてください。システムの設定を戻す場合は「システムを以前の状態に戻して」と頼んでください。".into());
+        };
+        let delete_extra = regex::Regex::new(r"余分(?:なファイル)?(?:も|を)?(?:消|削除)|完全に戻").unwrap().is_match(t);
+        let pv = match backup::preview(&s.id, delete_extra) {
+            Ok(p) => p,
+            Err(e) => return Some(e),
+        };
+        let preview = backup::format_preview(&pv, delete_extra);
+        let mut reasons = vec!["文書の復元".into(), "ファイルの上書き".into()];
+        if delete_extra { reasons.push("バックアップに無いファイルの削除".into()); }
+        let req = Request::with_why_changes(
+            "backup_restore",
+            format!("ai-backup restore {}{}", s.id, if delete_extra { " --delete-extra" } else { "" }),
+            reasons,
+            preview.clone(),
+            vec![],
+        );
+        let ok = confirm(&req);
+        audit::log_map("confirm", vec![
+            ("tool", json!("backup_restore")), ("snapshot", json!(s.id)),
+            ("delete_extra", json!(delete_extra)),
+            ("decision", json!(if ok { "approved" } else { "denied" })),
+        ]);
+        if !ok { return Some("【拒否】ファイルは戻していません。".into()); }
+        let mut msg = match backup::restore(&s.id, delete_extra) {
+            Ok(m) => m,
+            Err(e) => return Some(e),
+        };
+        msg.push_str("\nシステムのパッケージや設定を戻す操作は、別途確認のうえ「システムを以前の状態に戻して」で行います。この操作では文書コピーだけを戻しました。");
+        let _ = preview;
+        Some(msg)
+    } else {
+        None
+    }
 }
 
 pub fn precompile() {

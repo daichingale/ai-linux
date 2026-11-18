@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily-ish idle backup of user documents
+
+[Timer]
+OnStartupSec=10min
+OnUnitInactiveSec=12h
+Persistent=true
+
+[Install]
+WantedBy=timers.target

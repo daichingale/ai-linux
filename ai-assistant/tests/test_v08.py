@@ -37,3 +37,41 @@ class BootSpeedConfig(unittest.TestCase):
         # cups / bluetooth の遅延は維持
         self.assertIn("cups.socket", hook)
         self.assertIn("disable bluetooth.service", hook)
+
+
+class SmartFeaturesConfig(unittest.TestCase):
+    def test_poppler_and_rsync_present(self):
+        daily = _read(PKGS)
+        pkgs = [ln.strip() for ln in daily.splitlines() if ln.strip() and not ln.strip().startswith("#")]
+        self.assertIn("poppler-utils", pkgs)
+        system = _read(ROOT, "live/config/package-lists/system.list.chroot")
+        self.assertIn("rsync", system)
+
+    def test_units_and_bins_wired(self):
+        hook = _read(ROOT, "live/config/hooks/live/0100-ai-linux.hook.chroot")
+        self.assertIn("ai-hwprobe", hook)
+        self.assertIn("ai-linux-filesearch.timer", hook)
+        self.assertIn("ai-linux-backup.timer", hook)
+        self.assertIn("ai-linux-hwprobe.service", hook)
+        build = _read(ROOT, "scripts/build.sh")
+        self.assertIn("ai-filesearch", build)
+        self.assertIn("ai-backup", build)
+        self.assertIn("ai-hwprobe", build)
+        hw = _read(INC, "etc/systemd/system/ai-linux-hwprobe.service")
+        self.assertIn("ai-hwprobe", hw)
+        fs = _read(INC, "etc/systemd/user/ai-linux-filesearch.service")
+        self.assertIn("Nice=19", fs)
+        self.assertIn("IOSchedulingClass=idle", fs)
+        bk = _read(INC, "etc/systemd/user/ai-linux-backup.service")
+        self.assertIn("ai-backup run", bk)
+        warm = _read(INC, "usr/lib/ai-linux/ollama-warmup.sh")
+        self.assertIn("hwprofile.json", warm)
+        self.assertIn("$MODEL", warm)
+
+    def test_prompts_mention_new_features(self):
+        rs = _read(ROOT, "assistant-rs/src/agent.rs")
+        py = _read(ROOT, "ai-assistant/ai_assistant/agent.py")
+        for t in (rs, py):
+            self.assertIn("本文検索", t)
+            self.assertIn("昨日の状態に戻して", t)
+            self.assertIn("自己改変は拒否", t)
