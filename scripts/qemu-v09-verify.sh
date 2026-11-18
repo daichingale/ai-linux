@@ -48,6 +48,10 @@ mount_part() {
   local size=$((end - start + 1))
   local opts="loop,offset=${start},sizelimit=${size}"
   [ "$mode" = "ro" ] && opts="${opts},ro"
+  # 異常終了したゲストの ext4 は journal が dirty で ro が拒まれることがある
+  if [ "$typ" = "ext4" ] && [ "$mode" = "ro" ]; then
+    opts="${opts},noload"
+  fi
   sudo -n mount -o "$opts" "$disk" "$mp"
 }
 
@@ -60,8 +64,11 @@ hash_tree() {
 
 shot() {
   local mon="$1" dest="$2"
-  local ppm
-  ppm=$(mktemp /tmp/v09-XXXX.ppm)
+  local dir ppm
+  dir=$(mktemp -d /tmp/v09-shotdir-XXXXXX)
+  chmod 777 "$dir"
+  # QEMU は root で動き、box 所有の空ファイルへは書けない。自分で作らせる。
+  ppm="$dir/screen.ppm"
   printf 'screendump %s\n' "$ppm" | sudo -n timeout 8 socat -t 5 - UNIX-CONNECT:"$mon" >/dev/null 2>&1 || true
   sleep 1
   sudo -n chmod a+r "$ppm" 2>/dev/null || true
@@ -69,7 +76,7 @@ shot() {
     convert "$ppm" "$dest"
     echo "saved $dest"
   fi
-  rm -f "$ppm"
+  rm -rf "$dir"
 }
 
 # ---- 1. 偽 Windows ディスク ----
@@ -294,8 +301,8 @@ shoot_boot_menu() {
   while [ "$t" -lt "$wait_s" ]; do
     n=$((n+1))
     shot "$mon" "$ART/${prefix}-bootshots/shot-$(printf '%02d' $n).png" || true
-    sleep 3
-    t=$((t+3))
+    sleep 1
+    t=$((t+1))
   done
   # 最後の1枚を代表にコピー(後で目視でメニューらしいものを選ぶ)
   local last
@@ -430,7 +437,7 @@ echo MARK_PREVIEW_END
 echo MARK_MENU
 rg -n "menuentry|submenu|timeout|theme" /boot/grub/grub.cfg | head -40 || true
 echo MARK_GRUBD
-cat /etc/default/grub.d/ai-linux-dualboot.cfg 2>/dev/null || echo NO_DUAL_CFG
+cat /etc/default/grub.d/zz-ai-linux-dualboot.cfg 2>/dev/null || echo NO_DUAL_CFG
 echo MARK_INITRAMFS
 cat /etc/initramfs-tools/conf.d/zz-ai-linux-installed.conf 2>/dev/null || echo NO_DEP_CONF
 echo GUEST_DONE
@@ -487,7 +494,7 @@ fi
 # hidden menu: /etc/default/grub.d should NOT have dualboot
 mp=$(mktemp -d /tmp/v09-root.XXXX)
 if mount_part "$LNX_DISK" "$mp" ext4 ro; then
-  if sudo -n test -f "$mp/etc/default/grub.d/ai-linux-dualboot.cfg"; then
+  if sudo -n test -f "$mp/etc/default/grub.d/zz-ai-linux-dualboot.cfg"; then
     log "FAIL: linux-only has dualboot cfg"
   else
     log "PASS: linux-only has no dualboot cfg (hidden menu)"

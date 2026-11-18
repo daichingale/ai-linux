@@ -30,6 +30,7 @@ relabel() {
   sed \
     -e "s/submenu 'Advanced options for [^']*'/submenu '詳細'/g" \
     -e "s/menuentry 'Advanced options for [^']*'/menuentry '詳細'/g" \
+    -e "s/menuentry 'AI入りLinux GNU\/Linux'/menuentry 'AI入りLinux'/g" \
     -e "s/menuentry 'Windows Boot Manager[^']*'/menuentry 'Windows'/g" \
     -e "s/menuentry 'Windows 11[^']*'/menuentry 'Windows'/g" \
     -e "s/menuentry 'Windows 10[^']*'/menuentry 'Windows'/g" \

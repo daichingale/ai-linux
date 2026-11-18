@@ -374,7 +374,7 @@ class BootMenuConfig(unittest.TestCase):
             os.makedirs(os.path.join(esp_win, "EFI", "Microsoft", "Boot"))
             Path(esp_win, "EFI", "Microsoft", "Boot", "bootmgfw.efi").write_bytes(b"x")
             os.makedirs(os.path.join(esp_none, "EFI", "ai-linux"))
-            dual = os.path.join(root, "etc/default/grub.d/ai-linux-dualboot.cfg")
+            dual = os.path.join(root, "etc/default/grub.d/zz-ai-linux-dualboot.cfg")
             env = os.environ.copy()
             env["AI_LINUX_GRUB_ROOT"] = root
             env["AI_LINUX_ESP"] = esp_win
@@ -388,6 +388,7 @@ class BootMenuConfig(unittest.TestCase):
             self.assertIn("GRUB_SAVEDEFAULT=true", d)
             self.assertIn("AI入りLinux", d)
             self.assertIn("/usr/share/grub/themes/ai-linux/theme.txt", d)
+            self.assertTrue(os.path.isfile(os.path.join(INC, "etc/grub.d/25_ai-linux-windows")))
             env["AI_LINUX_ESP"] = esp_none
             r = subprocess.run(["sh", script], capture_output=True, text=True, env=env)
             self.assertEqual(r.returncode, 0, r.stderr)
@@ -400,6 +401,7 @@ class BootMenuConfig(unittest.TestCase):
         script = os.path.join(INC, "usr/lib/ai-linux/grub-mkconfig")
         src = tempfile.NamedTemporaryFile("w", encoding="utf-8", delete=False)
         src.write(
+            "menuentry 'AI入りLinux GNU/Linux' { linux /vmlinuz }\n"
             "submenu 'Advanced options for AI入りLinux' {\n"
             "  menuentry 'AI入りLinux, with Linux 6.12' { linux /vmlinuz }\n"
             "}\n"
@@ -414,6 +416,8 @@ class BootMenuConfig(unittest.TestCase):
         r = subprocess.run(["sh", script, "-o", out], capture_output=True, text=True, env=env)
         self.assertEqual(r.returncode, 0, r.stderr)
         got = Path(out).read_text(encoding="utf-8")
+        self.assertIn("menuentry 'AI入りLinux'", got)
+        self.assertNotIn("GNU/Linux'", got)
         self.assertIn("submenu '詳細'", got)
         self.assertIn("menuentry 'Windows'", got)
         self.assertNotIn("Advanced options", got)

@@ -1,0 +1,40 @@
+#!/bin/sh
+# Windows が同じ ESP にあるとき、「Windows」項目を出す。
+# インストーラの chroot では os-prober が見つけられないことが多いので、
+# EFI/Microsoft を直接見る。Microsoft のファイルは読み取るだけ。
+set -e
+# shellcheck source=../usr/lib/ai-linux/esp-lib.sh
+if [ -f /usr/lib/ai-linux/esp-lib.sh ]; then
+  . /usr/lib/ai-linux/esp-lib.sh
+else
+  exit 0
+fi
+
+esp=$(ai_linux_find_esp) || exit 0
+ai_linux_windows_on_esp "$esp" || exit 0
+
+uuid=""
+if command -v grub-probe >/dev/null 2>&1; then
+  uuid=$(grub-probe --target=fs_uuid "$esp" 2>/dev/null || true)
+fi
+if [ -z "$uuid" ] && command -v blkid >/dev/null 2>&1; then
+  # マウント源の UUID
+  src=$(findmnt -n -o SOURCE "$esp" 2>/dev/null || true)
+  [ -n "$src" ] && uuid=$(blkid -s UUID -o value "$src" 2>/dev/null || true)
+fi
+
+echo "Found Windows on $esp" >&2
+cat <<'HDR'
+menuentry 'Windows' --class windows --class os {
+	insmod part_gpt
+	insmod fat
+HDR
+if [ -n "$uuid" ]; then
+  printf '\tsearch --no-floppy --fs-uuid --set=root %s\n' "$uuid"
+else
+  printf '\tsearch --no-floppy --file --set=root /EFI/Microsoft/Boot/bootmgfw.efi\n'
+fi
+cat <<'EOF2'
+	chainloader /EFI/Microsoft/Boot/bootmgfw.efi
+}
+EOF2

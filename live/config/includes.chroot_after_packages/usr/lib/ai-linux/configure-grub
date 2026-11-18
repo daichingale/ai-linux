@@ -34,7 +34,9 @@ if [ "$windows" = 0 ] && command -v os-prober >/dev/null 2>&1; then
   fi
 fi
 
-dual_cfg="${root}/etc/default/grub.d/ai-linux-dualboot.cfg"
+dual_cfg="${root}/etc/default/grub.d/zz-ai-linux-dualboot.cfg"
+# 旧名(ai-linux.cfg より前に並んで上書きされていた)は片付ける
+rm -f "${root}/etc/default/grub.d/ai-linux-dualboot.cfg"
 mkdir -p "${root}/etc/default/grub.d"
 
 if [ "$windows" = 1 ]; then
