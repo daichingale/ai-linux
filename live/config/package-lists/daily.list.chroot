@@ -12,7 +12,8 @@ shim-helpers-amd64-signed
 efibootmgr
 mokutil
 grub-pc-bin
-cryptsetup-initramfs
+# cryptsetup-initramfs は v0.7 で initrd/起動が遅くなったため入れない。
+# 既定インストールは非暗号化。LUKS が要るときは確認のうえ後から入れられる。
 
 # ノートPCの電源・バッテリー・輝度キー
 xfce4-power-manager

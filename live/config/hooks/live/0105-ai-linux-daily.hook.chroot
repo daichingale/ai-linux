@@ -20,3 +20,7 @@ systemctl enable ai-linux-autoinstall.service 2>/dev/null || true
 if [ -x /usr/lib/ai-linux/restrict-unattended-origins ]; then
   /usr/lib/ai-linux/restrict-unattended-origins || true
 fi
+
+# tlp は電源管理に使うが、multi-user のクリティカルチェーンからは外す
+systemctl disable tlp.service 2>/dev/null || true
+systemctl enable ai-linux-tlp-defer.service 2>/dev/null || true

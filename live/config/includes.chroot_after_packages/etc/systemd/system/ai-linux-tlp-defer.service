@@ -1,0 +1,9 @@
+[Unit]
+Description=Start TLP after the graphical target (keep it off the boot critical chain)
+After=graphical.target
+DefaultDependencies=no
+[Service]
+Type=oneshot
+ExecStart=/bin/systemctl start tlp.service
+[Install]
+WantedBy=graphical.target
