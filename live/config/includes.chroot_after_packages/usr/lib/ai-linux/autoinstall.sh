@@ -10,7 +10,9 @@ log() {
   printf 'autoinstall: %s\n' "$*" >> /run/ai-linux-autoinstall.log 2>/dev/null || true
 }
 
-die() { log "ERROR: $*"; exit 1; }
+die() { trap - EXIT; log "ERROR: $*"; exit 1; }
+# parted などが set -e で落ちてもシリアルに残す
+trap 'rc=$?; trap - EXIT; [ "$rc" -eq 0 ] || { log "ERROR: autoinstall aborted (exit $rc)"; exit "$rc"; }' EXIT
 
 # 既にインストール済みのルートから呼ばれたら何もしない
 if ! grep -qw boot=live /proc/cmdline 2>/dev/null; then
@@ -218,15 +220,19 @@ PARTNTFS
     [ "$free_size" -ge "$MIN_LINUX_MIB" ] || die "alongside: still not enough free space after shrink (${free_size}MiB)"
   fi
 
-  # 空きの先頭を少しずらして整列(1MiB)
-  align=1
+  # 空きの先頭を少しずらして整列(1MiB)。末尾は GPT バックアップに食い込まないよう 1MiB 控える。
   rs=$free_start
   re=$free_end
-  # 開始が整数でなければ切り上げ相当は既に %.* で切っている
   [ "$rs" -ge 1 ] || rs=1
+  if [ -n "$re" ] && [ "$re" -gt 1 ]; then
+    re=$((re - 1))
+  fi
+  [ -n "$rs" ] && [ -n "$re" ] && [ "$re" -gt "$rs" ] || die "alongside: invalid free range ${rs}-${re}"
+  avail=$((re - rs))
+  [ "$avail" -ge "$MIN_LINUX_MIB" ] || die "alongside: free range after GPT reserve is too small (${avail}MiB)"
   umount_target_disk
   log "alongside: creating root in free space ${rs}MiB-${re}MiB on $DEV (ESP=$ESP left untouched)"
-  parted -s "$DEV" unit MiB mkpart AI-LINUX ext4 "$rs" "$re"
+  parted -s "$DEV" unit MiB mkpart AI-LINUX ext4 "$rs" "$re" || die "alongside: parted mkpart failed (${rs}-${re}MiB)"
   partprobe "$DEV" || true
   sleep 2
   # 新しくできた ext4 未フォーマットの区画を探す(ラベルなし、TYPE なし)
@@ -379,6 +385,7 @@ umount /mnt/target/sys/firmware/efi/efivars 2>/dev/null || true
 umount /mnt/target/dev/pts /mnt/target/dev /mnt/target/sys /mnt/target/proc /mnt/target/run 2>/dev/null || true
 umount /mnt/target/boot/efi 2>/dev/null || true
 umount /mnt/target
+trap - EXIT
 log "INSTALL_OK target=$DEV efi=$EFI mode=$MODE"
 # 自動テストが待っていられるよう、シャットダウン
 if grep -qw ai-linux.autoinstall-poweroff /proc/cmdline; then
