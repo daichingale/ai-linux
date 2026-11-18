@@ -4,6 +4,8 @@ ConditionKernelCommandLine=ai-linux.autoinstall
 DefaultDependencies=no
 After=local-fs.target
 After=live-config.service
+Before=display-manager.service graphical.target
+Conflicts=display-manager.service
 # ライブメディアの squashfs が見えるまで待つ
 Wants=network-pre.target
 

@@ -71,8 +71,31 @@ p() {
   esac
 }
 
-# マウントを外す(自動マウントされていたら)。alongside でも作業のためいったん外す。
-umount "${DEV}"* 2>/dev/null || true
+
+# 対象ディスク上のマウントを外す。ライブのデスクトップが NTFS を再マウントすると shrink が止まる。
+umount_target_disk() {
+  systemctl stop udisks2.service 2>/dev/null || true
+  n=0
+  while [ "$n" -lt 8 ]; do
+    if command -v findmnt >/dev/null 2>&1; then
+      findmnt -nro TARGET,SOURCE 2>/dev/null | while read -r tgt src; do
+        case "$src" in
+          "$DEV"|"$DEV"*) umount "$tgt" 2>/dev/null || umount -l "$tgt" 2>/dev/null || true ;;
+        esac
+      done
+    fi
+    umount ${DEV}* 2>/dev/null || true
+    if command -v findmnt >/dev/null 2>&1 && findmnt -nro SOURCE 2>/dev/null | grep -q "^${DEV}"; then
+      n=$((n+1))
+      sleep 1
+      continue
+    fi
+    return 0
+  done
+  log "warning: some mounts on $DEV may still be present"
+}
+
+umount_target_disk
 
 EFI=0
 [ -d /sys/firmware/efi ] && EFI=1
@@ -174,6 +197,7 @@ PARTNTFS
     [ "$need_end" -gt "$ntfs_start" ] || die "alongside: disk too small to shrink NTFS and leave ${MIN_LINUX_MIB}MiB"
     new_ntfs_mib=$((need_end - ntfs_start))
     [ "$new_ntfs_mib" -ge "$MIN_NTFS_REMAIN_MIB" ] || die "alongside: NTFS would shrink below ${MIN_NTFS_REMAIN_MIB}MiB"
+    umount_target_disk
     log "alongside: shrinking NTFS $ntfs_dev from ${ntfs_size}MiB to ${new_ntfs_mib}MiB (preview: start=${ntfs_start}MiB new_end=${need_end}MiB)"
     ntfsresize --check "$ntfs_dev" || die "alongside: ntfsresize --check failed (dirty or Fast Startup?). Shut down Windows fully and try again"
     # --no-action で足りるか確認してから本実行
@@ -207,6 +231,7 @@ PARTFREE2
   re=$free_end
   # 開始が整数でなければ切り上げ相当は既に %.* で切っている
   [ "$rs" -ge 1 ] || rs=1
+  umount_target_disk
   log "alongside: creating root in free space ${rs}MiB-${re}MiB on $DEV (ESP=$ESP left untouched)"
   parted -s "$DEV" unit MiB mkpart AI-LINUX ext4 "$rs" "$re"
   partprobe "$DEV" || true
