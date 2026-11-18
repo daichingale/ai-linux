@@ -465,6 +465,14 @@ class FasterBootConfig(unittest.TestCase):
         self.assertIn("WantedBy=graphical.target", hw)
         self.assertNotIn("WantedBy=multi-user.target", hw)
 
+    def test_autoinstall_unit_does_not_conflict_with_display_manager(self):
+        # Conflicts= があると、条件未成立でも lightdm が起動トランザクションから外れる
+        u = _read(INC, "etc/systemd/system/ai-linux-autoinstall.service")
+        self.assertNotRegex(u, r"(?m)^Conflicts=.*display-manager")
+        self.assertIn("ConditionKernelCommandLine=ai-linux.autoinstall", u)
+        self.assertIn("ConditionKernelCommandLine=boot=live", u)
+        self.assertIn("Before=display-manager.service", u)
+
 
 
 if __name__ == "__main__":

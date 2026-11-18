@@ -1,11 +1,15 @@
 [Unit]
 Description=AI Linux 無人ディスクインストール(カーネル引数 ai-linux.autoinstall=)
+ConditionKernelCommandLine=boot=live
 ConditionKernelCommandLine=ai-linux.autoinstall
 DefaultDependencies=no
 After=local-fs.target
 After=live-config.service
+# 無人インストール時はディスプレイマネージャより先に走らせる。
+# Conflicts=display-manager は付けない。このユニットは multi-user に常時 enable
+# されているため、条件が偽でも Conflicts があると systemd が lightdm を
+# 起動トランザクションから外し、ライブでもインストール後でも画面が出ない。
 Before=display-manager.service graphical.target
-Conflicts=display-manager.service
 # ライブメディアの squashfs が見えるまで待つ
 Wants=network-pre.target
 

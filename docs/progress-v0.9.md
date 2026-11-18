@@ -1,6 +1,6 @@
 # v0.9 進捗メモ
 
-最終更新: 2026-11-18 22:30 (Asia/Tokyo)
+最終更新: 2026-11-18 23:36 (Asia/Tokyo)
 
 対象はデュアルブートの優しさ・きれいな削除・見やすい起動メニュー・インストール後の起動高速化。
 マイルストーン 1〜4 のソースはすでにコミット済み。ISO の再ビルドと QEMU 再検証が残っている。
@@ -60,10 +60,20 @@
 
 単体テスト `ai-assistant.tests.test_v09`（20 件）は通過。
 
+## 追加修正（デスクトップが出ない）
+
+v0.9e のライブ測定で LightDM が起動せず、`plymouth-quit-wait` だけが残った。
+原因は `7c8f08b` が `ai-linux-autoinstall.service` に付けた `Conflicts=display-manager.service`。
+このユニットは `multi-user.target` に常時 enable されているため、カーネル引数の条件が偽でも
+systemd が lightdm を起動トランザクションから外していた。インストール済みでも同じ。
+
+対応: `Conflicts=` を外し、順序は `Before=display-manager` のまま。条件に `boot=live` も足す。
+単体テストは 21 件。ISO は再ビルドが必要（v0.9f）。
+
 ## 残り作業
 
-1. ISO を再ビルド（v0.9e、`APT_PROXY=http://127.0.0.1:8766`）。
+1. ISO を再ビルド（v0.9f、`APT_PROXY=http://127.0.0.1:8766`）。
 2. `scripts/qemu-v09-verify.sh` をやり直し、メニュー写真・アンインストールのプレビューと適用・Microsoft ハッシュ・systemd-analyze を取る。
-3. ライブ起動時間を v0.8 と同じ手順で計測（`qemu-v08-measure.py`、`--shots` は使わない）。
+3. ライブ起動時間を v0.8 と同じ手順で計測（`qemu-v08-measure.py`、`--shots` は使わない）。v0.9e は LightDM 不具合のため 46.7s と比較できる値が取れなかった。
 4. GitHub リリース `v0.9-test`（part0 = 1,782,579,200 B、sha256 はファイル名のみ、USB-Writer.exe、`--target master`）。
 5. 日本語の最終報告。未検証は明記。QEMU TCG では実 SSD の 10 秒目標には届かないので、値は正直に書く。
