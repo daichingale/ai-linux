@@ -13,6 +13,7 @@ Debian 13 (trixie) をベースに `live-build` でハイブリッドISOを作�
 > ベースを Ubuntu 24.04 ではなく Debian 13 にした理由: ビルド用ホストが Debian 13 で live-build が素直に動くため。
 > `live/auto/config` の `--distribution` などを変えれば Ubuntu 系への移行も検討できます(未検証)。
 
+
 ## 使い方 (ユーザー向け)
 
 1. ISO を USB に書き込む: `sudo dd if=out/ai-linux-amd64.hybrid.iso of=/dev/sdX bs=4M status=progress oflag=sync`(`/dev/sdX` は必ず確認)
@@ -29,7 +30,7 @@ Debian 13 (trixie) をベースに `live-build` でハイブリッドISOを作�
    - 「Downloads/映画.mov を mp4 にして」 → **確認ダイアログ**(変換コマンドと保存先)が出てから、元ファイルは残して隣に新しいファイルを作る
    - 「Firefoxを開いて」「履歴書を探して」「スクリーンショットを撮って」 → 規則で即実行(LLMを使わない)
    - 「Rustの所有権について調べておいて」 → バックグラウンドで無料のウェブ検索をし、日本語のメモを ~/調べ物 に保存して通知する(読み取り専用。状況は「調べ物の状況」)
-5. 別のモデルを使うには: `ai-linux-model-pull qwen2.5:1.5b`(ネット接続が必要)。使うモデルは環境変数 `AI_ASSISTANT_MODEL` で切り替え
+6. 別のモデルを使うには: `ai-linux-model-pull qwen2.5:1.5b`(ネット接続が必要)。使うモデルは環境変数 `AI_ASSISTANT_MODEL` で切り替え
 
 ### AIにできること(ツール)
 | 種類 | 例 | 確認 |
@@ -45,6 +46,16 @@ Debian 13 (trixie) をベースに `live-build` でハイブリッドISOを作�
 | メディア変換 | `convert_media`: 動画を mp4 等へ / 音声を mp3・wav・ogg・flac・m4a へ / 音声抽出 / 切り取り | **必ず確認**(元ファイルは上書きしない) |
 | よくある操作 | アプリ起動・ファイル検索・スクリーンショット・ウィンドウの最大/最小化 | 起動・検索・撮影は不要。ウィンドウを閉じるときだけ確認 |
 
+
+## Windows との共存・削除
+
+Windows が入っている PC に並べて入れた「AI入りLinux」だけを外して、Windows に戻すことができます。
+
+- **Linux 側**: メニューの「AI入りLinuxを削除」、または `sudo ai-linux-uninstall --preview`。消える対象のプレビューを確認し、確認文「削除する」を入力したときだけ、`EFI/ai-linux`(と古い `EFI/AILinux`)と、その NVRAM 項目を外し、Windows ブート マネージャを先頭に戻します。`EFI/Microsoft` と Windows のディスク、Windows があるときの `EFI/BOOT` は触りません。動いている Linux の区画自体は自動では消しません。
+- **Windows 側**: インストール済みシステムの `/usr/share/doc/ai-linux/windows/`(リポジトリでは `windows/`)にある `Remove-AILinuxBoot.ps1` を、管理者の PowerShell でまずプレビュー実行します。`-Apply` と確認文「削除する」でブート項目だけを外します。区画を消して C: を広げるには、同じフォルダの `README.txt` どおり **ディスクの管理**(`diskmgmt.msc`、または「設定」→「システム」→「記憶域」)で Linux 区画だけを削除し、C: を拡張してください。EFI システム区画・回復区画・C: は消さないでください。
+- USB 書き込みツール(`AI-Linux-USB-Writer.exe`)に削除モードはありません。あのツールは USB メモリだけを対象にして内蔵ディスクを触らないためです。
+
+実機の Windows や BitLocker 環境での削除は未検証です。作業前にバックアップと、BitLocker を使っている場合は回復キーの控えを取ってください。
 
 ## メディア(動画・音声)
 

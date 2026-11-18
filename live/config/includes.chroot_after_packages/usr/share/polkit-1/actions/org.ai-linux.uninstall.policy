@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>AI入りLinux</vendor>
+  <vendor_url>https://github.com/daichingale/ai-linux</vendor_url>
+  <action id="org.ai-linux.uninstall">
+    <description>Remove the AI Linux bootloader only</description>
+    <description xml:lang="ja">AI入りLinux のブートローダだけを外す</description>
+    <message>Authentication is required to remove the AI Linux bootloader. Windows files are not changed.</message>
+    <message xml:lang="ja">AI入りLinux のブートローダを外すには認証が必要です。Windows のファイルは変更しません。</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/ai-linux/uninstall-gui</annotate>
+    <annotate key="org.freedesktop.policykit.exec.allow_gui">true</annotate>
+  </action>
+</policyconfig>

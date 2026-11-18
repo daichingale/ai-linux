@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Remove AI Linux
+Name[ja]=AI入りLinuxを削除
+Comment=Leave Windows in place and remove only this Linux bootloader
+Comment[ja]=Windows を残して、この Linux のブート項目だけを外します(プレビューと確認あり)
+Exec=/usr/lib/ai-linux/uninstall-gui
+Icon=ai-linux-logo
+Terminal=false
+Categories=System;Settings;
+Keywords=uninstall;dual-boot;windows;

@@ -54,3 +54,6 @@ ufw
 # Windows ディスクや USB メモリ
 ntfs-3g
 exfatprogs
+
+# 削除ツールの確認ダイアログ
+zenity

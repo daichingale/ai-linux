@@ -1,0 +1,289 @@
+#!/bin/sh
+# AI入りLinux のブートエントリと EFI/ai-linux だけを外す。
+# Windows のファイル(EFI/Microsoft、Windows の NTFS、Windows があるときの EFI/BOOT)は触らない。
+# 既定はプレビューのみ。適用には確認文「削除する」が必要。
+set -eu
+
+# shellcheck source=esp-lib.sh
+# テストではソースツリーから直接走らせるため、環境変数とスクリプト隣も探す。
+_esp_lib="${AI_LINUX_ESP_LIB:-}"
+if [ -z "$_esp_lib" ]; then
+  _here=$(dirname -- "$0")
+  if [ -f "$_here/esp-lib.sh" ]; then
+    _esp_lib="$_here/esp-lib.sh"
+  elif [ -f /usr/lib/ai-linux/esp-lib.sh ]; then
+    _esp_lib=/usr/lib/ai-linux/esp-lib.sh
+  fi
+fi
+[ -n "$_esp_lib" ] && [ -f "$_esp_lib" ] || { echo "エラー: esp-lib.sh が見つかりません" >&2; exit 1; }
+. "$_esp_lib"
+
+usage() {
+  cat <<'U'
+使い方:
+  ai-linux-uninstall --preview
+      消す対象と残す対象を表示するだけ(変更なし)
+  ai-linux-uninstall --apply
+      標準入力または対話で「削除する」と入力したときだけ実行する
+  ai-linux-uninstall --apply --i-understand
+      非対話。環境変数 AI_LINUX_UNINSTALL_CONFIRM=削除する が必要
+
+環境変数(テスト用):
+  AI_LINUX_ESP           ESP のマウントポイント
+  AI_LINUX_EFIBOOTMGR    efibootmgr コマンド(モック可)
+  AI_LINUX_UNINSTALL_CONFIRM  確認文
+U
+}
+
+MODE="preview"
+I_UNDERSTAND=0
+for a in "$@"; do
+  case "$a" in
+    --preview) MODE="preview" ;;
+    --apply) MODE="apply" ;;
+    --i-understand) I_UNDERSTAND=1 ;;
+    --gui) MODE="preview" ;;
+    -h|--help) usage; exit 0 ;;
+    *) printf '不明な引数: %s\n' "$a" >&2; usage >&2; exit 2 ;;
+  esac
+done
+
+EFIBOOTMGR="${AI_LINUX_EFIBOOTMGR:-efibootmgr}"
+
+log() { printf '%s\n' "$*"; }
+die() { printf 'エラー: %s\n' "$*" >&2; exit 1; }
+
+esp="${AI_LINUX_ESP:-}"
+if [ -z "$esp" ]; then
+  esp=$(ai_linux_find_esp) || die "ESP (/boot/efi) が見つかりません"
+fi
+
+WINDOWS=0
+if ai_linux_windows_on_esp "$esp"; then
+  WINDOWS=1
+fi
+
+OUR_DIRS=""
+for id in "$AI_LINUX_EFI_ID" "$AI_LINUX_EFI_ID_LEGACY"; do
+  d="$esp/EFI/$id"
+  [ -e "$d" ] || continue
+  case "$d" in
+    "$esp/EFI/$id") ;;
+    *) continue ;;
+  esac
+  OUR_DIRS="${OUR_DIRS}${d}
+"
+done
+OUR_DIRS=$(printf '%s' "$OUR_DIRS" | sed '/^$/d')
+
+is_our_boot_line() {
+  _line=$(printf '%s' "$1" | tr 'A-Z' 'a-z')
+  printf '%s' "$_line" | grep -q 'file(\\efi\\ai-linux\\' && return 0
+  printf '%s' "$_line" | grep -q 'file(\\efi\\ailinux\\' && return 0
+  printf '%s' "$1" | grep -qE '^Boot[0-9A-Fa-f]{4}\*? (ai-linux|AILinux|AI Linux|AI入りLinux)[[:space:]]' && return 0
+  return 1
+}
+
+is_windows_boot_line() {
+  _line=$(printf '%s' "$1" | tr 'A-Z' 'a-z')
+  printf '%s' "$_line" | grep -q 'file(\\efi\\microsoft\\' && return 0
+  printf '%s' "$1" | grep -qi 'Windows Boot Manager' && return 0
+  return 1
+}
+
+BOOT_OUT=""
+if command -v "$EFIBOOTMGR" >/dev/null 2>&1 || [ -x "$EFIBOOTMGR" ]; then
+  BOOT_OUT=$("$EFIBOOTMGR" -v 2>/dev/null || "$EFIBOOTMGR" 2>/dev/null || true)
+fi
+
+boot_tmp=$(mktemp)
+printf '%s\n' "$BOOT_OUT" > "$boot_tmp"
+OUR_BOOTNUMS=""
+WIN_BOOTNUM=""
+OTHER_BOOTNUMS=""
+BOOT_ORDER=""
+while IFS= read -r line || [ -n "$line" ]; do
+  case "$line" in
+    BootOrder:*)
+      BOOT_ORDER=$(printf '%s' "$line" | sed 's/^BootOrder:[[:space:]]*//')
+      ;;
+    Boot[0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f]*)
+      num=$(printf '%s' "$line" | sed 's/^Boot\([0-9A-Fa-f]\{4\}\).*/\1/')
+      if is_our_boot_line "$line"; then
+        OUR_BOOTNUMS="$OUR_BOOTNUMS $num"
+      elif is_windows_boot_line "$line"; then
+        if [ -z "$WIN_BOOTNUM" ]; then
+          WIN_BOOTNUM="$num"
+        fi
+      else
+        OTHER_BOOTNUMS="$OTHER_BOOTNUMS $num"
+      fi
+      ;;
+  esac
+done < "$boot_tmp"
+rm -f "$boot_tmp"
+OUR_BOOTNUMS=$(printf '%s' "$OUR_BOOTNUMS" | sed 's/^ //')
+OTHER_BOOTNUMS=$(printf '%s' "$OTHER_BOOTNUMS" | sed 's/^ //')
+
+NEW_ORDER=""
+if [ -n "$WIN_BOOTNUM" ]; then
+  NEW_ORDER="$WIN_BOOTNUM"
+fi
+old_ifs=$IFS
+IFS=,
+# shellcheck disable=SC2086
+set -- $BOOT_ORDER
+IFS=$old_ifs
+for n in "$@"; do
+  n=$(printf '%s' "$n" | tr -d ' ')
+  [ -n "$n" ] || continue
+  [ "$n" = "$WIN_BOOTNUM" ] && continue
+  skip=0
+  for o in $OUR_BOOTNUMS; do
+    [ "$n" = "$o" ] && { skip=1; break; }
+  done
+  [ "$skip" = 1 ] && continue
+  if [ -n "$NEW_ORDER" ]; then
+    NEW_ORDER="$NEW_ORDER,$n"
+  else
+    NEW_ORDER="$n"
+  fi
+done
+
+if [ "$WINDOWS" = 1 ]; then
+  WIN_LABEL="検出 (EFI/Microsoft あり)"
+  BOOT_KEEP_MSG="${esp}/EFI/BOOT          … Windows があるため予備領域も触らない"
+else
+  WIN_LABEL="なし"
+  BOOT_KEEP_MSG="${esp}/EFI/BOOT          … 自動では消しません(他の OS が使っている可能性があるため)"
+fi
+if [ -n "$WIN_BOOTNUM" ]; then
+  ORDER_NOTE="(Windows Boot Manager を先頭: ${WIN_BOOTNUM})"
+else
+  ORDER_NOTE="(Windows Boot Manager が見つかりませんでした。自前の項目だけ外します)"
+fi
+
+preview() {
+  cat <<P
+==== AI入りLinux 削除のプレビュー(まだ何も変更していません) ====
+
+ESP: $esp
+Windows の EFI: $WIN_LABEL
+
+【削除する予定】(自前のブートローダだけ)
+P
+  if [ -n "$OUR_DIRS" ]; then
+    printf '%s\n' "$OUR_DIRS" | while IFS= read -r d; do
+      [ -n "$d" ] || continue
+      printf '  ディレクトリ: %s\n' "$d"
+      find "$d" -mindepth 1 -maxdepth 2 -printf '    %p\n' 2>/dev/null || ls -la "$d" | sed 's/^/    /'
+    done
+  else
+    printf '  (ESP 上の EFI/%s および EFI/%s はありません)\n' "$AI_LINUX_EFI_ID" "$AI_LINUX_EFI_ID_LEGACY"
+  fi
+  if [ -n "$OUR_BOOTNUMS" ]; then
+    printf '  NVRAM エントリ(削除): %s\n' "$OUR_BOOTNUMS"
+    printf '%s\n' "$BOOT_OUT" | while IFS= read -r line; do
+      if is_our_boot_line "$line"; then
+        printf '    %s\n' "$line"
+      fi
+    done || true
+  else
+    printf '  (該当する NVRAM エントリはありません)\n'
+  fi
+
+  cat <<P
+
+【触らないもの】
+  $esp/EFI/Microsoft   … Windows のブートローダ(存在しなくても経路としては禁止)
+  Windows のディスク(NTFS / BitLocker)
+  Linux のルート区画そのもの(今動いているシステムは消しません)
+  $BOOT_KEEP_MSG
+
+【ブート順】
+  現在: ${BOOT_ORDER:-不明}
+  変更後: ${NEW_ORDER:-空}   $ORDER_NOTE
+
+【このツールがしないこと】
+  Linux の区画の削除、C: の拡張はしません。
+  再起動して Windows に入ったあと、ディスクの管理(diskmgmt.msc)で
+  「AI-LINUX」などの Linux 区画だけを削除し、C: を右クリックして「ボリュームの拡張」ができます。
+  詳しい手順は /usr/share/doc/ai-linux/windows/README.txt を見てください。
+
+確認して実行するときは、次のようにします:
+  ai-linux-uninstall --apply
+  と入力したあと、確認文として「削除する」と書いてください。
+P
+}
+
+path_is_allowed() {
+  _d="$1"
+  case "$_d" in
+    "$esp/EFI/$AI_LINUX_EFI_ID"|"$esp/EFI/$AI_LINUX_EFI_ID_LEGACY") return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+run_apply() {
+  # パイプのサブシェルだと die が親を止められないので、改行区切りで直接回す
+  _old_ifs=$IFS
+  IFS="
+"
+  for d in $OUR_DIRS; do
+    IFS=$_old_ifs
+    [ -n "$d" ] || continue
+    path_is_allowed "$d" || die "internal error: refusing path $d"
+    case "$d" in
+      */EFI/Microsoft|*/EFI/Microsoft/*|*/EFI/BOOT|*/EFI/BOOT/*|*/EFI/Boot|*/EFI/Boot/*)
+        die "internal error: Windows path leaked into delete list: $d"
+        ;;
+    esac
+  done
+  IFS=$_old_ifs
+
+  if [ -n "$NEW_ORDER" ]; then
+    log "ブート順を変更します: $NEW_ORDER"
+    "$EFIBOOTMGR" -o "$NEW_ORDER"
+  else
+    log "新しい BootOrder が空のため、ブート順の書き換えはしません"
+  fi
+  for n in $OUR_BOOTNUMS; do
+    log "NVRAM エントリ Boot$n を削除します"
+    "$EFIBOOTMGR" -b "$n" -B
+  done
+  IFS="
+"
+  for d in $OUR_DIRS; do
+    IFS=$_old_ifs
+    [ -n "$d" ] || continue
+    path_is_allowed "$d" || die "internal error: refusing path $d"
+    log "ディレクトリを削除します: $d"
+    rm -rf -- "$d"
+  done
+  IFS=$_old_ifs
+  log "完了しました。Windows のファイルは変更していません。"
+  log "Linux の区画を消して C: を広げる手順は /usr/share/doc/ai-linux/windows/README.txt を見てください。"
+}
+
+if [ "$MODE" = "preview" ]; then
+  preview
+  exit 0
+fi
+
+if [ "$MODE" = "apply" ]; then
+  preview
+  confirm="${AI_LINUX_UNINSTALL_CONFIRM:-}"
+  if [ "$I_UNDERSTAND" = 1 ]; then
+    [ "$confirm" = "削除する" ] || die "--i-understand を使うときは AI_LINUX_UNINSTALL_CONFIRM=削除する が必要です(誤実行防止)"
+  else
+    if [ -t 0 ]; then
+      printf '\n実行するには「削除する」と入力してください(それ以外は中止します): '
+    fi
+    read -r confirm || true
+    [ "$confirm" = "削除する" ] || die "確認文が一致しないため、何も変更せずに中止しました"
+  fi
+  run_apply
+  exit 0
+fi
+
+die "内部エラー: 不明なモード $MODE"
