@@ -1,6 +1,7 @@
 [Unit]
 Description=Probe CPU/RAM/GPU and write the local AI profile
-After=local-fs.target
+# ログインまでの経路に載せない(graphical 到達後)
+After=graphical.target
 DefaultDependencies=yes
 
 [Service]
@@ -10,4 +11,4 @@ RemainAfterExit=yes
 Nice=10
 
 [Install]
-WantedBy=multi-user.target
+WantedBy=graphical.target

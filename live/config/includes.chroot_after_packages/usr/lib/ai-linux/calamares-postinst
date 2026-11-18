@@ -45,6 +45,46 @@ if [ -d /sys/firmware/efi ]; then
   fi
 fi
 
+
+# --- インストール済みの起動を速くする: initramfs は必要なモジュールだけ ---
+# ライブISO側の conf は MODULES を指定しない(most のまま)。こちらはインストール後だけ。
+mkdir -p /etc/initramfs-tools/conf.d
+printf '# インストール済みシステム専用。ライブISOの initrd には入れない。\nMODULES=dep\n'   > /etc/initramfs-tools/conf.d/zz-ai-linux-installed.conf
+
+# --- 自動ログイン(既定オン)と、再開時の画面ロック ---
+# Calamares の users / displaymanager が書いていなければ、最初の一般ユーザで有効にする。
+if ! ls /etc/lightdm/lightdm.conf.d/*autologin* >/dev/null 2>&1; then
+  if [ ! -f /etc/lightdm/lightdm.conf.d/70-ai-linux-installed-autologin.conf ]; then
+    first=""
+    if [ -d /home ]; then
+      for d in /home/*; do
+        [ -d "$d" ] || continue
+        u=$(basename "$d")
+        case "$u" in lost+found|root) continue ;; esac
+        first="$u"
+        break
+      done
+    fi
+    if [ -n "$first" ]; then
+      mkdir -p /etc/lightdm/lightdm.conf.d
+      printf '[Seat:*]\nautologin-user=%s\nautologin-user-timeout=0\nuser-session=xfce\n' "$first"         > /etc/lightdm/lightdm.conf.d/70-ai-linux-installed-autologin.conf
+      log "autologin enabled for $first"
+    fi
+  fi
+fi
+# ライブでは無効にしていた light-locker を、インストール後は再開時ロック用に有効化
+mkdir -p /etc/xdg/autostart
+cat > /etc/xdg/autostart/light-locker.desktop << 'LOCK'
+[Desktop Entry]
+Type=Application
+Name=Screen Locker
+Exec=light-locker --lock-on-suspend --lock-after-screensaver=0 --late-locking
+Hidden=false
+NoDisplay=false
+X-GNOME-Autostart-enabled=true
+Comment=Lock the screen on resume; autologin stays unlocked at first start
+LOCK
+
 # --- ブートメニュー: Windows があるときだけ見えるメニュー、Linux だけなら隠す ---
 if [ -x /usr/lib/ai-linux/configure-grub ]; then
   /usr/lib/ai-linux/configure-grub || log "warning: configure-grub failed"

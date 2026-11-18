@@ -403,5 +403,36 @@ class BootMenuConfig(unittest.TestCase):
 
 
 
+
+class FasterBootConfig(unittest.TestCase):
+    def test_live_initramfs_stays_most_installed_is_dep(self):
+        live = _read(INC, "etc/initramfs-tools/conf.d/ai-linux.conf")
+        self.assertIn("COMPRESS=lz4", live)
+        self.assertIn("CRYPTSETUP=n", live)
+        self.assertNotRegex(live, r"(?m)^MODULES=")
+        post = _read(INC, "usr/lib/ai-linux/calamares-postinst")
+        self.assertIn("zz-ai-linux-installed.conf", post)
+        self.assertIn("MODULES=dep", post)
+
+    def test_autologin_default_and_lock_on_resume(self):
+        users = _read(INC, "etc/calamares/modules/users.conf")
+        self.assertIn("doAutologin: true", users)
+        post = _read(INC, "usr/lib/ai-linux/calamares-postinst")
+        self.assertIn("light-locker --lock-on-suspend", post)
+        self.assertIn("70-ai-linux-installed-autologin.conf", post)
+        ai = _read(INC, "usr/lib/ai-linux/autoinstall.sh")
+        self.assertIn("AUTOLOGIN=1", ai)
+        self.assertIn("autoinstall-no-autologin", ai)
+        pm = _read(INC, "etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-power-manager.xml")
+        self.assertIn("lock-screen-suspend-hibernate", pm)
+
+    def test_hwprobe_after_graphical(self):
+        hw = _read(INC, "etc/systemd/system/ai-linux-hwprobe.service")
+        self.assertIn("After=graphical.target", hw)
+        self.assertIn("WantedBy=graphical.target", hw)
+        self.assertNotIn("WantedBy=multi-user.target", hw)
+
+
+
 if __name__ == "__main__":
     unittest.main()

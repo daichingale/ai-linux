@@ -76,7 +76,8 @@ Windows が入っている PC に並べて入れた「AI入りLinux」だけを�
 
 ISO 内でのビルド機能は入れていません(重いため)。速さは起動・常駐・規則での即実行で確保します。
 
-- 起動: 不要なタイマー/`NetworkManager-wait-online` を停止、Ollama はネットワーク待ち合わせをしない、initramfs は lz4、ジャーナルは小さく。画面は Plymouth のスプラッシュ(マークとスピナー)だけ。GRUB メニューは隠してすぐ起動(Shift/Esc で表示)。isolinux はメニューを隠し、timeout 0 だと黒画面で止まるため 1秒で進む。
+- インストール済みシステムの起動: initramfs は `MODULES=dep`(ライブISOはこれまでどおり `most`)、単一ユーザは自動ログインを既定オン、画面ロックは休止からの再開時。ブートローダは Secure Boot と Windows との共存のため GRUB(shim)のまま。独自カーネルは将来の検討(今はリスクが高いので入れない)。実機 SSD で 10 秒未満を目標にするが、この箱の QEMU TCG ではその速さにはならない。
+- 起動(ライブ): 不要なタイマー/`NetworkManager-wait-online` を停止、Ollama はネットワーク待ち合わせをしない、initramfs は lz4、ジャーナルは小さく。画面は Plymouth のスプラッシュ(マークとスピナー)だけ。GRUB メニューは隠してすぐ起動(Shift/Esc で表示)。isolinux はメニューを隠し、timeout 0 だと黒画面で止まるため 1秒で進む。
 - メモリ: zram(zstd、RAMの半分)、`swappiness=100` / `vfs_cache_pressure=50`(圧縮メモリへ寄せつつキャッシュも残す)。Ollama はモデルを30分保持(`keep_alive`)し、空きメモリが 512MB を下回ったときだけ下ろす。KVキャッシュは q8、Flash Attention あり。生成スレッドは物理コア数。既定の文脈は 2048(メモリを抑える。設定で変更可)。
 - アシスタントはログイン時に常駐+モデル温め。よく使う操作(設定、アプリ起動、ファイル検索、スクショ、メディア変換)は**規則で即実行**し、LLMを経由しません。
 - 実測(v0.2-test=最適化前 / v0.3-test=最適化後)は下表。測定は QEMU TCG、RAM 4GB、4CPU、同じ `-kernel`/`-initrd` 起動。この環境では KVM デバイスはあるが vCPU が動かないため TCG を使いました。実機の速さではなく、同じ方法での前後比較です。`systemd-analyze` が成功するまで待って graphical.target を記録しています。

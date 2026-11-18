@@ -19,7 +19,7 @@ if ! grep -qw boot=live /proc/cmdline 2>/dev/null; then
 fi
 
 DEV=""
-AUTOLOGIN=0
+AUTOLOGIN=1  # 既定オン。ai-linux.autoinstall-no-autologin でオフ
 MODE="erase"  # erase=ディスク全体を使い切る(従来)。alongside=既存 Windows を残して空きへ入れる
 ALLOW_SHRINK=0
 for tok in $(cat /proc/cmdline); do
