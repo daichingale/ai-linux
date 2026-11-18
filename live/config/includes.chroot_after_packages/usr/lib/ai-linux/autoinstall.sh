@@ -20,12 +20,20 @@ fi
 
 DEV=""
 AUTOLOGIN=0
+MODE="erase"  # erase=ディスク全体を使い切る(従来)。alongside=既存 Windows を残して空きへ入れる
+ALLOW_SHRINK=0
 for tok in $(cat /proc/cmdline); do
   case "$tok" in
     ai-linux.autoinstall=*) DEV="${tok#ai-linux.autoinstall=}" ;;
     ai-linux.autoinstall-autologin) AUTOLOGIN=1 ;;
+    ai-linux.autoinstall-mode=*) MODE="${tok#ai-linux.autoinstall-mode=}" ;;
+    ai-linux.autoinstall-shrink) ALLOW_SHRINK=1 ;;
   esac
 done
+case "$MODE" in
+  erase|alongside) ;;
+  *) die "invalid autoinstall mode: $MODE" ;;
+esac
 [ -n "$DEV" ] || die "ai-linux.autoinstall=DEVICE is required"
 # 安全: ループやライブメディア自身は拒否
 case "$DEV" in
@@ -55,26 +63,6 @@ done
 
 log "installing to $DEV from $SQUASH (efi=$( [ -d /sys/firmware/efi ] && echo yes || echo no ))"
 
-# マウントを外す(自動マウントされていたら)
-umount "${DEV}"* 2>/dev/null || true
-wipefs -a "$DEV" || true
-
-EFI=0
-[ -d /sys/firmware/efi ] && EFI=1
-
-if [ "$EFI" = 1 ]; then
-  parted -s "$DEV" mklabel gpt
-  parted -s "$DEV" mkpart ESP fat32 1MiB 513MiB
-  parted -s "$DEV" set 1 esp on
-  parted -s "$DEV" mkpart root ext4 513MiB 100%
-else
-  parted -s "$DEV" mklabel msdos
-  parted -s "$DEV" mkpart primary ext4 1MiB 100%
-  parted -s "$DEV" set 1 boot on
-fi
-partprobe "$DEV" || true
-sleep 2
-
 # パーティション名(vda->vda1, nvme0n1->nvme0n1p1, sda->sda1)
 p() {
   case "$DEV" in
@@ -83,20 +71,205 @@ p() {
   esac
 }
 
-if [ "$EFI" = 1 ]; then
-  ESP="$(p 1)"; ROOTP="$(p 2)"
-  mkfs.vfat -F32 -n EFI "$ESP"
-  mkfs.ext4 -F -L AI-LINUX "$ROOTP"
-else
-  ESP=""; ROOTP="$(p 1)"
-  mkfs.ext4 -F -L AI-LINUX "$ROOTP"
-fi
+# マウントを外す(自動マウントされていたら)。alongside でも作業のためいったん外す。
+umount "${DEV}"* 2>/dev/null || true
 
-mkdir -p /mnt/target
-mount "$ROOTP" /mnt/target
-if [ "$EFI" = 1 ]; then
+EFI=0
+[ -d /sys/firmware/efi ] && EFI=1
+
+# shellcheck source=esp-lib.sh
+. /usr/lib/ai-linux/esp-lib.sh
+
+if [ "$MODE" = "alongside" ]; then
+  [ "$EFI" = 1 ] || die "alongside mode requires UEFI"
+  if ai_linux_disk_has_bitlocker "$DEV"; then
+    die "BitLocker-like partition detected on $DEV; refuse to shrink or install alongside (decrypt in Windows first)"
+  fi
+  # 既存の GPT / ESP / Windows を残し、空き領域へ root を作る。ESP はフォーマットしない。
+  partprobe "$DEV" || true
+  sleep 1
+  # 既存 ESP を探す(esp フラグ、または FAT で EFI/Microsoft があるもの)
+  ESP=""
+  for cand in "$(p 1)" "$(p 2)" "$(p 3)" "$(p 4)" "$(p 5)" "$(p 6)"; do
+    [ -b "$cand" ] || continue
+    typ=$(blkid -s TYPE -o value "$cand" 2>/dev/null || true)
+    ptype=$(lsblk -no PARTTYPE "$cand" 2>/dev/null || true)
+    # EFI System Partition GUID
+    case "$ptype" in
+      c12a7328-f81f-11d2-ba4b-00a0c93ec93b|C12A7328-F81F-11D2-BA4B-00A0C93EC93B)
+        ESP="$cand"
+        break
+        ;;
+    esac
+    if [ "$typ" = "vfat" ]; then
+      mp=$(mktemp -d /tmp/ai-esp.XXXXXX)
+      if mount -o ro "$cand" "$mp" 2>/dev/null; then
+        if [ -d "$mp/EFI/Microsoft" ] || [ -d "$mp/EFI" ]; then
+          ESP="$cand"
+        fi
+        umount "$mp" 2>/dev/null || true
+      fi
+      rmdir "$mp" 2>/dev/null || true
+      [ -n "$ESP" ] && break
+    fi
+  done
+  [ -n "$ESP" ] || die "alongside: EFI System Partition not found on $DEV"
+
+  MIN_LINUX_MIB=8192
+  MIN_NTFS_REMAIN_MIB=4096
+  # parted 機械可読(MiB)から最大の free 領域を探す
+  free_start=""
+  free_end=""
+  free_size=0
+  while IFS=: read -r num start end size fs rest; do
+    case "$num" in
+      /dev/*|[0-9]*) ;;
+      *) continue ;;
+    esac
+    [ "$fs" = "free" ] || continue
+    s=${start%MiB}; e=${end%MiB}; z=${size%MiB}
+    s=${s%.*}; e=${e%.*}; z=${z%.*}
+    [ -n "$z" ] || continue
+    if [ "$z" -gt "$free_size" ]; then
+      free_size=$z
+      free_start=$s
+      free_end=$e
+    fi
+  done <<PARTFREE
+$(parted -sm "$DEV" unit MiB print free)
+PARTFREE
+
+  if [ "$free_size" -lt "$MIN_LINUX_MIB" ]; then
+    [ "$ALLOW_SHRINK" = 1 ] || die "alongside: not enough free space (${free_size}MiB < ${MIN_LINUX_MIB}MiB). Add ai-linux.autoinstall-shrink to shrink NTFS, or shrink in Windows first"
+    # 最大の NTFS を縮小して末尾に空きを作る(BitLocker は既に拒否済み)
+    ntfs_dev=""
+    ntfs_num=""
+    ntfs_start=""
+    ntfs_end=""
+    ntfs_size=0
+    while IFS=: read -r num start end size fs rest; do
+      case "$num" in
+        [0-9]*) ;;
+        *) continue ;;
+      esac
+      [ "$fs" = "ntfs" ] || continue
+      z=${size%MiB}; z=${z%.*}
+      if [ -n "$z" ] && [ "$z" -gt "$ntfs_size" ]; then
+        ntfs_size=$z
+        ntfs_num=$num
+        ntfs_start=${start%MiB}; ntfs_start=${ntfs_start%.*}
+        ntfs_end=${end%MiB}; ntfs_end=${ntfs_end%.*}
+        ntfs_dev="$(p "$num")"
+      fi
+    done <<PARTNTFS
+$(parted -sm "$DEV" unit MiB print)
+PARTNTFS
+    [ -n "$ntfs_dev" ] && [ -b "$ntfs_dev" ] || die "alongside: no NTFS partition to shrink"
+    ai_linux_is_bitlocker_dev "$ntfs_dev" && die "alongside: refusing to shrink BitLocker volume $ntfs_dev"
+    # ディスク終端
+    disk_end=$(parted -sm "$DEV" unit MiB print | awk -F: 'NR==2 { gsub(/MiB/,"",$2); split($2,a,"."); print a[1]; }')
+    [ -n "$disk_end" ] || die "alongside: cannot read disk size"
+    # NTFS の後ろがディスク末尾に近いときだけ、末尾から MIN_LINUX_MIB を削る
+    need_end=$((disk_end - MIN_LINUX_MIB))
+    [ "$need_end" -gt "$ntfs_start" ] || die "alongside: disk too small to shrink NTFS and leave ${MIN_LINUX_MIB}MiB"
+    new_ntfs_mib=$((need_end - ntfs_start))
+    [ "$new_ntfs_mib" -ge "$MIN_NTFS_REMAIN_MIB" ] || die "alongside: NTFS would shrink below ${MIN_NTFS_REMAIN_MIB}MiB"
+    log "alongside: shrinking NTFS $ntfs_dev from ${ntfs_size}MiB to ${new_ntfs_mib}MiB (preview: start=${ntfs_start}MiB new_end=${need_end}MiB)"
+    ntfsresize --check "$ntfs_dev" || die "alongside: ntfsresize --check failed (dirty or Fast Startup?). Shut down Windows fully and try again"
+    # --no-action で足りるか確認してから本実行
+    ntfsresize --no-action --size "${new_ntfs_mib}M" "$ntfs_dev" || die "alongside: ntfsresize dry-run failed (not enough free clusters?)"
+    ntfsresize --force --no-progress-bar --size "${new_ntfs_mib}M" "$ntfs_dev" || die "alongside: ntfsresize failed"
+    parted -s "$DEV" unit MiB resizepart "$ntfs_num" "$need_end"
+    partprobe "$DEV" || true
+    sleep 1
+    free_start=""
+    free_end=""
+    free_size=0
+    while IFS=: read -r num start end size fs rest; do
+      [ "$fs" = "free" ] || continue
+      s=${start%MiB}; e=${end%MiB}; z=${size%MiB}
+      s=${s%.*}; e=${e%.*}; z=${z%.*}
+      [ -n "$z" ] || continue
+      if [ "$z" -gt "$free_size" ]; then
+        free_size=$z
+        free_start=$s
+        free_end=$e
+      fi
+    done <<PARTFREE2
+$(parted -sm "$DEV" unit MiB print free)
+PARTFREE2
+    [ "$free_size" -ge "$MIN_LINUX_MIB" ] || die "alongside: still not enough free space after shrink (${free_size}MiB)"
+  fi
+
+  # 空きの先頭を少しずらして整列(1MiB)
+  align=1
+  rs=$free_start
+  re=$free_end
+  # 開始が整数でなければ切り上げ相当は既に %.* で切っている
+  [ "$rs" -ge 1 ] || rs=1
+  log "alongside: creating root in free space ${rs}MiB-${re}MiB on $DEV (ESP=$ESP left untouched)"
+  parted -s "$DEV" unit MiB mkpart AI-LINUX ext4 "$rs" "$re"
+  partprobe "$DEV" || true
+  sleep 2
+  # 新しくできた ext4 未フォーマットの区画を探す(ラベルなし、TYPE なし)
+  ROOTP=""
+  for cand in "$(p 1)" "$(p 2)" "$(p 3)" "$(p 4)" "$(p 5)" "$(p 6)" "$(p 7)"; do
+    [ -b "$cand" ] || continue
+    [ "$cand" = "$ESP" ] && continue
+    typ=$(blkid -s TYPE -o value "$cand" 2>/dev/null || true)
+    # 既にある NTFS / vfat / 既存 ext4 は使わない
+    case "$typ" in
+      ntfs|vfat|BitLocker|bitlocker|swap) continue ;;
+    esac
+    # 空、または今作ったばかり
+    if [ -z "$typ" ]; then
+      ROOTP="$cand"
+      break
+    fi
+  done
+  [ -n "$ROOTP" ] || die "alongside: failed to find the new root partition"
+  mkfs.ext4 -F -L AI-LINUX "$ROOTP"
+
+  mkdir -p /mnt/target
+  mount "$ROOTP" /mnt/target
   mkdir -p /mnt/target/boot/efi
   mount "$ESP" /mnt/target/boot/efi
+  # 安全確認: Windows のブートファイルが見えるなら触らず進む
+  if [ -d /mnt/target/boot/efi/EFI/Microsoft ]; then
+    log "alongside: EFI/Microsoft present and will be left untouched"
+  fi
+else
+  # 従来: ディスク全体を消して入れる
+  wipefs -a "$DEV" || true
+
+  if [ "$EFI" = 1 ]; then
+    parted -s "$DEV" mklabel gpt
+    parted -s "$DEV" mkpart ESP fat32 1MiB 513MiB
+    parted -s "$DEV" set 1 esp on
+    parted -s "$DEV" mkpart root ext4 513MiB 100%
+  else
+    parted -s "$DEV" mklabel msdos
+    parted -s "$DEV" mkpart primary ext4 1MiB 100%
+    parted -s "$DEV" set 1 boot on
+  fi
+  partprobe "$DEV" || true
+  sleep 2
+
+  if [ "$EFI" = 1 ]; then
+    ESP="$(p 1)"; ROOTP="$(p 2)"
+    mkfs.vfat -F32 -n EFI "$ESP"
+    mkfs.ext4 -F -L AI-LINUX "$ROOTP"
+  else
+    ESP=""; ROOTP="$(p 1)"
+    mkfs.ext4 -F -L AI-LINUX "$ROOTP"
+  fi
+
+  mkdir -p /mnt/target
+  mount "$ROOTP" /mnt/target
+  if [ "$EFI" = 1 ]; then
+    mkdir -p /mnt/target/boot/efi
+    mount "$ESP" /mnt/target/boot/efi
+  fi
 fi
 
 mkdir -p /mnt/squash
@@ -167,7 +340,7 @@ if [ "$EFI" = 1 ]; then
   if [ -f /mnt/target/etc/default/grub ]; then
     sed -i "s/#GRUB_DISABLE_OS_PROBER=false/# OS_PROBER re-enabled by AI Linux autoinstall:\nGRUB_DISABLE_OS_PROBER=false/g" /mnt/target/etc/default/grub
   fi
-  chroot /mnt/target /usr/lib/ai-linux/grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=AILinux --force
+  chroot /mnt/target /usr/lib/ai-linux/grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=ai-linux --force
 else
   for p in grub2-common grub-pc-bin; do
     chroot /mnt/target dpkg-query -W -f='${Status}' "$p" 2>/dev/null | grep -q 'install ok installed' \
@@ -188,7 +361,7 @@ umount /mnt/target/sys/firmware/efi/efivars 2>/dev/null || true
 umount /mnt/target/dev/pts /mnt/target/dev /mnt/target/sys /mnt/target/proc /mnt/target/run 2>/dev/null || true
 umount /mnt/target/boot/efi 2>/dev/null || true
 umount /mnt/target
-log "INSTALL_OK target=$DEV efi=$EFI"
+log "INSTALL_OK target=$DEV efi=$EFI mode=$MODE"
 # 自動テストが待っていられるよう、シャットダウン
 if grep -qw ai-linux.autoinstall-poweroff /proc/cmdline; then
   log "poweroff requested"

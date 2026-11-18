@@ -60,7 +60,11 @@ class DailyDriverConfig(unittest.TestCase):
         self.assertIn("unattended-upgrades.service", t)
         self.assertIn("restrict-unattended-origins", t)
         self.assertIn("ENABLED=yes", t)
-        self.assertIn("EFI/BOOT/grub.cfg", t)
+        # Linux 専用時のフォールバック経路は esp-lib。Windows があるときは書かない。
+        self.assertIn("ai-linux/esp-lib.sh", t)
+        self.assertIn("leaving EFI/Microsoft untouched", t)
+        lib = _read(INC, "usr/lib/ai-linux/esp-lib.sh")
+        self.assertIn("EFI/BOOT/grub.cfg", lib)
         self.assertIn("DEFAULT_INPUT_POLICY", t)
         # ライブ側のファイアウォールを変えない
         self.assertNotRegex(t, r"(?m)^\s*ufw\s")

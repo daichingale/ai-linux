@@ -18,7 +18,10 @@ Debian 13 (trixie) をベースに `live-build` でハイブリッドISOを作�
 1. ISO を USB に書き込む: `sudo dd if=out/ai-linux-amd64.hybrid.iso of=/dev/sdX bs=4M status=progress oflag=sync`(`/dev/sdX` は必ず確認)
 2. USB から起動 → 自動でデスクトップが開く(ユーザー `user`、パスワードなし)
 3. インストールするにはデスクトップの「Install Debian」(Calamares)を使う。ブートローダ用パッケージはイメージに同梱しており、オフラインでも完了する想定(v0.7。Calamares の画面クリック操作そのものは未検証。自動インストール経路で確認)
-4. **Super+Space** でAIアシスタントを開く。例:
+4. Windows が入っている PC では、Calamares の「Windows と並べてインストール」(パーティションの縮小)が使えます。ブートローダは `EFI/ai-linux` にだけ置き、`EFI/Microsoft` は書き換えません。Windows があるときは `EFI/BOOT` の予備ファイルも上書きしません。
+   - 作業前に BitLocker(デバイスの暗号化)を解除し、回復キーを控え、高速スタートアップをオフにして、通常シャットダウンしてから USB で起動してください。**実機の BitLocker 付き Windows での動作は未検証です。**
+   - 並列表記の解除は、インストール後のメニュー「AI入りLinuxを削除」(後述の削除ツール)を使います。Windows のファイルは自動では消しません。
+5. **Super+Space** でAIアシスタントを開く。例:
    - 「PDF のファイルを探して」 → 自動で検索(読み取り専用)
    - 「メモリの空きを教えて」 → 自動で調べる
    - 「音量を30%にして」 → **確認ダイアログ**が出てから変更

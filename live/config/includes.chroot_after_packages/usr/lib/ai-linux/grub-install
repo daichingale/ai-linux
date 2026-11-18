@@ -1,17 +1,68 @@
 #!/bin/sh
 # Calamares から呼ばれる grub-install のラッパ。
 # EFI では Debian の署名済み shim + grub を使う(--uefi-secure-boot)。
+# ブートローダ ID は ai-linux(ESP 上は EFI/ai-linux)。Windows がある ESP では
+# --removable(EFI/BOOT への書き込み)を付けない。
 set -e
+
+# shellcheck source=esp-lib.sh
+if [ -f /usr/lib/ai-linux/esp-lib.sh ]; then
+  . /usr/lib/ai-linux/esp-lib.sh
+fi
+
 efi=0
+has_id=0
+has_sb=0
+strip_removable=0
+efi_dir=""
+prev=""
 for a in "$@"; do
   case "$a" in
     --target=*-efi) efi=1 ;;
-    --uefi-secure-boot|--no-uefi-secure-boot)
-      exec /usr/sbin/grub-install "$@"
-      ;;
+    --bootloader-id=*) has_id=1 ;;
+    --uefi-secure-boot|--no-uefi-secure-boot) has_sb=1 ;;
+    --efi-directory=*) efi_dir="${a#--efi-directory=}" ;;
   esac
+  if [ "$prev" = "--efi-directory" ]; then
+    efi_dir="$a"
+  fi
+  prev="$a"
 done
+
 if [ "$efi" = 1 ]; then
-  exec /usr/sbin/grub-install --uefi-secure-boot "$@"
+  if [ -z "$efi_dir" ] && [ -d /boot/efi ]; then
+    efi_dir=/boot/efi
+  fi
+  if [ -n "$efi_dir" ]; then
+    if type ai_linux_windows_on_esp >/dev/null 2>&1 && ai_linux_windows_on_esp "$efi_dir"; then
+      strip_removable=1
+    elif [ -d "$efi_dir/EFI/Microsoft" ]; then
+      strip_removable=1
+    fi
+  fi
 fi
-exec /usr/sbin/grub-install "$@"
+
+extra=""
+if [ "$efi" = 1 ]; then
+  [ "$has_id" = 0 ] && extra="$extra --bootloader-id=ai-linux"
+  [ "$has_sb" = 0 ] && extra="$extra --uefi-secure-boot"
+fi
+
+if [ "$strip_removable" = 1 ]; then
+  # Windows 共存時は EFI/BOOT を上書きしない。$extra と元引数から --removable を除く。
+  first=1
+  for a in $extra "$@"; do
+    [ "$a" = "--removable" ] && continue
+    if [ "$first" = 1 ]; then
+      set -- "$a"
+      first=0
+    else
+      set -- "$@" "$a"
+    fi
+  done
+  [ "$first" = 1 ] && set --
+  exec /usr/sbin/grub-install "$@"
+fi
+
+# shellcheck disable=SC2086
+exec /usr/sbin/grub-install $extra "$@"

@@ -10,6 +10,7 @@ grub-efi-amd64-signed
 shim-signed
 shim-helpers-amd64-signed
 efibootmgr
+os-prober
 mokutil
 grub-pc-bin
 # cryptsetup-initramfs は v0.7 で initrd/起動が遅くなったため入れない。
