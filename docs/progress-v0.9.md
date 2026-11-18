@@ -1,79 +1,68 @@
 # v0.9 進捗メモ
 
-最終更新: 2026-11-18 23:36 (Asia/Tokyo)
+最終更新: 2026-11-19 00:22 (Asia/Tokyo)
 
 対象はデュアルブートの優しさ・きれいな削除・見やすい起動メニュー・インストール後の起動高速化。
-マイルストーン 1〜4 のソースはすでにコミット済み。ISO の再ビルドと QEMU 再検証が残っている。
+v0.9f ISO をビルドし、QEMU 検証とライブ測定を終えた。GitHub リリース作業は本メモと同時に進める。
 
 ## コミット済みマイルストーン
 
 1. `c432d6e` ISO: Windows と並べて入れるとき EFI/Microsoft を触らない
-   - ブートローダーは EFI/ai-linux のみ。Windows があるときは EFI/BOOT と EFI/Microsoft を書かない。
-   - BitLocker / 高速スタートアップの警告（実機の BitLocker は未検証）。
 2. `2320c82` ISO: AI入りLinux を消すときのプレビューと確認を入れる
-   - インストール済み OS の「AI入りLinuxを削除」、Windows 側の手順書と PowerShell。
-   - ドライラン、確認語「削除する」、Microsoft や Windows 区画は触らない。
-   - USB-Writer に削除モードは付けない（USB 専用のまま）。
 3. `d03a31d` ISO: デュアルブート時は大きく読みやすい起動メニューにする
-   - Windows 検出時だけ 3 秒・テーマ・前回の選択を覚える。Linux だけなら隠しメニュー。
 4. `b0bbe77` ISO: インストール後の起動を速くする(MODULES=dep と自動ログイン)
-   - インストール済みだけ MODULES=dep。自動ログイン既定オン、再開時はロック。独自カーネルは見送り。
+5. インストーラ修正: `7c8f08b` `2c85ba6` `b848cec`
+6. `cc75341` ISO: デュアルブートの GRUB メニューが隠れたままになるのを直す
+   (`zz-ai-linux-dualboot.cfg` に改名、`25_ai-linux-windows`、grub-mkconfig の項目名)
+7. `1b1d96c` ISO: 無人インストールの Conflicts で画面が出なくなるのを直す
+   `ai-linux-autoinstall.service` の `Conflicts=display-manager` が、条件が偽でも
+   lightdm を起動トランザクションから外していた。ライブでもインストール後でも画面が出なかった。
 
-インストーラの追加修正:
-
-- `7c8f08b` 並列表記の自動インストール前に Windows 区画のマウントを外す
-- `2c85ba6` 空き領域の判定で parted の末尾セミコロンを無視する
-- `b848cec` 空き領域の末尾 1MiB を残して GPT に食い込まないようにする
-
-## 現行 ISO（v0.9d、上記までを含む）
+## 現行 ISO（v0.9f、`1b1d96c` までを含む）
 
 - ファイル: `out/ai-linux-amd64.hybrid.iso`
 - サイズ: 3,620,339,712 B
-- SHA-256: `052026ad0fc32a46588dff64dbf5fa616fc60e7444b89a0705a876ce051f84b6`
-- ビルド時刻: 2026-11-18 22:03 (Asia/Tokyo)
-- GitHub リリース v0.9-test はまだ出していない
+- SHA-256: `183baf72f28175f28bd6fcca36d8821325762837eadbd492d689071de95250d9`
+- ビルド時刻: 2026-11-18 23:41 (Asia/Tokyo)（`BUILD_OK`。ファイルの mtime はライブビルド由来で 23:36）
 
-## QEMU 検証（v0.9d ISO、偽 Windows ディスク）
+## QEMU 検証（v0.9f、偽 Windows ディスク）
 
 できたこと:
 
-- 空き領域への alongside 自動インストールは成功（約 315 秒）。
-- インストール後も EFI/Microsoft と EFI/BOOT のハッシュは変わっていない。
-- EFI/ai-linux は入っている。
-- Linux のみのインストールも成功。隠しメニュー設定と MODULES=dep を確認。
-- Secure Boot のライブ起動は、TCG 上でグラフィカルデスクトップまでは出なかったが、テキストコンソールで自動ログインまで到達した（`artifacts/v09-secboot-live.png`、2026-11-18 22:29 Asia/Tokyo）。
+- 空き領域への alongside 自動インストールは成功。インストール後も EFI/Microsoft と EFI/BOOT のハッシュは変わっていない。EFI/ai-linux は入っている。
+  - bootmgfw.efi `8b3274a0efc2c82e3dd703ba1f7bb3b8f2f493f335fbde9fd411bca0523e2cce`
+  - marker.bin `ef6e97d02479b6ca4874ffbf4a99812dac8d6c6b88017f4ad3b3f52d5ac0bc05`
+  - BOOTX64.EFI `bb10ea64bef3e7936e138f6986bfdfd0eb09ab047034b519c3a705fd64ece856`
+- 起動メニュー: `timeout=3` / `timeout_style=menu`、項目は「AI入りLinux」「Windows」「詳細」。設定ファイル `zz-ai-linux-dualboot.cfg` と生成された grub.cfg で確認。画面は `artifacts/v09-dual-boot.png`。
+  QEMU TCG+OVMF ではカスタムテーマは出ず、標準のテキストメニューになった。既定フォントでは「入り」が表示されない。
+- メニューの 3 秒後に日本語デスクトップが出る（`artifacts/v09-dual-boot-last.png`、`artifacts/v09-installed-desktop.png`）。自動ログインは動作。
+- 公式の `qemu-v09-verify.sh` は debug shell 待ちに失敗し、プレビュー/適用とその場の systemd-analyze は取れなかった。追試（debug shell を Python で保持）で実施:
+  - プレビューは自前の EFI/ai-linux と NVRAM だけを列挙し、Microsoft / BOOT / NTFS は触らない（`artifacts/v09-uninstall-preview.png`）。
+  - 確認文「削除する」付きの `--apply` で EFI/ai-linux を削除し、NVRAM の ai-linux 項目だけ外した。Microsoft / BOOT のハッシュは適用後も同じ（`artifacts/v09-uninstall-apply.png`、`artifacts/v09-esp-after-uninstall-followup.txt`）。
+  - インストール済み `systemd-analyze`（同じ -kernel/-initrd、GRUB の 3 秒は含まない）:
+    `10.061s (kernel) + 13.573s (userspace) = 23.635s`、graphical.target は userspace 12.000s。
+    `artifacts/v09-systemd-analyze.txt`。
+- Linux のみのインストール: 隠しメニュー（`GRUB_TIMEOUT=0`）、`MODULES=dep`。スプラッシュ `artifacts/v09-linuxonly-splash.png`。GRUB メニューは出さずファームウェアから起動（`artifacts/v09-linuxonly-boot.png`）。
+- Secure Boot ライブ起動で日本語デスクトップまで到達（`artifacts/v09-secboot-live.png`、2026-11-19 00:15 Asia/Tokyo）。
 
-まだ足りない / 失敗したこと:
+未検証:
 
-- 生成された grub.cfg が `timeout=0` / `timeout_style=hidden` のまま。原因はファイル名の並びで、旧 `ai-linux-dualboot.cfg` が `ai-linux.cfg` より前に読まれ、3 秒メニューが上書きされていた（`-` は `.` より先）。テーマも効いていなかった。
-- 30_os-prober は空。偽 Windows（ESP に bootmgfw.efi だけ、Windows フォルダなし）では os-prober が項目を出さない。
-- 起動メニューとアンインストール確認のスクリーンショットは、当時の `shot()` と dirty ext4 の ro マウント失敗で取れなかった。
-- そのため uninstall の適用は未実施（EFI/ai-linux が残っているのは想定どおり）。systemd-analyze も未計測。
-- NTFS 縮小つき alongside、Calamares の GUI クリック操作、実 Windows、BitLocker は未検証。
+- 実 Windows、NTFS 縮小つき alongside、BitLocker、Calamares の GUI クリック操作、実 SSD。
+- 偽 Windows ディスクには NVRAM 上の Windows Boot Manager が無い。削除ツールは「見つからないので自前の項目だけ外す」と表示し、そのとおり動いた。実機のブート順復元は未確認。
+- GRUB カスタムテーマの実機表示。
 
-## このあとに入れた修正（本メモと同時コミット）
+## ライブ起動時間（v0.8 と同じ `qemu-v08-measure.py`、-kernel/-initrd、QEMU TCG 4GB/4CPU）
 
-- デュアルブート用設定を `zz-ai-linux-dualboot.cfg` に改名し、必ず `ai-linux.cfg` の後から当てる。旧名は削除する。
-- `/etc/grub.d/25_ai-linux-windows` を追加。同じ ESP の EFI/Microsoft を見て「Windows」を出す（ファイルは読取のみ）。
-- grub-mkconfig ラッパで主項目名から ` GNU/Linux` を外す。
-- 検証スクリプト: ext4 は `ro,noload`、スクリーンショットは QEMU が書ける 0777 ディレクトリへ dump。
+- v0.8: 46.723s（kernel 10.075 + userspace 36.647）、常駐 RSS 6,188 kB
+- v0.9f: 47.919s（kernel 9.925 + userspace 37.993）、常駐 RSS 6,168 kB
+  - X_OK up=49、ASSISTANT_UP up=59
+  - ホットキー 6.818s ok=1、コールドスタート 1.913s ok=1
+  - 規則解析 0.224〜0.817ms
+- v0.8 から約 1.2 秒遅い。QEMU TCG のばらつきの範囲にも見える。実 SSD の 10 秒目標には、この測り方では届かない。
 
-単体テスト `ai-assistant.tests.test_v09`（20 件）は通過。
+v0.9e では LightDM が出ず比較できる値が取れなかった。`1b1d96c` の修正後に測り直した。
 
-## 追加修正（デスクトップが出ない）
+## リリース準備
 
-v0.9e のライブ測定で LightDM が起動せず、`plymouth-quit-wait` だけが残った。
-原因は `7c8f08b` が `ai-linux-autoinstall.service` に付けた `Conflicts=display-manager.service`。
-このユニットは `multi-user.target` に常時 enable されているため、カーネル引数の条件が偽でも
-systemd が lightdm を起動トランザクションから外していた。インストール済みでも同じ。
-
-対応: `Conflicts=` を外し、順序は `Before=display-manager` のまま。条件に `boot=live` も足す。
-単体テストは 21 件。ISO は再ビルドが必要（v0.9f）。
-
-## 残り作業
-
-1. ISO を再ビルド（v0.9f、`APT_PROXY=http://127.0.0.1:8766`）。
-2. `scripts/qemu-v09-verify.sh` をやり直し、メニュー写真・アンインストールのプレビューと適用・Microsoft ハッシュ・systemd-analyze を取る。
-3. ライブ起動時間を v0.8 と同じ手順で計測（`qemu-v08-measure.py`、`--shots` は使わない）。v0.9e は LightDM 不具合のため 46.7s と比較できる値が取れなかった。
-4. GitHub リリース `v0.9-test`（part0 = 1,782,579,200 B、sha256 はファイル名のみ、USB-Writer.exe、`--target master`）。
-5. 日本語の最終報告。未検証は明記。QEMU TCG では実 SSD の 10 秒目標には届かないので、値は正直に書く。
+`out/rel-v09/` に part0=1,782,579,200 B、part1、part2、ファイル名のみの sha256、`AI-Linux-USB-Writer.exe` を置いた。
+結合ハッシュは ISO と一致する。このコミットのあと `v0.9-test` を `--target master` で公開する。

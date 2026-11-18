@@ -123,6 +123,19 @@ ISO 内でのビルド機能は入れていません(重いため)。速さは�
   kernel は v0.6 と同じかやや速い(cryptsetup を initrd から外した)。全体では v0.7 から約7秒戻したが、v0.6 の約40秒には届いていない(userspace が約7秒遅い。日常パッケージ増が主因とみられる)。常駐 RSS は約100kB増(検索・バックアップ用のライブラリ)。目標の完全達成は未了。
 
 
+- v0.9-test は Windows と並べて入れるときの安全なインストール、きれいな削除、見やすい起動メニュー、インストール後の起動高速化を入れた版。同じ QEMU TCG 条件。ISO サイズは 3,620,339,712 B(+3.4MiB vs v0.8)。画面: デュアルブートメニュー `artifacts/v09-dual-boot.png`、インストール後デスクトップ `artifacts/v09-installed-desktop.png`、削除プレビュー `artifacts/v09-uninstall-preview.png`、Secure Boot ライブ `artifacts/v09-secboot-live.png`。
+
+| 項目 | v0.8 | v0.9 |
+|---|---|---|
+| ライブ graphical.target | 46.723s(kernel 10.075 + userspace 36.647) | 47.919s(kernel 9.925 + userspace 37.993) |
+| インストール済み graphical.target | （この版では未計測） | 23.635s(kernel 10.061 + userspace 13.573。-kernel/-initrd、GRUB の 3 秒は含まない) |
+| 常駐デーモン RSS | 6,188 kB | 6,168 kB |
+| ホットキー〜ウィンドウ | 11.181s ok=1(初回 GUI 起動を含む) | 6.818s ok=1(初回 GUI 起動を含む) |
+| コールドスタート(起動〜窓) | 3.092s ok=1 | 1.913s ok=1 |
+| 規則による意図解析 | 0.198〜1.953ms | 0.224〜0.817ms |
+
+  ライブ起動は v0.8 から約1.2秒遅い(TCG のばらつきの範囲にも見える)。インストール済みは MODULES=dep と自動ログインのため、同じ測り方で userspace が約12秒。デュアルブート時は 3 秒のメニュー(「AI入りLinux」「Windows」)。QEMU では GRUB テーマは出ずテキストメニューになった。EFI/Microsoft はインストールでも削除でもハッシュが変わらないことを確認。実 Windows / NTFS 縮小 / BitLocker / Calamares の画面操作 / 実 SSD は未検証。実機の 10 秒目標はこの箱の TCG では測れない。
+
 | 項目 | v0.4(Python 常駐) | v0.5(Rust 常駐) | v0.6 |
 |---|---|---|---|
 | 常駐アイドル RSS | 14,612 kB(14.3MiB、`python3 -m ai_assistant --no-show`) | 39,328 kB(38.4MiB、`ai-assistant --no-show`。Python 常駐は 0) | 6,088 kB(5.9MiB、`ai-assistant-daemon`。GUI は初回ホットキーまで起動しない) |
