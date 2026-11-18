@@ -318,5 +318,90 @@ class UninstallSafety(unittest.TestCase):
         self.assertIn("mountvol", ps)
 
 
+
+class BootMenuConfig(unittest.TestCase):
+    def test_theme_and_fonts_present(self):
+        theme = os.path.join(INC, "usr/share/grub/themes/ai-linux")
+        self.assertTrue(os.path.isfile(os.path.join(theme, "theme.txt")))
+        self.assertTrue(os.path.isfile(os.path.join(theme, "background.png")))
+        self.assertTrue(os.path.isfile(os.path.join(theme, "logo.png")))
+        self.assertTrue(os.path.isfile(os.path.join(theme, "u48.pf2")))
+        txt = _read(theme, "theme.txt")
+        self.assertIn("BIZ UDPGothic Regular 48", txt)
+        self.assertIn("あと %d 秒", txt)
+        self.assertIn("item_height = 72", txt)
+
+    def test_configure_grub_dual_vs_hidden(self):
+        cfg = _read(INC, "etc/default/grub.d/ai-linux.cfg")
+        self.assertIn("GRUB_TIMEOUT=0", cfg)
+        self.assertIn("GRUB_TIMEOUT_STYLE=hidden", cfg)
+        script = os.path.join(INC, "usr/lib/ai-linux/configure-grub")
+        tmp = tempfile.mkdtemp(prefix="ai-grub-")
+        try:
+            root = os.path.join(tmp, "root")
+            esp_win = os.path.join(tmp, "esp-win")
+            esp_none = os.path.join(tmp, "esp-none")
+            os.makedirs(os.path.join(root, "etc", "default", "grub.d"))
+            os.makedirs(os.path.join(esp_win, "EFI", "Microsoft", "Boot"))
+            Path(esp_win, "EFI", "Microsoft", "Boot", "bootmgfw.efi").write_bytes(b"x")
+            os.makedirs(os.path.join(esp_none, "EFI", "ai-linux"))
+            dual = os.path.join(root, "etc/default/grub.d/ai-linux-dualboot.cfg")
+            env = os.environ.copy()
+            env["AI_LINUX_GRUB_ROOT"] = root
+            env["AI_LINUX_ESP"] = esp_win
+            r = subprocess.run(["sh", script], capture_output=True, text=True, env=env)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertIn("dual-boot menu enabled", r.stdout)
+            d = Path(dual).read_text(encoding="utf-8")
+            self.assertIn("GRUB_TIMEOUT=3", d)
+            self.assertIn("GRUB_TIMEOUT_STYLE=menu", d)
+            self.assertIn("GRUB_DEFAULT=saved", d)
+            self.assertIn("GRUB_SAVEDEFAULT=true", d)
+            self.assertIn("AI入りLinux", d)
+            self.assertIn("/usr/share/grub/themes/ai-linux/theme.txt", d)
+            env["AI_LINUX_ESP"] = esp_none
+            r = subprocess.run(["sh", script], capture_output=True, text=True, env=env)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertIn("hidden menu kept", r.stdout)
+            self.assertFalse(os.path.exists(dual))
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_grub_mkconfig_relabels_entries(self):
+        script = os.path.join(INC, "usr/lib/ai-linux/grub-mkconfig")
+        src = tempfile.NamedTemporaryFile("w", encoding="utf-8", delete=False)
+        src.write(
+            "submenu 'Advanced options for AI入りLinux' {\n"
+            "  menuentry 'AI入りLinux, with Linux 6.12' { linux /vmlinuz }\n"
+            "}\n"
+            "menuentry 'Windows Boot Manager (on /dev/sda1)' --class windows {\n"
+            "  chainloader /EFI/Microsoft/Boot/bootmgfw.efi\n"
+            "}\n"
+        )
+        src.close()
+        out = src.name + ".out"
+        env = os.environ.copy()
+        env["AI_LINUX_GRUB_CFG_IN"] = src.name
+        r = subprocess.run(["sh", script, "-o", out], capture_output=True, text=True, env=env)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        got = Path(out).read_text(encoding="utf-8")
+        self.assertIn("submenu '詳細'", got)
+        self.assertIn("menuentry 'Windows'", got)
+        self.assertNotIn("Advanced options", got)
+        self.assertNotIn("Windows Boot Manager", got)
+        self.assertIn("chainloader /EFI/Microsoft/Boot/bootmgfw.efi", got)
+        os.unlink(src.name)
+        os.unlink(out)
+
+    def test_calamares_and_postinst_use_wrappers(self):
+        bl = _read(INC, "etc/calamares/modules/bootloader.conf")
+        self.assertIn('grubMkconfig: "/usr/lib/ai-linux/grub-mkconfig"', bl)
+        post = _read(INC, "usr/lib/ai-linux/calamares-postinst")
+        self.assertIn("configure-grub", post)
+        ug = _read(INC, "usr/local/sbin/update-grub")
+        self.assertIn("/usr/lib/ai-linux/grub-mkconfig", ug)
+
+
+
 if __name__ == "__main__":
     unittest.main()

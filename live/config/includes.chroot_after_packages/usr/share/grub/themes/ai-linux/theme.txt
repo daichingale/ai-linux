@@ -1,0 +1,47 @@
+# AI入りLinux GRUB theme (◯+十字。デュアルブート時だけ使う)
+title-text: ""
+desktop-image: "background.png"
+desktop-color: "#161921"
+terminal-font: "BIZ UDPGothic Regular 24"
+terminal-box: "select_*.png"
+terminal-left: "10%"
+terminal-top: "10%"
+terminal-width: "80%"
+terminal-height: "80%"
+terminal-border: "0"
+
++ image {
+    top = 8%
+    left = 50%-80
+    width = 160
+    height = 160
+    file = "logo.png"
+}
+
++ boot_menu {
+    left = 16%
+    width = 68%
+    top = 32%
+    height = 44%
+    item_font = "BIZ UDPGothic Regular 48"
+    item_color = "#e8e8ed"
+    selected_item_font = "BIZ UDPGothic Regular 48"
+    selected_item_color = "#ffffff"
+    item_height = 72
+    item_padding = 14
+    item_spacing = 18
+    item_icon_space = 0
+    selected_item_pixmap_style = "select_*.png"
+}
+
++ label {
+    id = "__timeout__"
+    left = 16%
+    top = 82%
+    width = 68%
+    height = 36
+    font = "BIZ UDPGothic Regular 24"
+    color = "#a0a4b0"
+    align = "center"
+    text = "あと %d 秒"
+}

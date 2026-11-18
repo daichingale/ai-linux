@@ -1,0 +1,7 @@
+#!/bin/sh
+# カーネル更新時もメニュー名を「AI入りLinux / Windows / 詳細」に保つ。
+set -e
+if [ -x /usr/lib/ai-linux/configure-grub ]; then
+  /usr/lib/ai-linux/configure-grub || true
+fi
+exec /usr/lib/ai-linux/grub-mkconfig -o /boot/grub/grub.cfg "$@"

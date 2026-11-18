@@ -1,0 +1,59 @@
+#!/bin/sh
+# 他の OS(Windows)があるときだけ、見やすいメニュー(3秒・前回の選択を覚える)にする。
+# Linux だけのときは従来どおり隠しメニュー(Shift / Esc で表示)。
+set -eu
+
+# shellcheck source=esp-lib.sh
+_esp_lib="${AI_LINUX_ESP_LIB:-}"
+if [ -z "$_esp_lib" ]; then
+  _here=$(dirname -- "$0")
+  if [ -f "$_here/esp-lib.sh" ]; then
+    _esp_lib="$_here/esp-lib.sh"
+  elif [ -f /usr/lib/ai-linux/esp-lib.sh ]; then
+    _esp_lib=/usr/lib/ai-linux/esp-lib.sh
+  fi
+fi
+[ -n "$_esp_lib" ] && [ -f "$_esp_lib" ] || { echo "configure-grub: esp-lib.sh が見つかりません" >&2; exit 1; }
+. "$_esp_lib"
+
+root="${AI_LINUX_GRUB_ROOT:-}"
+root="${root%/}"
+esp="${AI_LINUX_ESP:-}"
+if [ -z "$esp" ]; then
+  esp=$(ai_linux_find_esp "$root") || esp=""
+fi
+
+windows=0
+if [ -n "$esp" ] && ai_linux_windows_on_esp "$esp"; then
+  windows=1
+fi
+# 直接 EFI が分からなくても os-prober が Windows を見つけたらメニューを出す
+if [ "$windows" = 0 ] && command -v os-prober >/dev/null 2>&1; then
+  if os-prober 2>/dev/null | grep -qi 'Windows'; then
+    windows=1
+  fi
+fi
+
+dual_cfg="${root}/etc/default/grub.d/ai-linux-dualboot.cfg"
+mkdir -p "${root}/etc/default/grub.d"
+
+if [ "$windows" = 1 ]; then
+  cat > "$dual_cfg" << 'CFG'
+# Windows など他の OS があるとき(ai-linux-configure-grub が書く)
+GRUB_TIMEOUT=3
+GRUB_TIMEOUT_STYLE=menu
+GRUB_DEFAULT=saved
+GRUB_SAVEDEFAULT=true
+GRUB_DISABLE_OS_PROBER=false
+GRUB_DISTRIBUTOR="AI入りLinux"
+GRUB_THEME="/usr/share/grub/themes/ai-linux/theme.txt"
+GRUB_GFXMODE="auto"
+GRUB_GFXPAYLOAD_LINUX=keep
+GRUB_RECORDFAIL_TIMEOUT=3
+CFG
+  printf 'configure-grub: dual-boot menu enabled (timeout 3s, theme, save last)\n'
+else
+  rm -f "$dual_cfg"
+  printf 'configure-grub: Linux only; hidden menu kept\n'
+fi
+exit 0

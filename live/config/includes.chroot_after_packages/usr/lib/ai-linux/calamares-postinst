@@ -45,5 +45,17 @@ if [ -d /sys/firmware/efi ]; then
   fi
 fi
 
+# --- ブートメニュー: Windows があるときだけ見えるメニュー、Linux だけなら隠す ---
+if [ -x /usr/lib/ai-linux/configure-grub ]; then
+  /usr/lib/ai-linux/configure-grub || log "warning: configure-grub failed"
+fi
+if [ -d /boot/grub ]; then
+  if [ -x /usr/lib/ai-linux/grub-mkconfig ]; then
+    /usr/lib/ai-linux/grub-mkconfig -o /boot/grub/grub.cfg || log "warning: grub-mkconfig failed"
+  elif command -v update-grub >/dev/null 2>&1; then
+    update-grub || true
+  fi
+fi
+
 log "done"
 exit 0

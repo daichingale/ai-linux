@@ -1,0 +1,89 @@
+#!/bin/sh
+# grub-mkconfig のラッパ。項目名を「AI入りLinux」「Windows」「詳細」に揃える。
+set -eu
+
+real=/usr/sbin/grub-mkconfig
+# テストや再帰防止: 実体が無ければ(または自分自身なら)通すだけ
+if [ ! -x "$real" ] || [ "$(readlink -f "$real" 2>/dev/null || true)" = "$(readlink -f "$0" 2>/dev/null || true)" ]; then
+  if command -v grub-mkconfig.real >/dev/null 2>&1; then
+    real=$(command -v grub-mkconfig.real)
+  fi
+fi
+
+out=""
+prev=""
+for a in "$@"; do
+  if [ "$prev" = "-o" ]; then
+    out="$a"
+  fi
+  case "$a" in
+    -o?*) out="${a#-o}" ;;
+  esac
+  prev="$a"
+done
+
+relabel() {
+  _f="$1"
+  [ -f "$_f" ] || return 0
+  # 一時ファイルへ。GNU sed。メニューの表示名だけを置き換える。
+  tmp=$(mktemp)
+  sed \
+    -e "s/submenu 'Advanced options for [^']*'/submenu '詳細'/g" \
+    -e "s/menuentry 'Advanced options for [^']*'/menuentry '詳細'/g" \
+    -e "s/menuentry 'Windows Boot Manager[^']*'/menuentry 'Windows'/g" \
+    -e "s/menuentry 'Windows 11[^']*'/menuentry 'Windows'/g" \
+    -e "s/menuentry 'Windows 10[^']*'/menuentry 'Windows'/g" \
+    -e "s/menuentry 'Windows 8[^']*'/menuentry 'Windows'/g" \
+    "$_f" > "$tmp"
+  cat "$tmp" > "$_f"
+  rm -f "$tmp"
+}
+
+# テスト用入力が指定されていれば、実体の grub-mkconfig は呼ばない
+if [ -n "${AI_LINUX_GRUB_CFG_IN:-}" ]; then
+  if [ -n "$out" ]; then
+    cp "${AI_LINUX_GRUB_CFG_IN}" "$out"
+    relabel "$out"
+  else
+    tmp=$(mktemp)
+    cp "${AI_LINUX_GRUB_CFG_IN}" "$tmp"
+    relabel "$tmp"
+    cat "$tmp"
+    rm -f "$tmp"
+  fi
+  exit 0
+fi
+
+if [ -n "$out" ] && [ -x "$real" ]; then
+  "$real" "$@"
+  relabel "$out"
+  exit 0
+fi
+
+# -o が無いときは標準出力。可能なら一度ファイルを経由して整形する。
+if [ -x "$real" ]; then
+  tmp=$(mktemp)
+  "$real" "$@" > "$tmp"
+  relabel "$tmp"
+  cat "$tmp"
+  rm -f "$tmp"
+  exit 0
+fi
+
+# テスト用: 入力ファイルを整形するだけ
+if [ -n "${AI_LINUX_GRUB_CFG_IN:-}" ]; then
+  if [ -n "$out" ]; then
+    cp "${AI_LINUX_GRUB_CFG_IN}" "$out"
+    relabel "$out"
+  else
+    tmp=$(mktemp)
+    cp "${AI_LINUX_GRUB_CFG_IN}" "$tmp"
+    relabel "$tmp"
+    cat "$tmp"
+    rm -f "$tmp"
+  fi
+  exit 0
+fi
+
+echo "grub-mkconfig の実体が見つかりません" >&2
+exit 1
