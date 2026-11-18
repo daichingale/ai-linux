@@ -81,6 +81,35 @@ class PackageAndCalamares(unittest.TestCase):
         self.assertIn('MODE="erase"', t)
 
 
+
+    def test_largest_free_mib_parses_parted_semicolon(self):
+        # parted の機械可読行は "free;" で終わり、空き領域の番号が空のこともある。
+        script = (
+            "set -eu\n"
+            ". \"%s\"\n" % os.path.join(INC, "usr/lib/ai-linux/esp-lib.sh")
+            + "printf '%s\\n' "
+            + "'BYT;' "
+            + "'/dev/vda:16384MiB:virtblk:512:512:gpt:Virtio Disk:;' "
+            + "'1:0.02MiB:1.00MiB:0.98MiB:free;' "
+            + "'1:1.00MiB:513MiB:512MiB:fat32:ESP:boot, esp;' "
+            + "'2:513MiB:6656MiB:6143MiB:ntfs:Windows:msftdata;' "
+            + "'1:6656MiB:16384MiB:9728MiB:free;' "
+            + "| ai_linux_largest_free_mib\n"
+        )
+        r = subprocess.run(["sh", "-c", script], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stdout.strip(), "9728 6656 16384")
+        # 番号が空の free 行
+        script = (
+            "set -eu\n"
+            ". \"%s\"\n" % os.path.join(INC, "usr/lib/ai-linux/esp-lib.sh")
+            + "printf '%s\\n' ':6656MiB:16384MiB:9728MiB:free;' | ai_linux_largest_free_mib\n"
+        )
+        r = subprocess.run(["sh", "-c", script], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stdout.strip(), "9728 6656 16384")
+
+
 class EspLibSafety(unittest.TestCase):
     def test_windows_detection_and_fallback_skip(self):
         tmp = tempfile.mkdtemp(prefix="ai-esp-")

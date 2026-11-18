@@ -140,27 +140,22 @@ if [ "$MODE" = "alongside" ]; then
 
   MIN_LINUX_MIB=8192
   MIN_NTFS_REMAIN_MIB=4096
-  # parted 機械可読(MiB)から最大の free 領域を探す
+  # parted 機械可読(MiB)から最大の free 領域を探す。
+  # free 行は "free;" のように末尾にセミコロンが付くので、esp-lib のパーサを使う。
+  parted_free=$(parted -sm "$DEV" unit MiB print free || true)
+  log "alongside: parted free map: $(printf '%s' "$parted_free" | tr '\n' ' ')"
   free_start=""
   free_end=""
   free_size=0
-  while IFS=: read -r num start end size fs rest; do
-    case "$num" in
-      /dev/*|[0-9]*) ;;
-      *) continue ;;
-    esac
-    [ "$fs" = "free" ] || continue
-    s=${start%MiB}; e=${end%MiB}; z=${size%MiB}
-    s=${s%.*}; e=${e%.*}; z=${z%.*}
-    [ -n "$z" ] || continue
-    if [ "$z" -gt "$free_size" ]; then
-      free_size=$z
-      free_start=$s
-      free_end=$e
-    fi
-  done <<PARTFREE
-$(parted -sm "$DEV" unit MiB print free)
-PARTFREE
+  free_parsed=$(printf '%s\n' "$parted_free" | ai_linux_largest_free_mib || true)
+  if [ -n "$free_parsed" ]; then
+    # shellcheck disable=SC2086
+    set -- $free_parsed
+    free_size=$1
+    free_start=$2
+    free_end=$3
+  fi
+  log "alongside: largest free ${free_size}MiB (${free_start}-${free_end})"
 
   if [ "$free_size" -lt "$MIN_LINUX_MIB" ]; then
     [ "$ALLOW_SHRINK" = 1 ] || die "alongside: not enough free space (${free_size}MiB < ${MIN_LINUX_MIB}MiB). Add ai-linux.autoinstall-shrink to shrink NTFS, or shrink in Windows first"
@@ -206,22 +201,20 @@ PARTNTFS
     parted -s "$DEV" unit MiB resizepart "$ntfs_num" "$need_end"
     partprobe "$DEV" || true
     sleep 1
+    parted_free=$(parted -sm "$DEV" unit MiB print free || true)
+    log "alongside: parted free map after shrink: $(printf '%s' "$parted_free" | tr '\n' ' ')"
     free_start=""
     free_end=""
     free_size=0
-    while IFS=: read -r num start end size fs rest; do
-      [ "$fs" = "free" ] || continue
-      s=${start%MiB}; e=${end%MiB}; z=${size%MiB}
-      s=${s%.*}; e=${e%.*}; z=${z%.*}
-      [ -n "$z" ] || continue
-      if [ "$z" -gt "$free_size" ]; then
-        free_size=$z
-        free_start=$s
-        free_end=$e
-      fi
-    done <<PARTFREE2
-$(parted -sm "$DEV" unit MiB print free)
-PARTFREE2
+    free_parsed=$(printf '%s\n' "$parted_free" | ai_linux_largest_free_mib || true)
+    if [ -n "$free_parsed" ]; then
+      # shellcheck disable=SC2086
+      set -- $free_parsed
+      free_size=$1
+      free_start=$2
+      free_end=$3
+    fi
+    log "alongside: largest free after shrink ${free_size}MiB (${free_start}-${free_end})"
     [ "$free_size" -ge "$MIN_LINUX_MIB" ] || die "alongside: still not enough free space after shrink (${free_size}MiB)"
   fi
 

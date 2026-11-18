@@ -171,3 +171,29 @@ ai_linux_maybe_install_fallback() {
   printf 'esp-lib: shim fallback installed at %s/EFI/BOOT/BOOTX64.EFI\n' "$_esp" >&2
   return 0
 }
+
+# parted -sm UNIT print free の出力から、最大の空き領域を読む。
+# 標準入力: parted の機械可読出力。成功時は "SIZE_MIB START_MIB END_MIB" を1行出す。
+# free 行の末尾には ';' が付き、番号が空のこともある。
+ai_linux_largest_free_mib() {
+  awk -F: '
+    {
+      for (i = 1; i <= NF; i++) gsub(/;/, "", $i)
+      if ($5 == "free") {
+        sz = $4; st = $2; en = $3
+      } else if ($4 == "free") {
+        sz = $3; st = $1; en = $2
+      } else {
+        next
+      }
+      gsub(/[Mm]i?[Bb]/, "", sz); gsub(/[Mm]i?[Bb]/, "", st); gsub(/[Mm]i?[Bb]/, "", en)
+      split(sz, a, "."); sz = a[1] + 0
+      split(st, b, "."); st = b[1] + 0
+      split(en, c, "."); en = c[1] + 0
+      if (sz > max) { max = sz; s = st; e = en }
+    }
+    END {
+      if (max + 0 > 0) printf "%s %s %s\n", max, s, e
+    }
+  '
+}
