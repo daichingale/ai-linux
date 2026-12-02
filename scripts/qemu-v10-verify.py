@@ -93,7 +93,7 @@ def main():
         for j in range(0, len(data), 76): send(data[j:j + 76])
         send("ENDB"); send(f"base64 -d /tmp/{nm}.b64 > /tmp/{nm}.wav; chmod 644 /tmp/{nm}.wav; echo {nm}_OK")
         wait(rf"(?m)^{nm}_OK", 600)
-    run(US % "for f in tts1 tts2; do s=$(date +%s.%N); r=$(ai-voice --transcribe /tmp/$f.wav); e=$(date +%s.%N); echo \"VOICE_$f $(python3 -c \"print(round($e-$s,2))\")s: $r\"; done; ai-voice --models", "VOICET", 400)
+    run(US % "for f in tts1 tts2; do s=$(date +%s.%N); r=$(ai-voice --transcribe /tmp/$f.wav); e=$(date +%s.%N); echo \"VOICE_$f $(python3 -c \"print(round($e-$s,2))\")s: $r\"; done; ai-voice --models", "VOICET", 900)
     run(US % "setsid mousepad >/dev/null 2>&1 & sleep 6; wmctrl -a Mousepad || true; sleep 1; setsid ai-voice dictate --input /tmp/tts1.wav > /tmp/dict.out 2>&1 & echo started", "DICT", 60)
     time.sleep(4); shot("voice-indicator")
     wait(r"never", 170)  # 文字起こしの完了を待つ(TCG では約 130 秒)

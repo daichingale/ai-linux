@@ -1,6 +1,6 @@
 # v1.0 進捗メモ
 
-最終更新: 2026-12-02 11:45 (Asia/Tokyo)
+最終更新: 2026-12-02 14:15 (Asia/Tokyo)
 
 目標: 毎日使うメインPC(「Macを超える」)。音声入力・基本ライブラリ同梱・アプリとアップデートのセンター・
 日本語入力の予測・楽譜/波形編集/Office・利用者自作アプリの取り込み。
@@ -76,3 +76,15 @@
   qemu-blame 45.251s(11.597 + 33.653、graphical.target 32.0s。build3 は 36.2s)。blueman-mechanism が経路から消え、
   userspace は v0.9 の 36.5s より 2〜3s 短い。kernel 部分(initrd の展開とライブ媒体の検出)は TCG のばらつきで 10〜14s。
   残りの大物は live-config 約 20s(ライブ専用。インストール後は無い)。`artifacts/v10c-blame.txt`。
+
+## 状況 (2026-12-02 14:15 Asia/Tokyo)
+- build4(SHA-256 fe7694a9…abb55、3,942,645,760 B)で `qemu-v10-verify.py` 再実行(logs-v10/verify-live2.log、artifacts/v10-live-results.txt):
+  - 起動(verify の CPU 指定) 42.063s(9.586 + 32.476)、graphical.target 30.5s、X_OK up=48、ASSISTANT_UP up=59、常駐 6,136 kB、アイドル 923MB/3921MB。
+  - 音声: tts1/tts2 とも正しく文字起こし(TCG で 136s / 123s)。スクリプトの待ち 400s が足りず VOICET が timeout 扱い→口述の確認がずれたが、
+    後の `v10-appcenter.png` で Mousepad に口述文が入っているのを確認。待ちを 900s に変更。
+  - マイク表示は不透明で読める(`v10-voice-dictated.png`)。部品チャネル署名 OK・適用→ロールバック OK、IME「今日はいい天気です」(`v10-ime.png`)、
+    LibreOffice Writer/Calc 2s、MuseScore3 6s、Audacity 6s、markdown-pocket 5s、jinkei 33s、wavestudio 9s、frameforge 7s すべて起動。
+- 起動の後退の結論: 65.5s は測定条件(Whisper 用 CPU 指定 + intel-hda)による差。同条件(qemu-v08-measure)では v0.9 47.1s / build4 48.4s(kernel のばらつき)、
+  userspace は 36.5s → 34.7s、blame では 45.3s。
+- 分割: `/workspace/ai-linux-release-v10/`(part0/part1 1,782,579,200 B + part2 377,487,360 B、.sha256、v0.9-test の AI-Linux-USB-Writer.exe)。結合 SHA 一致。
+- 実行中: `scripts/qemu-v10-installed.sh`(logs-v10/installed.log、artifacts/v10-installed.txt)。
