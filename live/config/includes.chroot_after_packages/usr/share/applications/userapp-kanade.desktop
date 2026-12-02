@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Kanade 楽譜スタジオ
+Comment=自作の楽譜エディター(ウェブ版)
+Exec=xdg-open https://daichingale.github.io/kanade-score-studio/
+Icon=applications-multimedia
+Terminal=false
+Categories=AudioVideo;Education;

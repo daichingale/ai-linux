@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Markdown Pocket
+Comment=Markdown エディター(自作)
+Exec=markdown-pocket %f
+Icon=accessories-text-editor
+Terminal=false
+Categories=Utility;TextEditor;

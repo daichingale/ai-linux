@@ -37,6 +37,11 @@ chmod 755 /usr/lib/ai-linux/root-helper /etc/grub.d/42_ai-linux-rollback
 mkdir -p /var/lib/ai-linux/snapshots && chmod 700 /var/lib/ai-linux
 systemctl --global enable ai-linux-diagnose.timer ai-linux-filesearch.timer ai-linux-backup.timer
 systemctl enable ai-linux-healthcheck.service ai-linux-boot-rollback.service
+# --- v1.0: 更新の背景ダウンロード(インストール後のみ。ライブは ConditionPathExists で動かない)と通知 ---
+chmod 755 /usr/local/bin/ai-voice /usr/local/bin/ai-appcenter /usr/local/bin/ai-linux-say /usr/local/bin/ai-linux-webapp /usr/local/bin/jinkei-edit /usr/local/bin/wavestudio /usr/lib/ai-linux/whisper/whisper-cli 2>/dev/null || true
+mkdir -p /var/lib/ai-linux-models/whisper /var/cache/ai-linux/updates && chmod 755 /var/lib/ai-linux-models /var/lib/ai-linux-models/whisper /var/cache/ai-linux /var/cache/ai-linux/updates
+systemctl enable ai-linux-update-download.timer
+systemctl --global enable ai-linux-update-notify.timer
 # --- Flatpak (Flathub 登録は設定のみ。インストールはネットワーク接続後) ---
 if [ -f /usr/share/ai-linux/flathub.flatpakrepo ]; then
   flatpak remote-add --system --if-not-exists flathub /usr/share/ai-linux/flathub.flatpakrepo || true

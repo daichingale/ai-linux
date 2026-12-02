@@ -8,7 +8,7 @@ D="$(cd "$(dirname "$0")/.." && pwd)/cache/dict"
 mkdir -p "$D/mozc"
 GH=https://raw.githubusercontent.com
 get() { [ -s "$2" ] || { echo "取得: $1"; curl -fL --retry 3 -o "$2.part" "$1" && mv "$2.part" "$2"; }; }
-for n in sudachidict place-names; do
+for n in sudachidict place-names jawiki; do
   if [ ! -s "$D/$n.txt" ]; then
     get "$GH/utuhiro78/mozcdic-ut-$n/main/mozcdic-ut-$n.txt.bz2" "$D/$n.txt.bz2"
     bzip2 -dkf "$D/$n.txt.bz2" 2>/dev/null || bunzip2 -kf "$D/$n.txt.bz2"
@@ -17,6 +17,7 @@ for n in sudachidict place-names; do
   fi
 done
 echo '[Apache License, Version 2.0](https://github.com/WorksApplications/SudachiDict/blob/develop/LEGAL)' > "$D/LICENSE-sudachidict"
+echo '[CC BY-SA 4.0](https://github.com/utuhiro78/mozcdic-ut-jawiki) 日本語版ウィキペディアの見出し語から作成' > "$D/LICENSE-jawiki"
 printf '[Public Domain](https://www.post.japanpost.jp/zipcode/dl/readme.html)\n\n> 郵便番号データに限っては日本郵便株式会社は著作権を主張しません。\n' > "$D/LICENSE-place-names"
 for i in 00 01 02 03 04 05 06 07 08 09; do
   get "$GH/google/mozc/master/src/data/dictionary_oss/dictionary$i.txt" "$D/mozc/dictionary$i.txt"

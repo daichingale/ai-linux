@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
 pub const BUNDLED_DIR: &str = "/usr/share/ai-linux/whisper";
-pub const DOWNLOAD_DIR: &str = "/var/lib/ai-linux/models/whisper";
+pub const DOWNLOAD_DIR: &str = "/var/lib/ai-linux-models/whisper";
 pub const WHISPER_CLI: &str = "/usr/lib/ai-linux/whisper/whisper-cli";
 
 /// 音声モデルの一覧(名前・大きさ・SHA-256・必要メモリの目安)。取得は root-helper whisper-pull が同じ値で検証する。

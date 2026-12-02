@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=QRDrop
+Comment=スマホとQRでファイル転送(自作、ウェブ版)
+Exec=xdg-open https://daichingale.github.io/qrdrop/
+Icon=network-transmit
+Terminal=false
+Categories=Network;FileTransfer;

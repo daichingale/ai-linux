@@ -1,0 +1,4 @@
+#!/bin/sh
+# 陣形(jinkei)のドリルエディタを、~/陣形/show.jk でブラウザに開く(ファイルがなければひな形を作る)
+mkdir -p "$HOME/陣形"
+exec /usr/local/bin/jinkei edit "$HOME/陣形/${1:-show}.jk"

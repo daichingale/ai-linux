@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=陣形 ドリルエディタ
+Comment=マーチングドリル設計(自作、ブラウザで開く)
+Exec=jinkei-edit
+Icon=applications-graphics
+Terminal=false
+Categories=Graphics;Education;

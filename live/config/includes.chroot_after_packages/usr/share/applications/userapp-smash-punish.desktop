@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=スマブラ 確定反撃チェッカー
+Comment=自作(ウェブ版)
+Exec=xdg-open https://smash-punish-checker.vercel.app
+Icon=applications-games
+Terminal=false
+Categories=Game;

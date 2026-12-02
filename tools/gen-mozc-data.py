@@ -38,7 +38,12 @@ cfg.history_learning_level = config_pb2.Config.DEFAULT_HISTORY    # 学習ON
 cfg.use_history_suggest = True
 cfg.use_dictionary_suggest = True
 cfg.use_realtime_conversion = True
-cfg.suggestions_size = 5
+cfg.suggestions_size = 9                          # v1.0: 予測候補を多めに(既定 3)
+cfg.use_date_conversion = True                    # 「きょう」→ 日付
+cfg.use_number_conversion = True
+cfg.use_symbol_conversion = True
+cfg.use_calculator = True                         # 「1+2=」→ 3
+cfg.use_t13n_conversion = True                    # カタカナ・英字への変換候補
 cfg.use_typing_correction = True                      # タイプミス補正
 cfg.use_spelling_correction = True
 cfg.use_single_kanji_conversion = True
@@ -92,6 +97,8 @@ def add(src, pos, min_len, max_cost, limit):
 
 add("sudachidict", ud.UserDictionary.PROPER_NOUN, 3, 8499, 80000)
 add("place-names", ud.UserDictionary.PLACE_NAME, 5, 9000, 50000)
+# v1.0: 日本語版 Wikipedia の見出し語(固有名詞・新語の予測を増やす。CC BY-SA 4.0)
+add("jawiki", ud.UserDictionary.PROPER_NOUN, 3, 8000, 60000)
 
 st = ud.UserDictionaryStorage()
 d = st.dictionaries.add()

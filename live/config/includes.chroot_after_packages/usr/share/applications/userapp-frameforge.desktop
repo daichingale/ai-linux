@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=FrameForge
+Comment=動画エディター(自作、オフライン)
+Exec=ai-linux-webapp frameforge
+Icon=video-x-generic
+Terminal=false
+Categories=AudioVideo;Video;

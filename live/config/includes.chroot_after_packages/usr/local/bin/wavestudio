@@ -1,0 +1,3 @@
+#!/bin/sh
+# WaveStudio(自作の音声エディター)。ffmpeg 橋渡しつきの launch.py でブラウザに開く
+cd /usr/lib/ai-linux/userapps/wavestudio && exec python3 launch.py "$@"

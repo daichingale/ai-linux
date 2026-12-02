@@ -1,0 +1,35 @@
+#!/usr/bin/python3 -I
+"""カタログの kind=download のアプリを取得し、SHA-256 を確認して ~/.local/opt/<id> に入れる(管理者権限は使わない)。
+使い方: ai-linux-fetch-app <id>"""
+import hashlib, json, os, subprocess, sys, tarfile, tempfile
+
+cat = json.load(open(os.environ.get("AI_LINUX_CATALOG", "/usr/share/ai-linux/catalog.json"), encoding="utf-8"))
+app = next((a for a in cat["apps"] if a["id"] == (sys.argv[1] if len(sys.argv) > 1 else "") and a["kind"] == "download"), None)
+if not app:
+    sys.exit("カタログにありません")
+home = os.path.expanduser("~")
+dest = os.path.join(home, ".local/opt", app["id"])
+with tempfile.TemporaryDirectory() as t:
+    f = os.path.join(t, "a.tar.gz")
+    if subprocess.run(["curl", "-fL", "--retry", "3", "-o", f, app["url"]]).returncode != 0:
+        sys.exit("ダウンロードできませんでした(更新チャネルに接続できない)")
+    h = hashlib.sha256(open(f, "rb").read()).hexdigest()
+    if h != app["sha256"]:
+        sys.exit(f"SHA-256 が一致しません({h[:12]}…)。入れません")
+    os.makedirs(dest, exist_ok=True)
+    with tarfile.open(f) as tf:
+        for m in tf.getmembers():
+            if m.name.startswith(("/", "..")) or ".." in m.name.split("/") or not (m.isfile() or m.isdir()):
+                sys.exit(f"不正な内容: {m.name}")
+        tf.extractall(dest, filter="data")
+exe = app["exec"].split()[0]
+os.makedirs(os.path.join(home, ".local/bin"), exist_ok=True)
+link = os.path.join(home, ".local/bin", exe)
+if os.path.lexists(link):
+    os.remove(link)
+os.symlink(os.path.join(dest, exe), link)
+apps = os.path.join(home, ".local/share/applications")
+os.makedirs(apps, exist_ok=True)
+with open(os.path.join(apps, f"userapp-{app['id']}.desktop"), "w", encoding="utf-8") as d:
+    d.write(f"[Desktop Entry]\nType=Application\nName={app['name']}\nComment={app['desc']}\nExec={link}\nIcon=applications-graphics\nTerminal=false\nCategories=Graphics;Education;\n")
+print(f"{app['name']} を {dest} に入れました")

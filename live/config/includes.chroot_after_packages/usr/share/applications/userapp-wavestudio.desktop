@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=WaveStudio
+Comment=音声エディター(自作、オフライン)
+Exec=wavestudio
+Icon=audio-x-generic
+Terminal=false
+Categories=AudioVideo;Audio;

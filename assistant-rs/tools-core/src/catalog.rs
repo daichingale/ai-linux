@@ -26,6 +26,9 @@ pub struct App {
     pub url: Option<String>,
     #[serde(default)]
     pub aliases: Vec<String>,
+    /// kind=download のときの SHA-256(ai-linux-fetch-app が確認する)
+    #[serde(default)]
+    pub sha256: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -75,6 +78,7 @@ pub fn install_argv(a: &App) -> Option<Vec<String>> {
         "flatpak" => a.flatpak.as_ref().map(|id| {
             vec!["sh".into(), "-c".into(), format!("flatpak remote-add --user --if-not-exists flathub /usr/share/ai-linux/flathub.flatpakrepo && flatpak install --user -y --noninteractive flathub {id}")]
         }),
+        "download" => Some(vec!["ai-linux-fetch-app".into(), a.id.clone()]),
         _ => None,
     }
 }
@@ -82,6 +86,7 @@ pub fn install_argv(a: &App) -> Option<Vec<String>> {
 pub fn is_installed(a: &App) -> bool {
     match a.kind.as_str() {
         "web" => true,
+        "download" => a.exec.as_ref().map(|e| exe_exists(e) || std::env::var_os("HOME").map(|h| std::path::Path::new(&h).join(".local/bin").join(e).exists()).unwrap_or(false)).unwrap_or(false),
         "local" => a.exec.as_ref().map(|e| exe_exists(e)).unwrap_or(true),
         "flatpak" => a.flatpak.as_ref().map(|id| flatpak_installed(id)).unwrap_or(false),
         _ => a.apt.as_ref().map(|p| dpkg_installed(p)).unwrap_or(false) || a.exec.as_ref().map(|e| exe_exists(e)).unwrap_or(false),

@@ -1,0 +1,34 @@
+# v1.0 メインPC向け。サイズと常駐メモリを見て ISO に入れるものだけ(どれも常駐しない)。
+# オフィス: Writer/Calc/Impress + 日本語UI + GTK3 連携(ヘルプはオンライン版を使う。Base/Draw はワンクリック)
+libreoffice-writer
+libreoffice-calc
+libreoffice-impress
+libreoffice-l10n-ja
+libreoffice-gtk3
+libreoffice-style-colibre
+# 楽譜: MuseScore 3 + 小さい音源(約33MB)。MuseScore 4 は「アプリとアップデート」から Flathub でワンクリック
+musescore3
+musescore-general-soundfont-small
+# 開発の基本(ビルド道具 build-essential はワンクリック)
+python3-venv
+python3-pip
+git
+# 動画・音声の再生に使う GStreamer の基本プラグイン
+gstreamer1.0-plugins-good
+gstreamer1.0-plugins-bad
+# 音声入力(whisper.cpp)と読み上げ(Open JTalk、声は contrib)
+libgomp1
+open-jtalk
+open-jtalk-mecab-naist-jdic
+hts-voice-nitech-jp-atr503-m001
+alsa-utils
+# 日本語入力: Mozc の辞書ツール・設定画面
+mozc-utils-gui
+# 自作の Rust GUI(eframe)や Firefox が実行時に読む OpenGL/EGL とキーボード処理
+libegl1
+libgl1
+libgl1-mesa-dri
+libxkbcommon-x11-0
+libxcursor1
+libxrandr2
+libxi6

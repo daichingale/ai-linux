@@ -404,6 +404,110 @@
    "size_mb": 400,
    "replaces": "Logic / Cubase",
    "flatpak": "org.ardour.Ardour"
+  },
+  {
+   "id": "markdown-pocket",
+   "name": "Markdown Pocket(自作)",
+   "category": "自作アプリ",
+   "desc": "Rust 製の Markdown エディター。プレビュー・タブつき",
+   "kind": "local",
+   "size_mb": 8,
+   "exec": "markdown-pocket",
+   "aliases": [
+    "markdown-pocket",
+    "マークダウンポケット"
+   ]
+  },
+  {
+   "id": "jinkei",
+   "name": "陣形 ドリルエディタ(自作)",
+   "category": "自作アプリ",
+   "desc": "マーチングドリル設計。ブラウザで GUI が開く",
+   "kind": "local",
+   "size_mb": 11,
+   "exec": "jinkei-edit",
+   "aliases": [
+    "jinkei",
+    "陣形"
+   ]
+  },
+  {
+   "id": "wavestudio",
+   "name": "WaveStudio(自作)",
+   "category": "自作アプリ",
+   "desc": "オフラインの音声エディター",
+   "kind": "local",
+   "size_mb": 1,
+   "exec": "wavestudio",
+   "aliases": [
+    "wavestudio",
+    "ウェーブスタジオ"
+   ]
+  },
+  {
+   "id": "frameforge",
+   "name": "FrameForge(自作)",
+   "category": "自作アプリ",
+   "desc": "ブラウザ内で動く動画エディター(オフライン)",
+   "kind": "local",
+   "size_mb": 1,
+   "exec": "ai-linux-webapp frameforge",
+   "aliases": [
+    "frameforge",
+    "フレームフォージ"
+   ]
+  },
+  {
+   "id": "smash-punish",
+   "name": "スマブラ 確定反撃チェッカー(自作)",
+   "category": "自作アプリ",
+   "desc": "ウェブ版(Vercel)。オフライン版は約95MBのため入れていない",
+   "kind": "web",
+   "url": "https://smash-punish-checker.vercel.app",
+   "exec": "xdg-open https://smash-punish-checker.vercel.app"
+  },
+  {
+   "id": "kanade",
+   "name": "Kanade 楽譜スタジオ(自作)",
+   "category": "自作アプリ",
+   "desc": "ウェブ版(GitHub Pages)",
+   "kind": "web",
+   "url": "https://daichingale.github.io/kanade-score-studio/",
+   "exec": "xdg-open https://daichingale.github.io/kanade-score-studio/"
+  },
+  {
+   "id": "scoreforge",
+   "name": "ScoreForge OMR(自作)",
+   "category": "自作アプリ",
+   "desc": "ウェブ版。読み取りには別の PC のサーバーが必要",
+   "kind": "web",
+   "url": "https://daichingale.github.io/scoreforge-omr/",
+   "exec": "xdg-open https://daichingale.github.io/scoreforge-omr/"
+  },
+  {
+   "id": "qrdrop",
+   "name": "QRDrop(自作)",
+   "category": "自作アプリ",
+   "desc": "ウェブ版。スマホが同じ URL を開く必要があるのでオンライン",
+   "kind": "web",
+   "url": "https://daichingale.github.io/qrdrop/",
+   "exec": "xdg-open https://daichingale.github.io/qrdrop/"
+  },
+  {
+   "id": "drillforge",
+   "name": "DrillForge(自作)",
+   "category": "自作アプリ",
+   "desc": "Rust 製マーチングドリル制作(GPU 描画)。更新チャネルから取得し、SHA-256 を確認して自分のフォルダに入れる",
+   "kind": "download",
+   "size_mb": 23,
+   "exec": "drill-app",
+   "url": "https://github.com/daichingale/ai-linux-updates/releases/download/apps/drillforge-linux-x86_64.tar.gz",
+   "sha256": "51d36005d97ddcfb4b95876005a22a9f1912dd209043e02ab038f8139f14edff",
+   "aliases": [
+    "drillforge",
+    "ドリルフォージ",
+    "drill-app"
+   ]
   }
  ]
 }

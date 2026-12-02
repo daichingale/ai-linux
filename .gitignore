@@ -42,3 +42,10 @@ third_party-src/
 logs-v10/
 live/config/includes.chroot_after_packages/usr/lib/ai-linux/whisper/
 live/config/includes.chroot_after_packages/usr/lib/ai-linux/userapps/
+live/config/includes.chroot_after_packages/usr/local/bin/ai-voice
+live/config/includes.chroot_after_packages/usr/local/bin/ai-appcenter
+live/config/includes.chroot_after_packages/usr/local/bin/ai-filesearch
+live/config/includes.chroot_after_packages/usr/local/bin/ai-backup
+live/config/includes.chroot_after_packages/usr/local/bin/ai-hwprobe
+live/config/includes.chroot_after_packages/usr/local/bin/markdown-pocket
+live/config/includes.chroot_after_packages/usr/local/bin/jinkei

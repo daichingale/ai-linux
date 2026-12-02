@@ -500,7 +500,7 @@ WHISPER_MODELS = {
     "large-v3-turbo-q5_0": (574041195, "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2"),
 }
 WHISPER_URL = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-{}.bin"
-WHISPER_DIR = os.environ.get("AI_LINUX_WHISPER_DIR", "/var/lib/ai-linux/models/whisper")
+WHISPER_DIR = os.environ.get("AI_LINUX_WHISPER_DIR", "/var/lib/ai-linux-models/whisper")
 
 
 def _sha256(path: str) -> str:

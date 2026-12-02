@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=ScoreForge OMR
+Comment=楽譜の読み取り(自作、ウェブ版。読み取りサーバーが必要)
+Exec=xdg-open https://daichingale.github.io/scoreforge-omr/
+Icon=applications-multimedia
+Terminal=false
+Categories=Graphics;
