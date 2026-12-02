@@ -57,3 +57,13 @@
   v0.8 測定スクリプトで v1.0 を同条件測定中(`artifacts/v10-m08-*`)。v0.9 ISO は `/workspace/ai-linux-v09iso/v09.iso`(SHA 一致)。
 - 残り: 後退の原因修正 → 再ビルド → 再検証 → `scripts/qemu-v10-installed.sh`(未実行、v0.9 23.6s と比較) → 分割・sha256・USB Writer → v1.0-test リリース。
   公開リポジトリ ai-linux-updates は作らない(利用者待ち)。
+
+## 起動時間の調査 (2026-12-02 12:50 Asia/Tokyo)
+- 65.5s は測定条件の違いだった。`qemu-v10-verify.py` は Whisper のために `-cpu qemu64,+ssse3,+sse4.1,+sse4.2,+popcnt` と intel-hda を付けており、
+  TCG ではこれだけで kernel 10→20s 程度遅くなる。v0.8/v0.9 と同じ `qemu-v08-measure.py`(qemu64)では:
+  - v0.9: 47.054s(10.547 + 36.506)、X_OK up=48、ASSISTANT_UP up=59
+  - v1.0(ビルド build3): 47.671s(10.473 + 37.197)、X_OK up=49、ASSISTANT_UP up=59、常駐 RSS 6,188 kB
+- blame / critical-chain(`scripts/qemu-blame.py`、`artifacts/v09b-blame.txt` / `v10b-blame.txt`): 同条件で v0.9 51.8s / v1.0 49.1s(ばらつき ±2s)。
+  v1.0 で増えたサービスは起動経路に無い(更新タイマーは OnBootSec=15min/25min、ライブでは Condition で止まる)。
+  重いのは live-config 約 21s(ライブ専用、v0.9 と同じ)と blueman-mechanism 約 8s(multi-user.target の直前)。
+- 対策(build4): blueman-mechanism を常時起動から外す(D-Bus で必要時起動)、print-applet を自動起動しない、更新通知もライブでは動かさない。
