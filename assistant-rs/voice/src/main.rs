@@ -19,6 +19,7 @@ use std::time::Duration;
 const APP_ID: &str = "jp.ailinux.Voice";
 const CSS: &str = r#"
 window.ai-voice { background-color: rgba(28,28,30,0.92); border-radius: 22px; }
+window.ai-voice.opaque { background-color: #1c1c1e; border-radius: 0; }
 .ai-voice label { color: #f5f5f7; font-size: 12pt; }
 .ai-voice .mic { color: #ff453a; font-size: 16pt; }
 .ai-voice .mic.dim { color: #ff9f0a; }
@@ -159,13 +160,16 @@ fn build_indicator(mode: Mode) -> (gtk::Window, gtk::Label, gtk::Label, gtk::Lab
     let _ = provider.load_from_data(CSS.as_bytes());
     if let Some(screen) = gdk::Screen::default() {
         gtk::StyleContext::add_provider_for_screen(&screen, &provider, gtk::STYLE_PROVIDER_PRIORITY_APPLICATION);
-        if let Some(v) = screen.rgba_visual() { let _ = v; }
     }
     // Popup(override-redirect)にしてフォーカスを奪わない。入力先のアプリはそのまま前面に残る
     let win = gtk::Window::new(gtk::WindowType::Popup);
-    if let Some(screen) = gdk::Screen::default() { if let Some(v) = screen.rgba_visual() { win.set_visual(Some(&v)); } }
-    win.set_app_paintable(true);
+    // 合成(コンポジタ)が有効なときだけ半透明の角丸にする。無効だと透明部分が描き直されず文字が重なるので不透明にする
+    let composited = gdk::Screen::default().map(|s| s.is_composited()).unwrap_or(false);
+    if composited {
+        if let Some(v) = gdk::Screen::default().and_then(|s| s.rgba_visual()) { win.set_visual(Some(&v)); }
+    }
     win.style_context().add_class("ai-voice");
+    if !composited { win.style_context().add_class("opaque"); }
     win.set_keep_above(true);
     win.set_accept_focus(false);
     let hb = gtk::Box::new(gtk::Orientation::Horizontal, 10);
