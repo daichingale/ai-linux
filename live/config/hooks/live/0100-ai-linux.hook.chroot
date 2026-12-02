@@ -42,6 +42,8 @@ chmod 755 /usr/local/bin/ai-voice /usr/local/bin/ai-appcenter /usr/local/bin/ai-
 mkdir -p /var/lib/ai-linux-models/whisper /var/cache/ai-linux/updates && chmod 755 /var/lib/ai-linux-models /var/lib/ai-linux-models/whisper /var/cache/ai-linux /var/cache/ai-linux/updates
 systemctl enable ai-linux-update-download.timer
 systemctl --global enable ai-linux-update-notify.timer
+# 起動の短縮: blueman-mechanism は multi-user.target の手前で 8 秒かかる(QEMU)。D-Bus で必要時に起動されるので常時起動はやめる
+systemctl disable blueman-mechanism.service 2>/dev/null || true
 # --- Flatpak (Flathub 登録は設定のみ。インストールはネットワーク接続後) ---
 if [ -f /usr/share/ai-linux/flathub.flatpakrepo ]; then
   flatpak remote-add --system --if-not-exists flathub /usr/share/ai-linux/flathub.flatpakrepo || true
@@ -101,7 +103,7 @@ mkdir -p /etc/xdg/autostart
 for f in /etc/xdg/autostart/*; do
   [ -f "$f" ] || continue
   case "$(basename "$f")" in
-    *shotcut*|*audacity*|*Audacity*|*handbrake*|*ghb*|*soundconverter*)
+    *shotcut*|*audacity*|*Audacity*|*handbrake*|*ghb*|*soundconverter*|print-applet.desktop)
       printf '[Desktop Entry]\nHidden=true\nNoDisplay=true\nX-GNOME-Autostart-enabled=false\n' > "$f"
       ;;
   esac

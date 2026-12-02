@@ -1,5 +1,6 @@
 [Unit]
 Description=AI入りLinux: ダウンロード済みの更新を通知
+ConditionPathExists=!/run/live/medium
 
 [Service]
 Type=simple
