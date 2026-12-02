@@ -1,6 +1,6 @@
 # v1.0 進捗メモ
 
-最終更新: 2026-12-02 14:15 (Asia/Tokyo)
+最終更新: 2026-12-02 14:55 (Asia/Tokyo)
 
 目標: 毎日使うメインPC(「Macを超える」)。音声入力・基本ライブラリ同梱・アプリとアップデートのセンター・
 日本語入力の予測・楽譜/波形編集/Office・利用者自作アプリの取り込み。
@@ -88,3 +88,13 @@
   userspace は 36.5s → 34.7s、blame では 45.3s。
 - 分割: `/workspace/ai-linux-release-v10/`(part0/part1 1,782,579,200 B + part2 377,487,360 B、.sha256、v0.9-test の AI-Linux-USB-Writer.exe)。結合 SHA 一致。
 - 実行中: `scripts/qemu-v10-installed.sh`(logs-v10/installed.log、artifacts/v10-installed.txt)。
+
+## インストール済みの起動 (2026-12-02 14:55 Asia/Tokyo)
+- `qemu-v10-installed.sh`: 無人インストール OK(290s、mode=erase、EFI)。ルート使用量 6.4G。ホストに parted が無くなっていたので再導入。
+- 同スクリプトのシリアル(デバッグシェル)の読み取りが socat の早期切断で空になったため、後半を `scripts/qemu-v10-installed-boot.py`(socket 版)で測定
+  (`artifacts/v10-installed-boot.txt`、同条件 qemu64 4GB/4CPU、-kernel 渡し、GRUB の 3 秒は含まない。2 回目・3 回目の起動):
+  - run1: 20.294s(9.026 + 11.268)、graphical.target 9.861s
+  - run2: 19.479s(8.679 + 10.800)、graphical.target 9.453s
+  - v0.9 は 23.635s(10.061 + 13.573)、graphical.target 12.000s → 約 3.5〜4s 短い。
+  - アイドル(起動 60 秒後): used 898〜899MB / 3915MB(available 3016MB)。上位 Xorg 107MB、mozc_server 98MB、xfce4-session 83MB、blueman-applet 67MB。
+- 既知: インストール後もデスクトップに「PCにインストール」アイコンが残る(v0.9 から同じ)。

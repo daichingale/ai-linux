@@ -1,0 +1,61 @@
+---- installed boot run 1 (debug shell ok=True) ----
+Startup finished in 9.026s (kernel) + 11.268s (userspace) = 20.294s 
+graphical.target reached after 9.861s in userspace.
+2.450s dev-vda2.device
+1.974s ufw.service
+1.484s udisks2.service
+1.368s ai-linux-tlp-defer.service
+1.177s tlp.service
+1.114s systemd-random-seed.service
+ 996ms NetworkManager.service
+ 841ms systemd-udev-trigger.service
+ 683ms keyboard-setup.service
+ 596ms polkit.service
+IDLE
+               total        used        free      shared  buff/cache   available
+Mem:            3915         899        2929           5         401        3016
+Swap:           1957           0        1957
+106652 Xorg
+97676 mozc_server
+82860 xfce4-session
+66752 blueman-applet
+64752 xfdesktop
+50408 nm-applet
+48480 wrapper-2.0
+45364 xfce4-notifyd
+43868 wrapper-2.0
+42704 plank
+42264 wrapper-2.0
+42064 xfwm4
+DONE_2_MARK
+---- installed boot run 2 (debug shell ok=True) ----
+Startup finished in 8.679s (kernel) + 10.800s (userspace) = 19.479s 
+graphical.target reached after 9.453s in userspace.
+2.562s dev-vda2.device
+1.805s ufw.service
+1.352s udisks2.service
+1.319s ai-linux-tlp-defer.service
+1.171s tlp.service
+1.122s systemd-random-seed.service
+1.008s NetworkManager.service
+ 773ms systemd-udev-trigger.service
+ 681ms keyboard-setup.service
+ 590ms systemd-journald.service
+IDLE
+               total        used        free      shared  buff/cache   available
+Mem:            3915         898        2930           5         401        3016
+Swap:           1957           0        1957
+108412 Xorg
+97692 mozc_server
+82524 xfce4-session
+66776 blueman-applet
+64792 xfdesktop
+50460 nm-applet
+48512 wrapper-2.0
+45512 xfce4-notifyd
+43712 wrapper-2.0
+42780 plank
+42420 wrapper-2.0
+41924 xfwm4
+DONE_2_MARK
+

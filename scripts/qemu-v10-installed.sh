@@ -55,8 +55,8 @@ for run in 1 2; do
     -drive file=$DISK,if=virtio,format=raw,cache=unsafe -vga std -display none -serial file:$slog -serial tcp:127.0.0.1:6589,server,nowait \
     -qmp unix:$B/qmp.sock,server,nowait -netdev user,id=n0 -device virtio-net-pci,netdev=n0 </dev/null >$B/qemu-boot.log 2>&1 &
   q=$!; sleep 3; t=0
-  while [ $t -lt 300 ]; do echo 'echo DSH_OK' | timeout 3 socat - TCP:127.0.0.1:6589 2>/dev/null | grep -q DSH_OK && break; sleep 5; t=$((t+5)); done
-  out=$(printf '%s\n' 'while systemctl is-system-running 2>/dev/null | grep -q starting; do sleep 2; done; systemd-analyze; systemd-analyze blame | head -8; sleep 60; echo IDLE; free -m; ps -eo rss=,comm= --sort=-rss | head -12; echo DONE_MARK' | timeout 400 socat -t 400 - TCP:127.0.0.1:6589 2>&1 | sed '/DONE_MARK/q')
+  while [ $t -lt 300 ]; do { echo; sleep 1; echo 'echo DSH_$((40+2))'; sleep 4; } | timeout 8 socat - TCP:127.0.0.1:6589 2>/dev/null | grep -q DSH_42 && break; sleep 5; t=$((t+5)); done
+  out=$({ printf '%s\n' 'while systemctl is-system-running 2>/dev/null | grep -q starting; do sleep 2; done; systemd-analyze; systemd-analyze blame | head -8; sleep 60; echo IDLE; free -m; ps -eo rss=,comm= --sort=-rss | head -12; echo DONE_$((1+1))_MARK'; sleep 240; } | timeout 240 socat - TCP:127.0.0.1:6589 2>&1 | sed 's/\x1b\[[0-9;?]*[a-zA-Z]//g' | sed -n '/^Startup finished/,/^DONE_2_MARK/p' | sed '/DONE_2_MARK/q')
   log "---- installed boot run $run ----"; log "$out"
   if [ $run = 1 ]; then
     sudo -n chmod 666 $B/qmp.sock

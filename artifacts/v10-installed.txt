@@ -1,0 +1,17 @@
+install start 2026-12-02 14:08:38 JST
+install ok=1 t=290s
+[   43.995570] sh[917]: autoinstall: copying filesystem...
+autoinstall: INSTALL_OK target=/dev/vda efi=1 mode=erase
+[  286.959479] sh[917]: autoinstall: INSTALL_OK target=/dev/vda efi=1 mode=erase
+autoinstall: poweroff requested
+[  286.978768] sh[917]: autoinstall: poweroff requested
+6.4G	/tmp/tmp.Bb3DiEdKjI
+---- installed boot run 1 ----
+
+shot v10-installed-desktop.png
+---- installed boot run 2 ----
+
+6.4G	/tmp/tmp.6yuMUs5EhA
+---- installed boot run 1 ----
+
+shot v10-installed-desktop.png

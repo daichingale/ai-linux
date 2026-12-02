@@ -1,0 +1,42 @@
+>     echo X_OK up=$(cut -d. -f1 /proc/uptime)
+>     echo ASSISTANT_UP up=$(cut -d. -f1 /proc/uptime)
+> echo "AI_ASSISTANT_IDLE_RSS_KB: $asst_kb"
+> echo "AI_ASSISTANT_DAEMON_RSS_KB: $daemon_kb"
+> echo "AI_ASSISTANT_GUI_RSS_KB: $gui_kb"
+> echo "AI_ASSISTANT_PY_RSS_KB: $py_kb"
+>     print("rules %r: %.3fms" % (t, (b-a)*1000))
+X_OK up=48
+ASSISTANT_UP up=59
+AI_ASSISTANT_IDLE_RSS_KB: 6136
+AI_ASSISTANT_DAEMON_RSS_KB: 6136
+AI_ASSISTANT_GUI_RSS_KB: 0
+AI_ASSISTANT_PY_RSS_KB: 0
+Startup finished in 9.586s (kernel) + 32.476s (userspace) = 42.063s 
+graphical.target reached after 30.536s in userspace.
+HOTKEY_TOGGLE: 5.227s ok=1
+rules "音量を30%に���て": 0.929ms
+rules "この動画をmp4にして": 0.709ms
+rules "Firefox��開��て": 0.419ms
+rules "履�������探�����": 0.245ms
+rules "画面全��のスクリ�����������������撮って": 0.371ms
+rules "��ークモ���ド��し��": 0.276ms
+COLD_START: 2.664s ok=1
+Mem:            3921         923        2646          37         700        2997
+VOICE_tts1 136.18s: 明��の午前10時から会議室で打ち合わせをします。資料は共有フォルダに入れておいてください。
+VOICE_tts2 122.89s: 音量を30%にして、それからダウンロードフォルダの pdfを探して��
+���モリ 4GB / おすすめ: base-q5_1
+CHANNEL_SIG_OK
+{"version": "1.0.1-test", "bundle": "ai-linux-components-1.0.1-test.tar.gz", "notes": "AI入りLinux 1.0.1-test の部品(アシスタント・���声入力・アプリとアップデート・カタログ)。署名と SHA-256 を確認してから入れ替���ます。"}
+{"version": "1.0.0-test", "commit": "ec92e6d"}
+{"version": "1.0.1-test", "commit": "b2e68c7"}
+{"version": "1.0.0-test", "commit": "ec92e6d"}
+LAUNCH libreoffice-writer ok=1 2s
+LAUNCH libreoffice-calc ok=1 2s
+> e=$(date +%s); echo "LAUNCH mscore3 ok=$ok $((e-s))s"; wmctrl -l | tail -3
+LAUNCH mscore3 ok=1 6s
+> e=$(date +%s); echo "LAUNCH audacity ok=$ok $((e-s))s"; wmctrl -l | tail -3
+LAUNCH audacity ok=1 6s
+LAUNCH markdown-pocket ok=1 5s
+LAUNCH jinkei-edit ok=1 33s
+LAUNCH wavestudio ok=1 9s
+LAUNCH ai-linux-webapp-frameforge ok=1 7s
