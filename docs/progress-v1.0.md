@@ -67,3 +67,8 @@
   v1.0 で増えたサービスは起動経路に無い(更新タイマーは OnBootSec=15min/25min、ライブでは Condition で止まる)。
   重いのは live-config 約 21s(ライブ専用、v0.9 と同じ)と blueman-mechanism 約 8s(multi-user.target の直前)。
 - 対策(build4): blueman-mechanism を常時起動から外す(D-Bus で必要時起動)、print-applet を自動起動しない、更新通知もライブでは動かさない。
+
+## 状況 (2026-12-02 13:15 Asia/Tokyo)
+- build4 成功(logs-v10/build4.log): blueman-mechanism 無効、print-applet 非表示、マイク表示修正、Firefox policies 入り。
+  SHA-256 fe7694a9f426e6746f70f93894e185fbd42e260c3eb671ae9a5b6e697c7abb55
+- 次: qemu-v08-measure(同条件の起動時間)→ qemu-v10-verify → qemu-v10-installed.sh → 分割・リリース。
