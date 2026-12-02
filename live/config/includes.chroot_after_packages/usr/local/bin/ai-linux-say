@@ -1,0 +1,15 @@
+#!/bin/sh
+# AI の返事を読み上げる(Open JTalk、オフライン)。設定: ~/.config/ai-linux/voice.json の "tts": true
+# 使い方: ai-linux-say "文章"   /  echo 文章 | ai-linux-say
+set -e
+TEXT="${1:-$(cat)}"
+[ -n "$TEXT" ] || exit 0
+DIC=/var/lib/mecab/dic/open-jtalk/naist-jdic
+VOICE=/usr/share/hts-voice/nitech-jp-atr503-m001/nitech_jp_atr503_m001.htsvoice
+command -v open_jtalk >/dev/null 2>&1 && [ -f "$VOICE" ] || { echo "Open JTalk が入っていません" >&2; exit 1; }
+OUT="${XDG_RUNTIME_DIR:-/tmp}/ai-linux-say-$$.wav"
+trap 'rm -f "$OUT"' EXIT
+# 前の読み上げは止める
+pkill -f "paplay .*ai-linux-say-" 2>/dev/null || true
+printf '%s\n' "$TEXT" | tr '\n' ' ' | open_jtalk -x "$DIC" -m "$VOICE" -r 1.1 -ow "$OUT"
+paplay "$OUT" 2>/dev/null || aplay -q "$OUT"

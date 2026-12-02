@@ -35,6 +35,12 @@ pub struct Choice {
     pub reason: String,
     pub alt_model: String,
     pub need_pull: bool,
+    /// 音声入力(whisper.cpp)に勧めるモデル。同梱は base-q5_1、他はアプリとアップデートから取得
+    #[serde(default)]
+    pub voice_model: String,
+    /// メモリに余裕がある機種に勧める、より賢い LLM(ダウンロード)
+    #[serde(default)]
+    pub upgrade_llm: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -183,6 +189,11 @@ pub fn probe_hardware() -> Hardware {
     }
 }
 
+/// 音声モデルの目安: 7GB 未満は base(同梱)、8GB 級は small、14GB 以上は large-v3-turbo。
+pub fn voice_model_for(mem_gb: u64) -> &'static str {
+    if mem_gb >= 14 { "large-v3-turbo-q5_0" } else if mem_gb >= 7 { "small-q5_1" } else { "base-q5_1" }
+}
+
 /// 同梱は qwen2.5:3b。1.5b はネットで取る必要があるので、弱い機種では推奨しつつフォールバックする。
 pub fn choose(hw: &Hardware, installed: &[String]) -> Choice {
     let mut c = Choice {
@@ -195,6 +206,8 @@ pub fn choose(hw: &Hardware, installed: &[String]) -> Choice {
         reason: String::new(),
         alt_model: "qwen2.5:1.5b".into(),
         need_pull: false,
+        voice_model: voice_model_for(hw.mem_gb).into(),
+        upgrade_llm: if hw.mem_gb >= 14 && hw.avx2 { "qwen2.5:7b".into() } else { String::new() },
     };
     let weak = hw.mem_gb < 6 || !hw.avx2;
     if weak {

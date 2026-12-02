@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=AIに話しかける
+Comment=声でAIアシスタントに頼みます (Super+Shift+V)。この PC の中だけで文字にします
+Exec=ai-voice command
+Icon=audio-input-microphone
+Terminal=false
+Categories=Utility;Accessibility;
+StartupNotify=false

@@ -1,5 +1,5 @@
 [workspace]
-members = [".", "daemon", "research-core", "research", "tools-core"]
+members = [".", "daemon", "research-core", "research", "tools-core", "voice"]
 resolver = "2"
 
 [package]

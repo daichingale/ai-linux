@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=音声入力
+Comment=話した言葉を今のアプリに入力します (Super+V)。この PC の中だけで文字にします
+Exec=ai-voice dictate
+Icon=audio-input-microphone
+Terminal=false
+Categories=Utility;Accessibility;
+StartupNotify=false

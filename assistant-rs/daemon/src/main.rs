@@ -120,6 +120,16 @@ fn activate_action(name: &str) {
     }
 }
 
+fn ask_gui(text: &str) {
+    if name_has_owner(GUI_ID) {
+        let params: Vec<Variant> = vec![text.to_variant()];
+        if call_gui("ActivateAction", &("ask", params, platform_data()).to_variant()) {
+            return;
+        }
+    }
+    spawn_gui(&["--ask", text]);
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.iter().any(|a| a == "--help" || a == "-h") {
@@ -143,6 +153,12 @@ fn main() {
             action.connect_activate(move |_, _| activate_action(&name_s));
             app.add_action(&action);
         }
+        // 音声入力(ai-voice command)から文を受け取り、GUI に渡す
+        let ask = gio::SimpleAction::new("ask", Some(VariantTy::STRING));
+        ask.connect_activate(|_, p| {
+            if let Some(text) = p.and_then(|v| v.str()) { ask_gui(text); }
+        });
+        app.add_action(&ask);
     });
 
     app.connect_activate(|_| {

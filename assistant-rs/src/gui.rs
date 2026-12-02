@@ -9,6 +9,31 @@ use gtk::{Application, ApplicationWindow, Orientation};
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::mpsc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Mutex;
+
+/// 音声入力から来た頼みごと。返事を読み上げる(設定でオンのとき)目印にする。
+static VOICE_PENDING: AtomicBool = AtomicBool::new(false);
+static INITIAL_ASK: Mutex<Option<String>> = Mutex::new(None);
+
+pub fn set_initial_ask(text: String) {
+    if let Ok(mut g) = INITIAL_ASK.lock() { *g = Some(text); }
+}
+
+fn tts_enabled() -> bool {
+    let base = std::env::var_os("XDG_CONFIG_HOME").map(std::path::PathBuf::from).unwrap_or_else(|| {
+        std::env::var_os("HOME").map(std::path::PathBuf::from).unwrap_or_default().join(".config")
+    });
+    std::fs::read_to_string(base.join("ai-linux/voice.json")).ok()
+        .and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok())
+        .and_then(|v| v.get("tts").and_then(|b| b.as_bool())).unwrap_or(false)
+}
+
+fn speak(text: &str) {
+    let t: String = text.chars().filter(|c| !matches!(c, '*' | '#' | '`')).take(400).collect();
+    if t.trim().is_empty() { return; }
+    let _ = std::process::Command::new("/usr/local/bin/ai-linux-say").arg(t).stdin(std::process::Stdio::null()).spawn();
+}
 
 pub const APP_ID: &str = "jp.ailinux.Assistant.Gui";
 
@@ -167,8 +192,15 @@ fn build_window(app: &Application, ui_tx: glib::Sender<UiMsg>) -> Widgets {
         let _ = widgets_tx.send(UiMsg::Append { tag: None, text: format!("{text}\n") });
         let _ = widgets_tx.send(UiMsg::Append { tag: Some("ai".into()), text: "AI: ".into() });
         let ui_tx = widgets_tx.clone();
+        let voice = VOICE_PENDING.swap(false, Ordering::SeqCst);
         std::thread::spawn(move || {
-            let on_token = |t: &str| { let _ = ui_tx.send(UiMsg::Append { tag: None, text: t.to_string() }); };
+            let reply = std::sync::Arc::new(Mutex::new(String::new()));
+            let reply_t = reply.clone();
+            let ui_tok = ui_tx.clone();
+            let on_token = move |t: &str| {
+                if let Ok(mut r) = reply_t.lock() { r.push_str(t); }
+                let _ = ui_tok.send(UiMsg::Append { tag: None, text: t.to_string() });
+            };
             let ui_tool = ui_tx.clone();
             let on_tool = move |name: &str, args: &serde_json::Value, result: &str| {
                 let short = if result.len() < 400 { result.to_string() } else { format!("{} …", result.chars().take(400).collect::<String>()) };
@@ -185,6 +217,9 @@ fn build_window(app: &Application, ui_tx: glib::Sender<UiMsg>) -> Widgets {
             match agent.ask(&text) {
                 Ok(_) => {}
                 Err(e) => { let _ = ui_tx.send(UiMsg::Append { tag: None, text: format!("\n[エラー] {e}\n") }); }
+            }
+            if voice && tts_enabled() {
+                if let Ok(r) = reply.lock() { speak(&r); }
             }
             let _ = ui_tx.send(UiMsg::Done);
         });
@@ -248,6 +283,13 @@ pub fn run(show: bool, ime: bool, panel: bool, setup: bool) -> i32 {
                 action.connect_activate(move |_, _| handle_action(&app_c, &state_c, &name_s));
                 app.add_action(&action);
             }
+            let ask = gio::SimpleAction::new("ask", Some(glib::VariantTy::STRING));
+            let app_c = app.clone();
+            let state_c = state.clone();
+            ask.connect_activate(move |_, p| {
+                if let Some(t) = p.and_then(|v| v.str()) { ask_from_voice(&app_c, &state_c, t); }
+            });
+            app.add_action(&ask);
         }
     });
 
@@ -285,6 +327,11 @@ pub fn run(show: bool, ime: bool, panel: bool, setup: bool) -> i32 {
                 w.entry.emit_activate();
             }
         });
+    }
+    if let Some(t) = INITIAL_ASK.lock().ok().and_then(|mut g| g.take()) {
+        let state = state.clone();
+        let app_c = app.clone();
+        glib::idle_add_local_once(move || ask_from_voice(&app_c, &state, &t));
     }
     if ime {
         let state = state.clone();
@@ -329,6 +376,18 @@ fn show_win_ref(win: &ApplicationWindow, entry: &gtk::Entry) {
     win.show_all();
     win.present();
     entry.grab_focus();
+}
+
+/// 音声で聞き取った文を、入力欄に入れて送る(通常の入力と同じ確認の流れ)。
+fn ask_from_voice(app: &Application, state: &Rc<RefCell<AppState>>, text: &str) {
+    ensure_window(app, state);
+    if let Some(w) = state.borrow().win.as_ref() {
+        show_win_ref(&w.win, &w.entry);
+        if w.busy { w.entry.set_text(text); return; }
+        VOICE_PENDING.store(true, Ordering::SeqCst);
+        w.entry.set_text(text);
+        w.entry.emit_activate();
+    }
 }
 
 fn handle_action(app: &Application, state: &Rc<RefCell<AppState>>, name: &str) {
