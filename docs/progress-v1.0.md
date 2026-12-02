@@ -1,6 +1,6 @@
 # v1.0 進捗メモ
 
-最終更新: 2026-12-02 11:10 (Asia/Tokyo)
+最終更新: 2026-12-02 11:45 (Asia/Tokyo)
 
 目標: 毎日使うメインPC(「Macを超える」)。音声入力・基本ライブラリ同梱・アプリとアップデートのセンター・
 日本語入力の予測・楽譜/波形編集/Office・利用者自作アプリの取り込み。
@@ -18,9 +18,9 @@
 
 ## マイルストーン
 - [x] M1 音声入力(ai-voice、Super+V 口述 / Super+Shift+V AIに話す、マイク表示、読み上げ)
-- [ ] M2 同梱ライブラリ(LibreOffice、MuseScore、python3-venv 等)・IME 調整
-- [ ] M3 アプリとアップデート(ai-appcenter、背景ダウンロード、スナップショット、apt 取り消し、部品チャネル、モデル)
-- [ ] M4 自作アプリの取り込み
+- [x] M2 同梱ライブラリ(LibreOffice、MuseScore、python3-venv 等)・IME 調整
+- [x] M3 アプリとアップデート(ai-appcenter、背景ダウンロード、スナップショット、apt 取り消し、部品チャネル、モデル)
+- [x] M4 自作アプリの取り込み
 - [ ] M5 ISO ビルド、QEMU 測定、スクリーンショット
 - [ ] M6 リリース v1.0-test
 
@@ -31,3 +31,19 @@
   署名鍵: 秘密鍵は /workspace/ai-linux-keys/gnupg(git 外・パスフレーズなし)、公開鍵は usr/share/keyrings/ai-linux-release.gpg。
 - 次: ai-appcenter(GTK, workspace に追加)、更新タイマーと通知、パッケージ追加(LibreOffice、musescore3、python3-venv、git、libgomp1、open-jtalk 一式)、
   Mozc 調整、自作アプリの取り込み(調査結果は最終報告の表)、build.sh、ISO ビルド、QEMU 測定、リリース。
+
+## 状況 (2026-12-02 11:45 Asia/Tokyo)
+- M2: `live/config/package-lists/mainpc.list.chroot`(LibreOffice Writer/Calc/Impress + ja + gtk3、musescore3 + small 音源、python3-venv/pip、git、
+  GStreamer good/bad、libgomp1、Open JTalk 一式、mozc-utils-gui、GL/EGL)。Mozc: 予測候補 9、日付/計算/変換候補、Wikipedia 見出し語 6 万語を追加、
+  fcitx5 で 変換=日本語 / 無変換=英数。
+- M3: `ai-appcenter`(アプリ / アップデート / モデル / AI入りLinux)、`data/catalog.json`、`「〇〇入れて」`(fast_cmds の catalog 経路)、
+  タイマー `ai-linux-update-download.timer`(system, インストール後のみ)と `ai-linux-update-notify.timer`(user)、apt のキャッシュ保持。
+  状態ファイルは `/var/cache/ai-linux/updates/status.json`(利用者も読める)。ダウンロードした音声モデルは `/var/lib/ai-linux-models/whisper`。
+- 更新チャネル: `/etc/ai-linux/update-channel.conf` の URL=https://github.com/daichingale/ai-linux-updates/releases/latest/download。
+  束は `scripts/make-update-bundle.sh <版> <出力先>`(署名は /workspace/ai-linux-keys/gnupg、git 外)。`cache/channel/1.0.0-test` に公開用一式を作成済み。
+  公開リポジトリ ai-linux-updates の作成は利用者の承認待ち(未作成)。
+- M4: `scripts/fetch-userapps.sh`(markdown-pocket 7.5MB, jinkei 11MB, wavestudio 212KB, frameforge 160KB を同梱)。ウェブ版の起動項目: スマブラ確定反撃(Vercel)、
+  Kanade、ScoreForge OMR(読み取りサーバーが別に必要)、QRDrop(スマホが同じ URL を開くのでオンライン)。DrillForge はビルド成功(47MB, tar.gz 23MB)、
+  カタログの kind=download(チャネルの apps リリースから取得、SHA-256 固定)。rogix-abyss / waiwai-call は見送り。
+- M5: ISO ビルド中(logs-v10/build3.log)。live/cache/bootstrap が壊れていた(空ディレクトリ欠落)ので消して作り直し。
+  検証は `scripts/qemu-v10-verify.py --iso out/ai-linux-amd64.hybrid.iso --tag v10-live`。
