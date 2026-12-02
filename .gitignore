@@ -38,3 +38,7 @@ live/config/includes.chroot_after_packages/usr/share/plank/
 live/config/includes.chroot_after_packages/usr/share/icons/WhiteSur/
 live/config/includes.chroot_after_packages/usr/share/icons/WhiteSur-dark/
 assistant-rs/target/
+third_party-src/
+logs-v10/
+live/config/includes.chroot_after_packages/usr/lib/ai-linux/whisper/
+live/config/includes.chroot_after_packages/usr/lib/ai-linux/userapps/
