@@ -1,6 +1,6 @@
 # v1.0 進捗メモ
 
-最終更新: 2026-12-02 14:55 (Asia/Tokyo)
+最終更新: 2026-12-02 15:05 (Asia/Tokyo)
 
 目標: 毎日使うメインPC(「Macを超える」)。音声入力・基本ライブラリ同梱・アプリとアップデートのセンター・
 日本語入力の予測・楽譜/波形編集/Office・利用者自作アプリの取り込み。
@@ -21,8 +21,8 @@
 - [x] M2 同梱ライブラリ(LibreOffice、MuseScore、python3-venv 等)・IME 調整
 - [x] M3 アプリとアップデート(ai-appcenter、背景ダウンロード、スナップショット、apt 取り消し、部品チャネル、モデル)
 - [x] M4 自作アプリの取り込み
-- [ ] M5 ISO ビルド、QEMU 測定、スクリーンショット
-- [ ] M6 リリース v1.0-test
+- [x] M5 ISO ビルド、QEMU 測定、スクリーンショット
+- [x] M6 リリース v1.0-test
 
 ## 状況 (2026-12-02 11:20 Asia/Tokyo)
 - M1 済み(コミット済み): ai-voice、ask アクション、ai-linux-say、ショートカット、hwprobe の voice_model/upgrade_llm。
@@ -98,3 +98,7 @@
   - v0.9 は 23.635s(10.061 + 13.573)、graphical.target 12.000s → 約 3.5〜4s 短い。
   - アイドル(起動 60 秒後): used 898〜899MB / 3915MB(available 3016MB)。上位 Xorg 107MB、mozc_server 98MB、xfce4-session 83MB、blueman-applet 67MB。
 - 既知: インストール後もデスクトップに「PCにインストール」アイコンが残る(v0.9 から同じ)。
+
+## リリース (2026-12-02 15:05 Asia/Tokyo)
+- [x] M5 / [x] M6: GitHub リリース v1.0-test(プレリリース) https://github.com/daichingale/ai-linux/releases/tag/v1.0-test
+  part0/part1/part2、.sha256、AI-Linux-USB-Writer.exe(v0.9 と同じ)、画面 3 枚。公開リポジトリ ai-linux-updates は未作成(利用者の承認待ち)。
