@@ -78,9 +78,11 @@ pub fn choose_model(cfg: &VoiceConfig, mem_gb: u64, dirs: &[&Path]) -> Option<(S
     best.or_else(|| MODELS.iter().find_map(|m| model_path_in(dirs, m.name).map(|p| (m.name.to_string(), p))))
 }
 
-/// 機種に勧めるモデル(未導入でも返す)
+/// 機種に勧めるモデル(未導入でも返す)。実測(docs/progress-v1.0.md)では small は base より良くならなかったので、
+/// 8GB 級は同梱の base のまま、14GB 以上だけ large-v3-turbo を勧める。
 pub fn recommended_model(mem_gb: u64) -> &'static ModelInfo {
-    MODELS.iter().filter(|m| mem_gb >= m.min_mem_gb).last().unwrap_or(&MODELS[0])
+    let name = ai_linux_tools::hwprobe::voice_model_for(mem_gb);
+    MODELS.iter().find(|m| m.name == name).unwrap_or(&MODELS[0])
 }
 
 pub fn rms(frame: &[i16]) -> f32 {
@@ -231,7 +233,7 @@ mod tests {
     #[test]
     fn model_choice_by_memory() {
         assert_eq!(recommended_model(4).name, "base-q5_1");
-        assert_eq!(recommended_model(8).name, "small-q5_1");
+        assert_eq!(recommended_model(8).name, "base-q5_1");
         assert_eq!(recommended_model(16).name, "large-v3-turbo-q5_0");
         let d = std::env::temp_dir().join(format!("aivoice-{}", std::process::id()));
         std::fs::create_dir_all(&d).unwrap();

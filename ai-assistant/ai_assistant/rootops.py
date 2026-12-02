@@ -7,6 +7,12 @@
   apt-update | apt-upgrade | apt-simulate [pkg] | apt-install <pkg> | flatpak-update | flatpak-install <id>
   pending-set <snapshot-id>      更新後の健全性チェックを予約(再起動後に失敗したら自動で戻す)
   pending-clear | health-run | boot-rollback
+  (v1.0) updates-download          更新の確認と事前ダウンロード(適用はしない。タイマーから)
+         updates-status            ダウンロード済みの更新一覧(JSON)
+         updates-apply             更新前スナップショット → 健全性チェック予約 → 適用 → 履歴
+         apt-undo-plan | apt-undo  直前の apt 操作(更新・追加)の取り消し計画/実行(キャッシュの旧版へ戻す)
+         whisper-pull <name>       音声モデルの取得(URL と SHA-256 は固定)
+         component-apply <file> | component-rollback | component-status   AI入りLinux 部品の署名つき更新
 
 呼び出し元のGUIが必ず確認ダイアログを出してから sudo で起動する。ここでも引数の形式は再検証する。
 """
@@ -348,6 +354,261 @@ def clean_caches(run: Runner = _run) -> List[str]:
     return out
 
 
+# ---- v1.0: 背景ダウンロード・適用・取り消し ------------------------------------------
+UPD_DIR = "updates"
+APT_HISTORY = os.environ.get("AI_LINUX_APT_HISTORY", "/var/log/apt/history.log")
+APT_ARCHIVES = os.environ.get("AI_LINUX_APT_ARCHIVES", "/var/cache/apt/archives")
+INST_RE = re.compile(r"Inst (\S+) (?:\[([^\]]+)\] )?\((\S+) ([^)]*)\)")
+
+
+def _write_json(path: str, data) -> None:
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=1)
+    os.chmod(tmp, 0o644)
+    os.replace(tmp, path)
+
+
+def parse_simulate(out: str) -> List[dict]:
+    pk = []
+    for line in out.splitlines():
+        m = INST_RE.match(line.strip())
+        if m:
+            name, cur, new, rest = m.groups()
+            pk.append({"name": name, "current": cur or "", "new": new, "security": "-security" in rest or "Debian-Security" in rest})
+    return pk
+
+
+def updates_download(run: Runner = _run) -> dict:
+    rc, o = run(["apt-get", "update"], 1200)
+    st = {"checked": time.strftime("%Y-%m-%d %H:%M:%S"), "ok": rc == 0, "packages": [], "downloaded": False, "flatpak": []}
+    if rc == 0:
+        rc, o = run(["apt-get", "-s", "dist-upgrade", "--no-install-recommends"])
+        st["packages"] = parse_simulate(o) if rc == 0 else []
+        if st["packages"]:
+            rc, o = run(["apt-get", "-d", "-y", "dist-upgrade", "--no-install-recommends"], 3600)
+            st["downloaded"] = rc == 0
+        rc, o = run(["flatpak", "remote-ls", "--updates", "--system", "--columns=application"])
+        st["flatpak"] = [l.strip() for l in o.splitlines() if rc == 0 and FLATPAK_RE.match(l.strip())]
+    else:
+        st["error"] = o[-300:]
+    _write_json(_p(UPD_DIR, "status.json"), st)
+    return st
+
+
+def updates_status() -> dict:
+    try:
+        return json.load(open(_p(UPD_DIR, "status.json"), encoding="utf-8"))
+    except (OSError, ValueError):
+        return {"checked": None, "packages": [], "flatpak": []}
+
+
+def updates_apply(run: Runner = _run) -> dict:
+    snap = snapshot_create("更新前の自動保存", run)
+    pending_set(snap["id"])
+    before = pkg_state(run)["packages"]
+    rc, o = run(["apt-get", "-y", "dist-upgrade", "--no-install-recommends", "-o", "Dpkg::Options::=--force-confold"], 3600)
+    notes = [f"apt rc={rc}"]
+    rc2, o2 = run(["flatpak", "update", "-y", "--noninteractive", "--system"], 3600)
+    notes.append(f"flatpak rc={rc2}")
+    after = pkg_state(run)["packages"]
+    changed = [{"name": p, "old": before.get(p, ""), "new": v} for p, v in sorted(after.items()) if before.get(p) != v]
+    rec = {"ts": time.strftime("%Y-%m-%d %H:%M:%S"), "snapshot": snap["id"], "changed": changed, "rc": rc}
+    os.makedirs(_p(UPD_DIR), exist_ok=True)
+    with open(_p(UPD_DIR, "history.jsonl"), "a", encoding="utf-8") as f:
+        f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    st = updates_status()
+    st["packages"], st["downloaded"], st["applied"] = [], False, rec["ts"]
+    _write_json(_p(UPD_DIR, "status.json"), st)
+    kernel = any(c["name"].startswith("linux-image") for c in changed)
+    return {"snapshot": snap["id"], "changed": len(changed), "notes": notes, "reboot_recommended": kernel or rc != 0, "tail": o[-800:]}
+
+
+def _parse_history(text: str) -> List[dict]:
+    """apt の history.log を取引ごとに分ける。Upgrade/Install/Remove の (旧, 新) を取り出す。"""
+    out, cur = [], None
+    for line in text.splitlines():
+        if line.startswith("Start-Date:"):
+            cur = {"date": line.split(":", 1)[1].strip(), "upgrade": [], "install": [], "remove": [], "cmd": ""}
+        elif cur is None:
+            continue
+        elif line.startswith("Commandline:"):
+            cur["cmd"] = line.split(":", 1)[1].strip()
+        elif line.startswith(("Upgrade:", "Install:", "Remove:", "Purge:", "Downgrade:")):
+            key = line.split(":", 1)[0].lower()
+            body = line.split(":", 1)[1]
+            for m in re.finditer(r"([a-z0-9][a-z0-9+.-]*)(?::[a-z0-9]+)? \(([^)]*)\)", body):
+                vers = [v.strip() for v in m.group(2).split(",")]
+                ent = {"name": m.group(1), "versions": [v for v in vers if v != "automatic"], "auto": "automatic" in vers}
+                k = {"upgrade": "upgrade", "downgrade": "upgrade", "install": "install"}.get(key, "remove")
+                cur[k].append(ent)
+        elif line.startswith("End-Date:"):
+            out.append(cur)
+            cur = None
+    return out
+
+
+def _cached_deb(name: str, version: str) -> bool:
+    ver = version.replace(":", "%3a")
+    try:
+        return any(f.startswith(f"{name}_{ver}_") and f.endswith(".deb") for f in os.listdir(APT_ARCHIVES))
+    except OSError:
+        return False
+
+
+def apt_undo_plan() -> dict:
+    try:
+        text = open(APT_HISTORY, encoding="utf-8", errors="replace").read()
+    except OSError:
+        return {"ok": False, "reason": "apt の履歴がありません"}
+    tx = [t for t in _parse_history(text) if t["upgrade"] or t["install"]]
+    if not tx:
+        return {"ok": False, "reason": "取り消せる apt の操作がありません"}
+    t = tx[-1]
+    down, missing = [], []
+    for e in t["upgrade"]:
+        if len(e["versions"]) >= 2 and PKG_RE.match(e["name"]):
+            old = e["versions"][0]
+            (down if _cached_deb(e["name"], old) else missing).append(f"{e['name']}={old}")
+    remove = [e["name"] for e in t["install"] if PKG_RE.match(e["name"]) and not e["name"].startswith("linux-image")]
+    return {"ok": bool(down or remove), "date": t["date"], "cmd": t["cmd"][:200], "downgrade": down, "remove": remove,
+            "missing": missing, "note": "古いカーネルは自動で残るので、起動メニューの「詳細」からも前のカーネルで起動できます"}
+
+
+def apt_undo(run: Runner = _run) -> dict:
+    plan = apt_undo_plan()
+    if not plan.get("ok"):
+        return plan
+    snap = snapshot_create(f"取り消し前の自動保存({plan['date']})", run, prune=False)
+    notes = []
+    if plan["downgrade"]:
+        rc, o = run(["apt-get", "install", "-y", "--allow-downgrades", "--no-install-recommends", "--no-download"] + plan["downgrade"])
+        notes.append(f"旧版へ戻す rc={rc}")
+    if plan["remove"]:
+        rc, o = run(["apt-get", "remove", "-y"] + plan["remove"])
+        notes.append(f"追加分を外す rc={rc}")
+    return {"ok": True, "snapshot": snap["id"], "notes": notes, "plan": plan}
+
+
+# ---- 音声モデル ------------------------------------------------------------------
+WHISPER_MODELS = {
+    "base-q5_1": (59707625, "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898"),
+    "small-q5_1": (190085487, "ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb"),
+    "large-v3-turbo-q5_0": (574041195, "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2"),
+}
+WHISPER_URL = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-{}.bin"
+WHISPER_DIR = os.environ.get("AI_LINUX_WHISPER_DIR", "/var/lib/ai-linux/models/whisper")
+
+
+def _sha256(path: str) -> str:
+    import hashlib
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for b in iter(lambda: f.read(1 << 20), b""):
+            h.update(b)
+    return h.hexdigest()
+
+
+def whisper_pull(name: str, run: Runner = _run) -> dict:
+    if name not in WHISPER_MODELS:
+        raise ValueError("不明な音声モデル")
+    size, sha = WHISPER_MODELS[name]
+    os.makedirs(WHISPER_DIR, mode=0o755, exist_ok=True)
+    dst = os.path.join(WHISPER_DIR, f"ggml-{name}.bin")
+    part = dst + ".part"
+    rc, o = run(["curl", "-fL", "--retry", "3", "-C", "-", "-o", part, WHISPER_URL.format(name)], 7200)
+    if rc != 0:
+        return {"ok": False, "error": o[-300:]}
+    got = _sha256(part)
+    if got != sha:
+        os.remove(part)
+        return {"ok": False, "error": f"SHA-256 が一致しません({got[:12]}…)。破損または改ざんの可能性があるので消しました"}
+    os.chmod(part, 0o644)
+    os.replace(part, dst)
+    return {"ok": True, "path": dst, "bytes": size}
+
+
+# ---- AI入りLinux 部品(GitHub リリース、署名つき)--------------------------------------
+KEYRING = os.environ.get("AI_LINUX_KEYRING", "/usr/share/keyrings/ai-linux-release.gpg")
+COMP_DIR = "components"
+# 部品の束に入れてよい場所(これ以外のパスは拒否)
+COMP_ALLOW = ("usr/local/bin/ai-", "usr/lib/ai-linux/whisper/", "usr/share/ai-linux/catalog.json", "usr/share/ai-linux/components.json")
+
+
+def _comp_members(tf: tarfile.TarFile):
+    for m in tf.getmembers():
+        n = os.path.normpath(m.name)
+        if n.startswith(("/", "..")) or ".." in n.split("/"):
+            raise ValueError(f"不正なパス: {m.name}")
+        if m.isdir():
+            continue
+        if not (m.isfile() and n.startswith(COMP_ALLOW)):
+            raise ValueError(f"許可されていない内容: {m.name}")
+        yield m
+
+
+def component_verify(bundle: str, run: Runner = _run) -> dict:
+    d = os.path.dirname(os.path.abspath(bundle))
+    sums, sig = os.path.join(d, "SHA256SUMS"), os.path.join(d, "SHA256SUMS.sig")
+    if not (os.path.isfile(sums) and os.path.isfile(sig)):
+        raise ValueError("SHA256SUMS と署名がありません")
+    rc, o = run(["gpgv", "--keyring", KEYRING, sig, sums])
+    if rc != 0:
+        raise ValueError("署名を確認できません(公式の鍵で署名されていない)")
+    want = None
+    for line in open(sums, encoding="utf-8"):
+        parts = line.split()
+        if len(parts) == 2 and parts[1].lstrip("*") == os.path.basename(bundle):
+            want = parts[0]
+    if not want or _sha256(bundle) != want:
+        raise ValueError("SHA-256 が一致しません")
+    with tarfile.open(bundle) as tf:
+        names = [m.name for m in _comp_members(tf)]
+    return {"ok": True, "files": names}
+
+
+def component_apply(bundle: str, run: Runner = _run) -> dict:
+    v = component_verify(bundle, run)
+    prev = _p(COMP_DIR, "prev")
+    shutil.rmtree(prev, ignore_errors=True)
+    os.makedirs(prev, mode=0o700)
+    with tarfile.open(bundle) as tf:
+        members = list(_comp_members(tf))
+        for m in members:
+            dst = _host(m.name)
+            if os.path.exists(dst):
+                bk = os.path.join(prev, os.path.normpath(m.name))
+                os.makedirs(os.path.dirname(bk), exist_ok=True)
+                shutil.copy2(dst, bk)
+        _write_json(os.path.join(prev, "files.json"), [m.name for m in members])
+        for m in members:
+            dst = _host(m.name)
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            src = tf.extractfile(m)
+            tmp = dst + ".ai-new"
+            with open(tmp, "wb") as f:
+                shutil.copyfileobj(src, f)
+            os.chmod(tmp, 0o755 if m.mode & 0o111 else 0o644)
+            os.replace(tmp, dst)
+    return {"ok": True, "files": v["files"], "backup": prev}
+
+
+def component_rollback() -> dict:
+    prev = _p(COMP_DIR, "prev")
+    try:
+        files = json.load(open(os.path.join(prev, "files.json"), encoding="utf-8"))
+    except (OSError, ValueError):
+        return {"ok": False, "reason": "戻せる前の版がありません"}
+    restored = 0
+    for n in files:
+        bk = os.path.join(prev, os.path.normpath(n))
+        if os.path.isfile(bk) and os.path.normpath(n).startswith(COMP_ALLOW):
+            shutil.copy2(bk, _host(n))
+            restored += 1
+    return {"ok": True, "restored": restored}
+
+
 def main(argv: List[str], run: Runner = _run) -> int:
     if os.geteuid() != 0 and not os.environ.get("AI_LINUX_TEST"):
         print("root で実行してください", file=sys.stderr)
@@ -397,6 +658,24 @@ def main(argv: List[str], run: Runner = _run) -> int:
             rc, o = run(["flatpak", "install", "-y", "--noninteractive", "--system", "flathub", a[0]])
             print(o[-2000:])
             return rc
+        elif v == "updates-download":
+            print(json.dumps(updates_download(run), ensure_ascii=False))
+        elif v == "updates-status":
+            print(json.dumps(updates_status(), ensure_ascii=False))
+        elif v == "updates-apply":
+            print(json.dumps(updates_apply(run), ensure_ascii=False))
+        elif v == "apt-undo-plan":
+            print(json.dumps(apt_undo_plan(), ensure_ascii=False))
+        elif v == "apt-undo":
+            print(json.dumps(apt_undo(run), ensure_ascii=False))
+        elif v == "whisper-pull" and len(a) == 1:
+            r = whisper_pull(a[0], run)
+            print(json.dumps(r, ensure_ascii=False))
+            return 0 if r.get("ok") else 1
+        elif v == "component-apply" and len(a) == 1 and os.path.isfile(a[0]):
+            print(json.dumps(component_apply(a[0], run), ensure_ascii=False))
+        elif v == "component-rollback":
+            print(json.dumps(component_rollback(), ensure_ascii=False))
         elif v == "pending-set" and len(a) == 1:
             pending_set(a[0])
         elif v == "pending-clear":

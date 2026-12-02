@@ -189,9 +189,9 @@ pub fn probe_hardware() -> Hardware {
     }
 }
 
-/// 音声モデルの目安: 7GB 未満は base(同梱)、8GB 級は small、14GB 以上は large-v3-turbo。
+/// 音声モデルの目安: 14GB 未満は同梱の base、14GB 以上は large-v3-turbo(ダウンロード)。
 pub fn voice_model_for(mem_gb: u64) -> &'static str {
-    if mem_gb >= 14 { "large-v3-turbo-q5_0" } else if mem_gb >= 7 { "small-q5_1" } else { "base-q5_1" }
+    if mem_gb >= 14 { "large-v3-turbo-q5_0" } else { "base-q5_1" }
 }
 
 /// 同梱は qwen2.5:3b。1.5b はネットで取る必要があるので、弱い機種では推奨しつつフォールバックする。
