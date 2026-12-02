@@ -1,0 +1,110 @@
+]104]104root@ai-linux:/# echo SH_OK
+SH_OK
+root@ai-linux:/# export TERM=dumb PAGER=cat SYSTEMD_PAGER=cat; echo STEP_$((2+3)))OK
+STEP_5OK
+root@ai-linux:/# <d'; do sleep 2; done; sleep 5; echo STEP_$((2+3))OK
+STEP_5OK
+root@ai-linux:/# systemd-analyze; echo STEP_$((2+3))OK
+Startup finished in 11.597s (kernel) + 33.653s (userspace) = 45.251s 
+graphical.target reached after 32.005s in userspace.
+STEP_5OK
+root@ai-linux:/# systemd-analyze blame | head -45; echo STEP_$((2+3))OK
+20.014s live-config.service
+ 5.012s dev-sr0.device
+ 3.839s dev-loop0.device
+ 1.859s udisks2.service
+ 1.750s NetworkManager.service
+ 1.602s ai-linux-tlp-defer.service
+ 1.546s systemd-random-seed.service
+ 1.524s user@1000.service
+ 1.480s systemd-udev-trigger.service
+ 1.307s systemd-journald.service
+ 1.304s tlp.service
+ 1.237s systemd-modules-load.service
+  981ms dev-hugepages.mount
+  975ms dev-mqueue.mount
+  967ms run-lock.mount
+  949ms sys-kernel-debug.mount
+  902ms sys-kernel-tracing.mount
+  853ms keyboard-setup.service
+  816ms kmod-static-nodes.service
+  803ms modprobe@configfs.service
+  799ms modprobe@drm.service
+  785ms modprobe@fuse.service
+  785ms modprobe@efi_pstore.service
+  700ms ai-linux-hwprobe.service
+  684ms systemd-remount-fs.service
+  658ms systemd-udev-load-credentials.service
+  657ms polkit.service
+  567ms systemd-logind.service
+  567ms lightdm.service
+  514ms systemd-udevd.service
+  490ms sys-fs-fuse-connections.mount
+  454ms sys-kernel-config.mount
+  444ms plymouth-quit-wait.service
+  430ms systemd-hostnamed.service
+  422ms systemd-binfmt.service
+  382ms systemd-zram-setup@zram0.service
+  353ms systemd-tmpfiles-setup-dev-early.service
+  324ms systemd-tmpfiles-setup.service
+  303ms dbus.service
+  299ms systemd-journal-flush.service
+  298ms systemd-sysctl.service
+  295ms plymouth-start.service
+  260ms systemd-journal-catalog-update.service
+  195ms ai-linux-live-autologin.service
+  182ms systemd-update-done.service
+STEP_5OK
+root@ai-linux:/# <itical-chain graphical.target; echo STEP_$((2+3))OK
+The time when unit became active or started is printed after the "@" character.
+The time the unit took to start is printed after the "+" character.
+
+graphical.target @32.005s
+└─lightdm.service @31.435s +567ms
+  └─systemd-user-sessions.service @31.275s +123ms
+    └─network.target @31.263s
+      └─NetworkManager.service @29.504s +1.750s
+        └─dbus.service @29.157s +303ms
+          └─basic.target @29.059s
+            └─live-config.service @9.028s +20.014s
+              └─systemd-tmpfiles-setup.service @8.643s +324ms
+                └─local-fs.target @8.577s
+                  └─tmp.mount @8.463s +110ms
+                    └─swap.target @8.449s
+                      └─dev-zram0.swap @8.290s +148ms
+                        └─systemd-zram-setup@zram0.service @7.880s +382ms
+                          └─dev-zram0.device @7.840s
+STEP_5OK
+root@ai-linux:/# <e=running --no-legend | wc -l; echo STEP_$((2+3))OK
+16
+STEP_5OK
+root@ai-linux:/# systemctl --user -M user@ list-u<legend 2>/dev/null | head -40; echo STEP_$((2+3))OK
+  init.scope                          loaded active running System and Service Manager
+  dbus.service                        loaded active running D-Bus User Message Bus
+  dconf.service                       loaded active running User preferences database
+  filter-chain.service                loaded active running PipeWire filter chain daemon
+  gpg-agent.service                   loaded active running GnuPG cryptographic agent and passphrase cache
+  gvfs-afc-volume-monitor.service     loaded active running Virtual filesystem service - Apple File Conduit monitor
+  gvfs-daemon.service                 loaded active running Virtual filesystem service
+  gvfs-goa-volume-monitor.service     loaded active running Virtual filesystem service - GNOME Online Accounts monitor
+  gvfs-gphoto2-volume-monitor.service loaded active running Virtual filesystem service - digital camera monitor
+  gvfs-metadata.service               loaded active running Virtual filesystem metadata service
+  gvfs-mtp-volume-monitor.service     loaded active running Virtual filesystem service - Media Transfer Protocol monitor
+  gvfs-udisks2-volume-monitor.service loaded active running Virtual filesystem service - disk device monitor
+  mpris-proxy.service                 loaded active running Bluetooth mpris proxy
+  pipewire-pulse.service              loaded active running PipeWire PulseAudio
+  pipewire.service                    loaded active running PipeWire Multimedia Service
+  wireplumber.service                 loaded active running Multimedia Service Session Manager
+  xdg-permission-store.service        loaded active running sandboxed app permission store
+  xfce4-notifyd.service               loaded active running XFCE notifications service
+  xfconfd.service                     loaded active running Xfce configuration service
+  dbus.socket                         loaded active running D-Bus User Message Bus Socket
+  gpg-agent-browser.socket            loaded active running GnuPG cryptographic agent and passphrase cache (access for web browsers)
+  gpg-agent-extra.socket              loaded active running GnuPG cryptographic agent and passphrase cache (restricted)
+  gpg-agent-ssh.socket                loaded active running GnuPG cryptographic agent (ssh-agent emulation)
+  gpg-agent.socket                    loaded active running GnuPG cryptographic agent and passphrase cache
+  pipewire-pulse.socket               loaded active running PipeWire PulseAudio
+  pipewire.socket                     loaded active running PipeWire Multimedia System Sockets
+STEP_5OK
+root@ai-linux:/# echo BLAME_$((1+1))DONE
+BLAME_2DONE

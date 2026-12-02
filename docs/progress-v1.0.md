@@ -72,3 +72,7 @@
 - build4 成功(logs-v10/build4.log): blueman-mechanism 無効、print-applet 非表示、マイク表示修正、Firefox policies 入り。
   SHA-256 fe7694a9f426e6746f70f93894e185fbd42e260c3eb671ae9a5b6e697c7abb55
 - 次: qemu-v08-measure(同条件の起動時間)→ qemu-v10-verify → qemu-v10-installed.sh → 分割・リリース。
+- build4 の起動(同条件 qemu64): qemu-v08-measure 48.357s(13.622 + 34.735、X_OK up=54、ASSISTANT_UP up=66、常駐 6,092 kB、ホットキー 6.694s)、
+  qemu-blame 45.251s(11.597 + 33.653、graphical.target 32.0s。build3 は 36.2s)。blueman-mechanism が経路から消え、
+  userspace は v0.9 の 36.5s より 2〜3s 短い。kernel 部分(initrd の展開とライブ媒体の検出)は TCG のばらつきで 10〜14s。
+  残りの大物は live-config 約 20s(ライブ専用。インストール後は無い)。`artifacts/v10c-blame.txt`。
