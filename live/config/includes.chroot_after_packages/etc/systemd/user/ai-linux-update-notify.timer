@@ -1,0 +1,9 @@
+[Unit]
+Description=AI入りLinux: 更新の通知(数時間ごと)
+
+[Timer]
+OnBootSec=25min
+OnUnitActiveSec=4h
+
+[Install]
+WantedBy=timers.target

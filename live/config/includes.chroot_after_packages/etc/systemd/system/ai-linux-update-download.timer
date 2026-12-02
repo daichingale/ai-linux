@@ -1,0 +1,11 @@
+[Unit]
+Description=AI入りLinux: 1 日 1 回、更新を背景でダウンロード
+
+[Timer]
+OnBootSec=15min
+OnUnitActiveSec=1d
+RandomizedDelaySec=30min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

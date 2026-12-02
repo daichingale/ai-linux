@@ -38,6 +38,7 @@ class V10(unittest.TestCase):
         rootops.APT_ARCHIVES = os.path.join(self.tmp, "archives")
         os.makedirs(rootops.APT_ARCHIVES)
         rootops.APT_HISTORY = os.path.join(self.tmp, "history.log")
+        rootops.PUBLIC_STATUS = os.path.join(self.tmp, "pub", "status.json")
 
     def test_parse_simulate(self):
         pk = rootops.parse_simulate(SIM)

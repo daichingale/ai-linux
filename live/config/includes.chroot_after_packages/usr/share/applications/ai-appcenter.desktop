@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=App & Updates
+Name[ja]=アプリとアップデート
+Comment=アプリを探して入れる・更新・元に戻す (Super+A)
+Exec=ai-appcenter
+Icon=system-software-install
+Terminal=false
+Categories=System;Settings;PackageManager;
+StartupWMClass=ai-appcenter

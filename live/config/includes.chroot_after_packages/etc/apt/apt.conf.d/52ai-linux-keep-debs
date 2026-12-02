@@ -1,0 +1,4 @@
+// 取り消し(旧版へ戻す)のため、ダウンロードしたパッケージをキャッシュに残す。古いものは autoclean で整理する。
+Binary::apt::APT::Keep-Downloaded-Packages "true";
+APT::Keep-Downloaded-Packages "true";
+APT::Periodic::AutocleanInterval "30";

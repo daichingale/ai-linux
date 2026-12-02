@@ -356,6 +356,8 @@ def clean_caches(run: Runner = _run) -> List[str]:
 
 # ---- v1.0: 背景ダウンロード・適用・取り消し ------------------------------------------
 UPD_DIR = "updates"
+# 一覧は利用者のアプリセンターからも読めるよう、/var/lib/ai-linux(700)の外に置く
+PUBLIC_STATUS = os.environ.get("AI_LINUX_UPDATE_STATUS", "/var/cache/ai-linux/updates/status.json")
 APT_HISTORY = os.environ.get("AI_LINUX_APT_HISTORY", "/var/log/apt/history.log")
 APT_ARCHIVES = os.environ.get("AI_LINUX_APT_ARCHIVES", "/var/cache/apt/archives")
 INST_RE = re.compile(r"Inst (\S+) (?:\[([^\]]+)\] )?\((\S+) ([^)]*)\)")
@@ -393,13 +395,13 @@ def updates_download(run: Runner = _run) -> dict:
         st["flatpak"] = [l.strip() for l in o.splitlines() if rc == 0 and FLATPAK_RE.match(l.strip())]
     else:
         st["error"] = o[-300:]
-    _write_json(_p(UPD_DIR, "status.json"), st)
+    _write_json(PUBLIC_STATUS, st)
     return st
 
 
 def updates_status() -> dict:
     try:
-        return json.load(open(_p(UPD_DIR, "status.json"), encoding="utf-8"))
+        return json.load(open(PUBLIC_STATUS, encoding="utf-8"))
     except (OSError, ValueError):
         return {"checked": None, "packages": [], "flatpak": []}
 
@@ -420,7 +422,7 @@ def updates_apply(run: Runner = _run) -> dict:
         f.write(json.dumps(rec, ensure_ascii=False) + "\n")
     st = updates_status()
     st["packages"], st["downloaded"], st["applied"] = [], False, rec["ts"]
-    _write_json(_p(UPD_DIR, "status.json"), st)
+    _write_json(PUBLIC_STATUS, st)
     kernel = any(c["name"].startswith("linux-image") for c in changed)
     return {"snapshot": snap["id"], "changed": len(changed), "notes": notes, "reboot_recommended": kernel or rc != 0, "tail": o[-800:]}
 

@@ -4,7 +4,7 @@ use crate::proc;
 use crate::request::Request;
 use crate::settings_intent::norm;
 use crate::tools;
-use ai_linux_tools::{backup, filesearch, win_alts};
+use ai_linux_tools::{backup, catalog, filesearch, win_alts};
 use once_cell::sync::Lazy;
 use regex::Regex;
 use crate::regex_cache::{re, re_i};
@@ -70,6 +70,7 @@ fn query_from(text: &str) -> Option<String> {
 pub fn handle(text: &str, mut confirm: impl FnMut(&Request) -> bool) -> Option<String> {
     let t = norm(text);
     if t.is_empty() { return None; }
+    if let Some(msg) = handle_catalog_install(&t, &mut confirm) { return Some(msg); }
     if let Some(msg) = handle_win_alts(&t, &mut confirm) { return Some(msg); }
     if let Some(msg) = handle_content_search(&t) { return Some(msg); }
     if let Some(msg) = handle_backup(&t, &mut confirm) { return Some(msg); }
@@ -104,6 +105,27 @@ pub fn handle(text: &str, mut confirm: impl FnMut(&Request) -> bool) -> Option<S
     None
 }
 
+
+/// 「〇〇入れて」: アプリとアップデートのカタログにあるアプリを、確認のうえ入れる(規則のみ、LLM を使わない)。
+fn handle_catalog_install(t: &str, confirm: &mut impl FnMut(&Request) -> bool) -> Option<String> {
+    if !win_alts::wants_install(t) || t.contains("代わり") { return None; }
+    let cat = catalog::load(None);
+    let app = catalog::find(&cat, t)?;
+    if catalog::is_installed(app) {
+        return Some(format!("{} はもう入っています。アプリメニューか「{}を開いて」で使えます。", app.name, app.name));
+    }
+    let argv = catalog::install_argv(app)?;
+    let cmd = argv.join(" ");
+    let size = if app.size_mb > 0 { format!("(約{}MB のダウンロード)", app.size_mb) } else { String::new() };
+    let req = Request::with_why_changes("install_app", cmd.clone(), vec!["パッケージ変更".into(), "ネットワーク".into()],
+        format!("{} を入れる{size}", app.name), vec![]);
+    let ok = confirm(&req);
+    audit::log_map("confirm", vec![("tool", json!("install_app")), ("command", json!(cmd)), ("app", json!(app.id)),
+        ("decision", json!(if ok { "approved" } else { "denied" }))]);
+    if !ok { return Some(format!("【拒否】{} は入れていません。", app.name)); }
+    let (rc, out) = proc::run(&argv, 3600.0, None);
+    Some(if rc == 0 { format!("{} を入れました。", app.name) } else { format!("{} を入れられませんでした: {}", app.name, out.chars().take(240).collect::<String>()) })
+}
 
 fn handle_win_alts(t: &str, confirm: &mut impl FnMut(&Request) -> bool) -> Option<String> {
     let q = win_alts::extract_query(t)

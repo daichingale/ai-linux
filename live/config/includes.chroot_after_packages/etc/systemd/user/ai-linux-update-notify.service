@@ -1,0 +1,6 @@
+[Unit]
+Description=AI入りLinux: ダウンロード済みの更新を通知
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/ai-appcenter --notify

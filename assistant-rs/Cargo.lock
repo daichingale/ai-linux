@@ -30,6 +30,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "ai-appcenter"
+version = "1.0.0"
+dependencies = [
+ "ai-assistant",
+ "ai-linux-tools",
+ "ai-voice",
+ "gio",
+ "glib",
+ "gtk",
+ "serde_json",
+]
+
+[[package]]
 name = "ai-assistant"
 version = "0.6.0"
 dependencies = [

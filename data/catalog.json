@@ -1,0 +1,409 @@
+{
+ "version": 1,
+ "apps": [
+  {
+   "id": "libreoffice",
+   "name": "LibreOffice(Writer/Calc/Impress)",
+   "category": "オフィス",
+   "desc": "文書・表計算・プレゼン。Word/Excel/PowerPoint のファイルを開いて保存できます",
+   "kind": "bundled",
+   "size_mb": 0,
+   "replaces": "Word / Excel / PowerPoint / Pages / Numbers / Keynote",
+   "apt": "libreoffice-writer",
+   "exec": "libreoffice --writer",
+   "aliases": [
+    "libreoffice",
+    "リブレオフィス",
+    "オフィス",
+    "ワード",
+    "エクセル",
+    "パワポ",
+    "word",
+    "excel"
+   ]
+  },
+  {
+   "id": "musescore3",
+   "name": "MuseScore 3",
+   "category": "音楽",
+   "desc": "楽譜作成。MusicXML / MIDI の読み書き、音源つき再生",
+   "kind": "bundled",
+   "size_mb": 0,
+   "replaces": "Finale / Sibelius",
+   "apt": "musescore3",
+   "exec": "mscore3",
+   "aliases": [
+    "musescore",
+    "ミューズスコア",
+    "楽譜",
+    "finale"
+   ]
+  },
+  {
+   "id": "audacity",
+   "name": "Audacity",
+   "category": "音楽",
+   "desc": "音声の波形編集・録音・ノイズ除去",
+   "kind": "bundled",
+   "size_mb": 0,
+   "replaces": "Audition / 波形編集",
+   "apt": "audacity",
+   "exec": "audacity",
+   "aliases": [
+    "audacity",
+    "オーダシティ",
+    "波形"
+   ]
+  },
+  {
+   "id": "shotcut",
+   "name": "Shotcut",
+   "category": "動画",
+   "desc": "動画編集",
+   "kind": "bundled",
+   "size_mb": 0,
+   "replaces": "Premiere / iMovie",
+   "apt": "shotcut",
+   "exec": "shotcut"
+  },
+  {
+   "id": "handbrake",
+   "name": "HandBrake",
+   "category": "動画",
+   "desc": "動画の変換",
+   "kind": "bundled",
+   "size_mb": 0,
+   "apt": "handbrake",
+   "exec": "ghb"
+  },
+  {
+   "id": "firefox",
+   "name": "Firefox",
+   "category": "ネット",
+   "desc": "ウェブブラウザー",
+   "kind": "bundled",
+   "size_mb": 0,
+   "replaces": "Edge / Safari",
+   "apt": "firefox-esr",
+   "exec": "firefox-esr"
+  },
+  {
+   "id": "simple-scan",
+   "name": "スキャン",
+   "category": "ツール",
+   "desc": "スキャナーで読み取り",
+   "kind": "bundled",
+   "size_mb": 0,
+   "apt": "simple-scan",
+   "exec": "simple-scan"
+  },
+  {
+   "id": "python3",
+   "name": "Python 3 + venv/pip",
+   "category": "開発",
+   "desc": "Python と仮想環境(python3 -m venv)",
+   "kind": "bundled",
+   "size_mb": 0,
+   "apt": "python3-venv"
+  },
+  {
+   "id": "git",
+   "name": "Git",
+   "category": "開発",
+   "desc": "バージョン管理",
+   "kind": "bundled",
+   "size_mb": 0,
+   "apt": "git",
+   "aliases": [
+    "git",
+    "ギット"
+   ]
+  },
+  {
+   "id": "build-essential",
+   "name": "ビルド道具(gcc/make)",
+   "category": "開発",
+   "desc": "C/C++ のコンパイラーと make",
+   "kind": "apt",
+   "size_mb": 190,
+   "replaces": "Xcode のコマンドラインツール",
+   "apt": "build-essential",
+   "aliases": [
+    "gcc",
+    "make",
+    "コンパイラ",
+    "build-essential"
+   ]
+  },
+  {
+   "id": "gimp",
+   "name": "GIMP",
+   "category": "画像",
+   "desc": "写真・画像の編集",
+   "kind": "apt",
+   "size_mb": 120,
+   "replaces": "Photoshop",
+   "apt": "gimp",
+   "exec": "gimp",
+   "aliases": [
+    "gimp",
+    "ギンプ",
+    "フォトショ"
+   ]
+  },
+  {
+   "id": "inkscape",
+   "name": "Inkscape",
+   "category": "画像",
+   "desc": "ベクター画像",
+   "kind": "apt",
+   "size_mb": 110,
+   "replaces": "Illustrator",
+   "apt": "inkscape",
+   "exec": "inkscape",
+   "aliases": [
+    "inkscape",
+    "イラレ",
+    "illustrator"
+   ]
+  },
+  {
+   "id": "krita",
+   "name": "Krita",
+   "category": "画像",
+   "desc": "お絵描き",
+   "kind": "apt",
+   "size_mb": 250,
+   "replaces": "Clip Studio",
+   "apt": "krita",
+   "exec": "krita"
+  },
+  {
+   "id": "vlc",
+   "name": "VLC",
+   "category": "動画",
+   "desc": "何でも再生できる動画プレーヤー",
+   "kind": "apt",
+   "size_mb": 60,
+   "apt": "vlc",
+   "exec": "vlc",
+   "aliases": [
+    "vlc"
+   ]
+  },
+  {
+   "id": "thunderbird",
+   "name": "Thunderbird",
+   "category": "ネット",
+   "desc": "メール",
+   "kind": "apt",
+   "size_mb": 230,
+   "replaces": "Outlook / メール",
+   "apt": "thunderbird",
+   "exec": "thunderbird",
+   "aliases": [
+    "thunderbird",
+    "サンダーバード",
+    "メール"
+   ]
+  },
+  {
+   "id": "lo-base",
+   "name": "LibreOffice Base / Draw",
+   "category": "オフィス",
+   "desc": "データベース・図形",
+   "kind": "apt",
+   "size_mb": 60,
+   "replaces": "Access / Publisher",
+   "apt": "libreoffice-base"
+  },
+  {
+   "id": "timeshift",
+   "name": "Timeshift",
+   "category": "ツール",
+   "desc": "システム全体のスナップショット",
+   "kind": "apt",
+   "size_mb": 10,
+   "replaces": "Time Machine",
+   "apt": "timeshift",
+   "exec": "timeshift-launcher"
+  },
+  {
+   "id": "obs",
+   "name": "OBS Studio",
+   "category": "動画",
+   "desc": "配信・画面録画",
+   "kind": "apt",
+   "size_mb": 120,
+   "apt": "obs-studio",
+   "exec": "obs"
+  },
+  {
+   "id": "lmms",
+   "name": "LMMS",
+   "category": "音楽",
+   "desc": "作曲(DAW)",
+   "kind": "apt",
+   "size_mb": 100,
+   "replaces": "GarageBand",
+   "apt": "lmms",
+   "exec": "lmms"
+  },
+  {
+   "id": "fluidsynth-gm",
+   "name": "大きな音源(GM 音色 FluidR3)",
+   "category": "音楽",
+   "desc": "MuseScore などの再生音をきれいにする(約140MB)",
+   "kind": "apt",
+   "size_mb": 142,
+   "apt": "fluid-soundfont-gm",
+   "aliases": [
+    "音源",
+    "soundfont",
+    "サウンドフォント"
+   ]
+  },
+  {
+   "id": "musescore4",
+   "name": "MuseScore 4",
+   "category": "音楽",
+   "desc": "最新の楽譜作成(MuseScore 4、Muse Sounds 非対応版)",
+   "kind": "flatpak",
+   "size_mb": 620,
+   "replaces": "Finale / Sibelius / Dorico",
+   "flatpak": "org.musescore.MuseScore",
+   "aliases": [
+    "musescore4",
+    "ミューズスコア4"
+   ]
+  },
+  {
+   "id": "vscode",
+   "name": "Visual Studio Code",
+   "category": "開発",
+   "desc": "プログラミング用エディター",
+   "kind": "flatpak",
+   "size_mb": 420,
+   "flatpak": "com.visualstudio.code",
+   "aliases": [
+    "vscode",
+    "vs code",
+    "ブイエスコード"
+   ]
+  },
+  {
+   "id": "chromium",
+   "name": "Chromium",
+   "category": "ネット",
+   "desc": "Chrome 互換ブラウザー",
+   "kind": "flatpak",
+   "size_mb": 300,
+   "replaces": "Chrome",
+   "flatpak": "org.chromium.Chromium",
+   "aliases": [
+    "chrome",
+    "chromium",
+    "クローム"
+   ]
+  },
+  {
+   "id": "discord",
+   "name": "Discord",
+   "category": "ネット",
+   "desc": "通話・チャット",
+   "kind": "flatpak",
+   "size_mb": 350,
+   "flatpak": "com.discordapp.Discord",
+   "aliases": [
+    "discord",
+    "ディスコード"
+   ]
+  },
+  {
+   "id": "zoom",
+   "name": "Zoom",
+   "category": "ネット",
+   "desc": "ビデオ会議",
+   "kind": "flatpak",
+   "size_mb": 500,
+   "flatpak": "us.zoom.Zoom",
+   "aliases": [
+    "zoom",
+    "ズーム"
+   ]
+  },
+  {
+   "id": "spotify",
+   "name": "Spotify",
+   "category": "音楽",
+   "desc": "音楽配信",
+   "kind": "flatpak",
+   "size_mb": 350,
+   "flatpak": "com.spotify.Client",
+   "aliases": [
+    "spotify",
+    "スポティファイ"
+   ]
+  },
+  {
+   "id": "steam",
+   "name": "Steam",
+   "category": "ゲーム",
+   "desc": "ゲーム",
+   "kind": "flatpak",
+   "size_mb": 900,
+   "flatpak": "com.valvesoftware.Steam",
+   "aliases": [
+    "steam",
+    "スチーム"
+   ]
+  },
+  {
+   "id": "blender",
+   "name": "Blender",
+   "category": "画像",
+   "desc": "3DCG",
+   "kind": "flatpak",
+   "size_mb": 800,
+   "flatpak": "org.blender.Blender",
+   "aliases": [
+    "blender",
+    "ブレンダー"
+   ]
+  },
+  {
+   "id": "kdenlive",
+   "name": "Kdenlive",
+   "category": "動画",
+   "desc": "本格的な動画編集",
+   "kind": "flatpak",
+   "size_mb": 450,
+   "replaces": "Premiere",
+   "flatpak": "org.kde.kdenlive"
+  },
+  {
+   "id": "onlyoffice",
+   "name": "ONLYOFFICE",
+   "category": "オフィス",
+   "desc": "MS Office に見た目が近いオフィス",
+   "kind": "flatpak",
+   "size_mb": 700,
+   "replaces": "Microsoft 365",
+   "flatpak": "org.onlyoffice.desktopeditors",
+   "aliases": [
+    "onlyoffice",
+    "オンリーオフィス"
+   ]
+  },
+  {
+   "id": "ardour",
+   "name": "Ardour",
+   "category": "音楽",
+   "desc": "本格的な録音・ミックス(DAW)",
+   "kind": "flatpak",
+   "size_mb": 400,
+   "replaces": "Logic / Cubase",
+   "flatpak": "org.ardour.Ardour"
+  }
+ ]
+}

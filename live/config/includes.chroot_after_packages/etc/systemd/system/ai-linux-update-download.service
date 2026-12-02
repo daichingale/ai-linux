@@ -1,0 +1,11 @@
+[Unit]
+Description=AI入りLinux: 更新の確認と事前ダウンロード(適用はしない)
+After=network-online.target
+ConditionPathExists=!/run/live/medium
+
+[Service]
+Type=oneshot
+Nice=15
+IOSchedulingClass=idle
+ExecStart=/usr/lib/ai-linux/root-helper updates-download
+TimeoutStartSec=3600

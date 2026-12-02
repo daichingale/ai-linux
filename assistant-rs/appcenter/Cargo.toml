@@ -1,0 +1,19 @@
+[package]
+name = "ai-appcenter"
+version = "1.0.0"
+edition = "2021"
+description = "アプリとアップデート(カタログからワンクリック導入・背景ダウンロード済み更新の適用・取り消し・モデル・部品更新)"
+license = "MIT"
+
+[[bin]]
+name = "ai-appcenter"
+path = "src/main.rs"
+
+[dependencies]
+gtk = { version = "0.18", features = ["v3_24"] }
+gio = "0.18"
+glib = "0.18"
+serde_json = "1"
+ai-assistant = { path = ".." }
+ai-linux-tools = { path = "../tools-core" }
+ai-voice = { path = "../voice" }
