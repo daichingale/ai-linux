@@ -47,3 +47,13 @@
   カタログの kind=download(チャネルの apps リリースから取得、SHA-256 固定)。rogix-abyss / waiwai-call は見送り。
 - M5: ISO ビルド中(logs-v10/build3.log)。live/cache/bootstrap が壊れていた(空ディレクトリ欠落)ので消して作り直し。
   検証は `scripts/qemu-v10-verify.py --iso out/ai-linux-amd64.hybrid.iso --tag v10-live`。
+
+## 状況 (2026-12-02 12:30 Asia/Tokyo) — 再開用メモ
+- ISO 1.0.0-test ビルド成功(build3.log、3,942,645,760 B、v0.9 比 +322MB)。
+- ライブ検証 `qemu-v10-verify.py` 実施(`artifacts/v10-live-results.txt`, `artifacts/v10-*.png`): アイドル 933MB/3921MB、音声 2 本とも正しく文字起こし(TCG で各 133s)、
+  口述で Mousepad に入力、部品チャネル署名 OK・適用→ロールバック OK、IME「今日はいい天気です」、LibreOffice/MuseScore/Audacity/markdown-pocket/jinkei 起動 OK。
+  修正(568cc90, ISO 未反映): コンポジタなしでマイク表示が重なる→不透明に、Firefox 初回ページ抑止 policies.json、検証スクリプト(ポート 18765、ANSI 除去、待ち時間)。
+- 起動の後退: 同じホスト・同じ設定で v0.9 = 47.054s(kernel 10.547 + userspace 36.506)、v1.0(v10-verify の CPU 指定) = 65.547s(20.214 + 45.333)。
+  v0.8 測定スクリプトで v1.0 を同条件測定中(`artifacts/v10-m08-*`)。v0.9 ISO は `/workspace/ai-linux-v09iso/v09.iso`(SHA 一致)。
+- 残り: 後退の原因修正 → 再ビルド → 再検証 → `scripts/qemu-v10-installed.sh`(未実行、v0.9 23.6s と比較) → 分割・sha256・USB Writer → v1.0-test リリース。
+  公開リポジトリ ai-linux-updates は作らない(利用者待ち)。
