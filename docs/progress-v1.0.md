@@ -1,6 +1,6 @@
 # v1.0 進捗メモ
 
-最終更新: 2026-12-02 15:05 (Asia/Tokyo)
+最終更新: 2026-12-03 16:55 (Asia/Tokyo)
 
 目標: 毎日使うメインPC(「Macを超える」)。音声入力・基本ライブラリ同梱・アプリとアップデートのセンター・
 日本語入力の予測・楽譜/波形編集/Office・利用者自作アプリの取り込み。
@@ -102,3 +102,23 @@
 ## リリース (2026-12-02 15:05 Asia/Tokyo)
 - [x] M5 / [x] M6: GitHub リリース v1.0-test(プレリリース) https://github.com/daichingale/ai-linux/releases/tag/v1.0-test
   part0/part1/part2、.sha256、AI-Linux-USB-Writer.exe(v0.9 と同じ)、画面 3 枚。公開リポジトリ ai-linux-updates は未作成(利用者の承認待ち)。
+
+## 公開更新チャネル (2026-12-03 16:55 Asia/Tokyo)
+- 利用者の承認(t38u)を受けて、公開リポジトリ https://github.com/daichingale/ai-linux-updates を作成した(README のみ。ソースは置かない。visibility=PUBLIC)。
+- リリース:
+  - 最新(Latest): https://github.com/daichingale/ai-linux-updates/releases/tag/1.0.0-test
+    (`manifest.json`、`SHA256SUMS`、`SHA256SUMS.sig`、`ai-linux-components-1.0.0-test.tar.gz`)
+  - タグ `apps`(プレリリース。`/releases/latest` にはならない): https://github.com/daichingale/ai-linux-updates/releases/tag/apps
+    (`drillforge-linux-x86_64.tar.gz`)
+- 秘密鍵はアップロードしていない(`/workspace/ai-linux-keys/gnupg` のまま、git 外)。
+- 更新 URL はもともとこのリポジトリを指していたため変更なし。ISO の再ビルドは不要。
+  - 部品: `/etc/ai-linux/update-channel.conf` と appcenter の既定値
+    `https://github.com/daichingale/ai-linux-updates/releases/latest/download`
+  - DrillForge: `data/catalog.json` の
+    `https://github.com/daichingale/ai-linux-updates/releases/download/apps/drillforge-linux-x86_64.tar.gz`
+    (SHA-256 `51d36005d97ddcfb4b95876005a22a9f1912dd209043e02ab038f8139f14edff`)
+- 匿名(トークンなしの curl -L)で取得して、ISO 同梱の公開鍵(`/usr/share/keyrings/ai-linux-release.gpg`、指紋 6A9477ABDF09118DBCAC83D37793BBA3A70A6217)で確認:
+  - `/releases/latest/download/` は 1.0.0-test にリダイレクト
+  - `gpgv`: Good signature from "AI-Linux Release Signing <release@ai-linux.invalid>"
+  - `sha256sum -c SHA256SUMS`: manifest と部品束ともに OK
+  - DrillForge の SHA-256 はカタログと一致。取得したファイルはローカル原本と同一。
