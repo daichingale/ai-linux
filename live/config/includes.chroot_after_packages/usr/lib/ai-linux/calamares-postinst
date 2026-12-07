@@ -114,5 +114,25 @@ for d in /home/*; do
   chmod 0700 "$d" 2>/dev/null || true
 done
 
+# --- v1.1: Debian の自動起動がログイン時に「PCにインストール」を戻すので、インストール後は止める ---
+rm -f /etc/xdg/autostart/calamares-desktop-icon.desktop
+for d in /home/*/.config/autostart; do [ -d "$d" ] && rm -f "$d/calamares-desktop-icon.desktop"; done
+
+# --- v1.1: AppArmor のプロファイルを今(ライブと同じカーネル)でコンパイルしてキャッシュしておく。
+# 初回起動で apparmor.service が全プロファイルをコンパイルする時間(QEMU で約 12 秒)をなくす ---
+if command -v apparmor_parser >/dev/null 2>&1; then
+  mounted_sfs=0
+  if [ ! -d /sys/kernel/security/apparmor ] && [ -d /sys/kernel/security ]; then
+    mount -t securityfs securityfs /sys/kernel/security 2>/dev/null && mounted_sfs=1
+  fi
+  if [ -d /sys/kernel/security/apparmor ]; then
+    apparmor_parser --config-file=/etc/apparmor/parser.conf -Q --write-cache -- /etc/apparmor.d >/dev/null 2>&1 \
+      && log "apparmor cache: $(ls /var/cache/apparmor 2>/dev/null | tr '\n' ' ')" || log "apparmor cache: failed"
+  else
+    log "apparmor cache: skipped (no securityfs)"
+  fi
+  [ $mounted_sfs = 1 ] && umount /sys/kernel/security 2>/dev/null
+fi
+
 log "done"
 exit 0

@@ -18,6 +18,8 @@ profile ollama /usr/local/bin/ollama flags=(attach_disconnected) {
   /usr/local/bin/ollama mrix,
   /usr/local/lib/ollama/ r,
   /usr/local/lib/ollama/** mr,
+  # 推論の本体(ollama が子プロセスとして起動する)。同じプロファイルのまま動かす
+  /usr/local/lib/ollama/llama-server mrix,
   /var/lib/ollama/ rw,
   /var/lib/ollama/** rwlk,
   owner /tmp/** rwk,
