@@ -240,6 +240,10 @@ fn subst_home(a: &str) -> String {
 
 /// そのフォルダの下に機密ファイル(~/.ssh、/etc/shadow など)があり得るか
 fn covers_sensitive(t: &str) -> bool {
+    // 実行時の作業フォルダ(多くはホーム)が分からないので、. や .. は広い場所とみなす
+    if matches!(t.trim_end_matches('/'), "." | ".." | "") || t.starts_with("../") {
+        return true;
+    }
     let p = expanduser(&subst_home(t));
     let real = std::fs::canonicalize(&p).map(|x| x.to_string_lossy().into_owned()).unwrap_or(p);
     let home = std::env::var("HOME").unwrap_or_else(|_| "/home".into());
