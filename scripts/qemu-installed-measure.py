@@ -28,10 +28,10 @@ subprocess.run(["sudo", "-n", "mount", "-o", f"loop,offset={st},sizelimit={en-st
 kv = sorted(sh("sudo", "-n", "sh", "-c", f"ls {mp}/boot/vmlinuz-*").stdout.split())[-1]; ver = kv.split("vmlinuz-")[1]
 subprocess.run(["sudo", "-n", "cp", kv, f"{mp}/boot/initrd.img-{ver}", B + "/"]); subprocess.run(["sudo", "-n", "sh", "-c", f"chmod a+r {B}/*-{ver}"])
 uuid = re.search(r"UUID=([0-9a-f-]+)\s+/\s", sh("sudo", "-n", "cat", f"{mp}/etc/fstab").stdout).group(1)
-if A.lynis and not os.path.exists(f"{mp}/opt/lynis/lynis"):
+if A.lynis and sh("sudo", "-n", "test", "-f", f"{mp}/opt/lynis/default.prf").returncode != 0:
     # 測定用に lynis をディスクへ一時的に置く(ISO には入れない)
     subprocess.run(["sudo", "-n", "mkdir", "-p", f"{mp}/opt/lynis"])
-    subprocess.run(["sudo", "-n", "sh", "-c", f"cp -a /usr/share/lynis/. {mp}/opt/lynis/ && cp /usr/sbin/lynis {mp}/opt/lynis/lynis && chown -R root:root {mp}/opt/lynis"])
+    subprocess.run(["sudo", "-n", "sh", "-c", f"cp -a /usr/share/lynis/. {mp}/opt/lynis/ && cp /usr/sbin/lynis {mp}/opt/lynis/lynis && cp /etc/lynis/*.prf {mp}/opt/lynis/ && chown -R root:root {mp}/opt/lynis"])
 subprocess.run(["sudo", "-n", "umount", mp]); os.rmdir(mp)
 
 def boot(run, extra, full=False):
@@ -79,7 +79,7 @@ def boot(run, extra, full=False):
     if full and A.sec:
         L(cmd("echo '== ss'; ss -tulpn; echo '== sysctl'; sysctl kernel.kptr_restrict kernel.dmesg_restrict kernel.unprivileged_bpf_disabled kernel.yama.ptrace_scope fs.protected_fifos fs.protected_regular net.ipv4.tcp_syncookies net.ipv4.conf.all.rp_filter net.ipv4.conf.all.accept_redirects kernel.kexec_load_disabled kernel.sysrq; echo '== aa'; aa-status 2>&1 | head -20; echo '== ufw'; ufw status verbose 2>&1 | head; echo '== tmp'; findmnt /tmp; echo '== timers'; systemctl list-timers --all --no-pager | head -20; echo '== sec'; for u in ollama ai-linux-update-download ai-linux-healthcheck ai-linux-hwprobe ai-linux-ollama-warmup ai-linux-ollama-memguard; do printf '%s ' $u; systemd-analyze security $u.service 2>/dev/null | tail -1; done; echo '== home'; stat -c '%a %n' /home/*; echo '== sudo'; cat /etc/sudoers.d/* 2>/dev/null | grep -v '^#'; echo '== uu'; systemctl is-enabled apt-daily-upgrade.timer unattended-upgrades.service fstrim.timer earlyoom.service udisks2.service 2>&1; ls /home/*/Desktop /etc/skel/Desktop 2>&1", "SEC", 300))
     if full and A.lynis:
-        L(cmd("cd /opt/lynis && ./lynis audit system --quick --no-colors --no-log > /tmp/lynis.out 2>&1; grep -E 'Hardening index|Tests performed|Warnings \\(|Suggestions \\(' /tmp/lynis.out; grep -A40 'Warnings (' /tmp/lynis.out | grep -E '^\\s+[!*-]' | head -60", "LYN", 1800))
+        L(cmd("cd /opt/lynis && ./lynis audit system --quick --no-colors --no-log > /tmp/lynis.out 2>&1; grep -E 'Hardening index|Tests performed|Warnings \\(|Suggestions \\(' /tmp/lynis.out; grep -A40 'Warnings (' /tmp/lynis.out | grep -E '^\\s+[!*-]' | head -60; grep -q 'Hardening index' /tmp/lynis.out || { ls -la /opt/lynis | head; tail -15 /tmp/lynis.out; }", "LYN", 1800))
     if A.shot and run == 1:
         subprocess.run(["sudo", "-n", "chmod", "666", f"{B}/qmp.sock"])
         subprocess.run(["socat", "-", f"UNIX-CONNECT:{B}/qmp.sock"], input=f'{{"execute":"qmp_capabilities"}}\n{{"execute":"screendump","arguments":{{"filename":"{B}/desk.ppm"}}}}\n', text=True, capture_output=True, timeout=10)
