@@ -1,0 +1,645 @@
+==== v10b 2026-12-08 05:19:12 JST uuid=5f4bd6cd-2507-4daa-a8c1-5f82484c0794 kernel=6.12.118+deb13-amd64
+---- v10b installed run 1 (debug shell ok=True) extra='' ----
+Startup finished in 10.174s (kernel) + 13.881s (userspace) = 24.056s 
+graphical.target reached after 11.955s in userspace.
+3.009s ufw.service
+2.919s dev-vda2.device
+2.560s udisks2.service
+1.862s ai-linux-tlp-defer.service
+1.612s tlp.service
+1.322s systemd-logind.service
+1.238s NetworkManager.service
+1.187s systemd-random-seed.service
+1.120s grub-common.service
+ 919ms systemd-udev-trigger.service
+ 861ms polkit.service
+ 776ms keyboard-setup.service
+The time when unit became active or started is printed after the "@" character.
+The time the unit took to start is printed after the "+" character.
+
+graphical.target @11.955s
+└��multi-user.target @11.954s
+  └─getty.target @11.941s
+    └��serial-getty@ttyS0.service @11.928s
+      ���─plymouth-quit-wait.service @11.402s +440ms
+        └─systemd-user-sessions.service @11.174s +165ms
+          └��network.target @11.157s
+            └���NetworkManager.service @9.912s +1.238s
+              ���─network-pre.target @9.892s
+                ��─ufw.service @6.868s +3.009s
+                  └─local-fs.target @6.752s
+                    └─boot-efi.mount @6.472s +260ms
+                      └─systemd-fsck@dev-disk-by\x2duuid-2FAB\x2d5258.service @6.202s +254ms
+                        └���dev-disk-by\x2duuid-2FAB\x2d5258.device @6.180s
+IDLE
+               total        used        free      shared  buff/cache   available
+Mem:            3915        2826         150           5        1254        1088
+Swap:           1957           0        1957
+1992836 llama-server
+103012 Xorg
+96464 mozc_server
+82204 xfce4-session
+66224 blueman-applet
+64952 xfdesktop
+50064 nm-applet
+48200 wrapper-2.0
+45312 xfce4-notifyd
+43732 wrapper-2.0
+43152 ollama
+42528 plank
+42276 wrapper-2.0
+42168 wrapper-2.0
+Aborted
+FCITX_STATE_ABOVE
+==== v10b 2026-12-08 05:29:57 JST uuid=5f4bd6cd-2507-4daa-a8c1-5f82484c0794 kernel=6.12.118+deb13-amd64
+---- v10b installed run 2 (debug shell ok=True) extra='' ----
+Startup finished in 10.063s (kernel) + 13.542s (userspace) = 23.605s 
+graphical.target reached after 11.818s in userspace.
+3.079s ufw.service
+3.044s dev-vda2.device
+2.386s udisks2.service
+1.682s ai-linux-tlp-defer.service
+1.499s tlp.service
+1.289s systemd-random-seed.service
+1.287s NetworkManager.service
+1.056s systemd-logind.service
+ 968ms grub-common.service
+ 860ms systemd-udev-trigger.service
+ 699ms systemd-journald.service
+ 698ms keyboard-setup.service
+The time when unit became active or started is printed after the "@" character.
+The time the unit took to start is printed after the "+" character.
+
+graphical.target @11.818s
+└─lightdm.service @11.385s +426ms
+  └─systemd-user-sessions.service @11.222s +132ms
+    ��─network.target @11.207s
+      ���─NetworkManager.service @9.913s +1.287s
+        └─network-pre.target @9.898s
+          ��─ufw.service @6.810s +3.079s
+            ��─local-fs.target @6.718s
+              └��boot-efi.mount @6.458s +251ms
+                ���─systemd-fsck@dev-disk-by\x2duuid-2FAB\x2d5258.service @6.214s +229ms
+                  └─dev-disk-by\x2duuid-2FAB\x2d5258.device @6.073s
+IDLE
+               total        used        free      shared  buff/cache   available
+Mem:            3915         884        2944           5         399        3030
+Swap:           1957           0        1957
+106864 Xorg
+96740 mozc_server
+81888 xfce4-session
+66208 blueman-applet
+65000 xfdesktop
+49996 nm-applet
+48092 wrapper-2.0
+45200 xfce4-notifyd
+43732 wrapper-2.0
+42488 plank
+42312 wrapper-2.0
+41956 wrapper-2.0
+41880 xfwm4
+38148 ollama
+Aborted
+FCITX_STATE_ABOVE
+---- v10b installed run 3 (debug shell ok=True) extra='ai-linux.perf' ----
+Startup finished in 12.457s (kernel) + 2min 32.985s (userspace) = 2min 45.443s 
+graphical.target reached after 11.739s in userspace.
+2min 21.217s ai-linux-perf.service
+      2.889s ufw.service
+      2.821s dev-vda2.device
+      2.218s udisks2.service
+      2.046s ai-linux-tlp-defer.service
+      1.774s tlp.service
+      1.714s user@1000.service
+      1.316s NetworkManager.service
+      1.201s systemd-random-seed.service
+      1.057s grub-common.service
+       988ms systemd-udev-trigger.service
+       943ms ai-linux-hwprobe.service
+The time when unit became active or started is printed after the "@" character.
+The time the unit took to start is printed after the "+" character.
+
+graphical.target @11.739s
+└─lightdm.service @11.349s +386ms
+  ���─systemd-user-sessions.service @11.196s +106ms
+    └─network.target @11.180s
+      └─NetworkManager.service @9.858s +1.316s
+        └���network-pre.target @9.841s
+          └��ufw.service @6.942s +2.889s
+            ���─local-fs.target @6.789s
+              ��─run-user-1000-doc.mount @35.008s
+                └��run-user-1000.mount @12.862s
+                  ��─swap.target @6.147s
+                    └���dev-zram0.swap @5.832s +224ms
+                      ��─systemd-zram-setup@zram0.service @5.542s +229ms
+                        └─dev-zram0.device @5.527s
+IDLE
+               total        used        free      shared  buff/cache   available
+Mem:            3915        2855         180           6        1196        1059
+Swap:           1957           0        1957
+1994660 llama-server
+109672 Xorg
+98024 mozc_server
+82320 xfce4-session
+65460 blueman-applet
+64936 xfdesktop
+50780 Thunar
+50004 nm-applet
+48236 wrapper-2.0
+47824 ai-assistant
+45368 xfce4-notifyd
+43708 wrapper-2.0
+42912 xfwm4
+42608 plank
+Aborted
+FCITX_STATE_ABOVE
+=== AI-LINUX-PERF uptime: 30s
+--- systemd-analyze
+Bootup is not yet finished (org.freedesktop.systemd1.Manager.FinishTimestampMonotonic=0).
+Please try again later.
+Hint: Use 'systemctl list-jobs' to see active jobs
+--- systemd-analyze blame (top 15)
+2.889s ufw.service
+2.821s dev-vda2.device
+2.218s udisks2.service
+2.046s ai-linux-tlp-defer.service
+1.774s tlp.service
+1.714s user@1000.service
+1.316s NetworkManager.service
+1.201s systemd-random-seed.service
+1.057s grub-common.service
+ 988ms systemd-udev-trigger.service
+ 943ms ai-linux-hwprobe.service
+ 939ms systemd-logind.service
+ 736ms polkit.service
+ 688ms systemd-journald.service
+ 651ms keyboard-setup.service
+ 521ms systemd-modules-load.service
+ 505ms dbus.service
+ 452ms systemd-udevd.service
+ 413ms dev-hugepages.mount
+ 409ms dev-mqueue.mount
+ 404ms run-lock.mount
+ 398ms sys-kernel-debug.mount
+ 387ms systemd-hostnamed.service
+ 386ms lightdm.service
+ 382ms sys-kernel-tracing.mount
+ 379ms systemd-binfmt.service
+ 360ms boot-efi.mount
+ 353ms modprobe@efi_pstore.service
+ 352ms systemd-tmpfiles-setup.service
+ 351ms systemd-udev-load-credentials.service
+ 346ms systemd-journal-flush.service
+ 345ms modprobe@fuse.service
+ 332ms systemd-fsck-root.service
+ 327ms modprobe@drm.service
+ 299ms kmod-static-nodes.service
+ 293ms modprobe@configfs.service
+ 289ms systemd-tmpfiles-setup-dev-early.service
+ 269ms plymouth-quit-wait.service
+ 257ms systemd-tmpfiles-setup-dev.service
+ 248ms systemd-sysctl.service
+ 236ms sys-fs-fuse-connections.mount
+ 234ms systemd-remount-fs.service
+ 229ms systemd-zram-setup@zram0.service
+ 225ms systemd-fsck@dev-disk-by\x2duuid-2FAB\x2d5258.service
+ 224ms dev-zram0.swap
+ 224ms plymouth-start.service
+ 218ms sys-kernel-config.mount
+ 193ms console-setup.service
+ 192ms proc-sys-fs-binfmt_misc.mount
+ 185ms user-runtime-dir@1000.service
+ 184ms plymouth-read-write.service
+ 106ms systemd-user-sessions.service
+  80ms tmp.mount
+--- critical-chain
+Bootup is not yet finished (org.freedesktop.systemd1.Manager.FinishTimestampMonotonic=0).
+Please try again later.
+Hint: Use 'systemctl list-jobs' to see active jobs
+--- free
+               total        used        free      shared  buff/cache   available
+Mem:            3915         599        3307           0         315        3315
+Swap:           1957           0        1957
+llama-server RSS: 0MB
+AI_ASSISTANT_IDLE_RSS: 0MB (0kB)
+launch xfce4-terminal: 2.02s ok=1
+launch thunar: 2.25s ok=1
+HOTKEY_TOGGLE: 0.849s ok=1
+TTFT_1: ttft=104.550s tps=0.7 total=107.295s
+TTFT_2_WARM: ttft=2.598s tps=0.8 total=5.042s
+--- rule-intent
+rules "音量を30%にし���": 0.920ms
+rules "��の動画をmp4���して": 0.786ms
+rules "Firefoxを開い���": 0.330ms
+rules "履歴書を探して": 0.248ms
+rules "画面全体のスクリーンショットを撮って": 0.357ms
+rules "ダークモードにして": 0.219ms
+--- cold-start
+COLD_START: 0.454s ok=1
+=== END PERF
+== ss
+Netid State  Recv-Q Send-Q Local Address:Port  Peer Address:PortProcess                                
+tcp   LISTEN 0      4096       127.0.0.1:11434      0.0.0.0:*    users:(("ollama",pid=527,fd=3))       
+tcp   LISTEN 0      512        127.0.0.1:55585      0.0.0.0:*    users:(("llama-server",pid=1485,fd=3))
+== sysctl
+kernel.kptr_restrict = 0
+kernel.dmesg_restrict = 1
+kernel.unprivileged_bpf_disabled = 2
+kernel.yama.ptrace_scope = 0
+fs.protected_fifos = 1
+fs.protected_regular = 2
+net.ipv4.tcp_syncookies = 1
+net.ipv4.conf.all.rp_filter = 0
+net.ipv4.conf.all.accept_redirects = 0
+kernel.kexec_load_disabled = 0
+kernel.sysrq = 438
+== aa
+bash: aa-status: command not found
+== ufw
+Status: active
+Logging: on (low)
+Default: deny (incoming), allow (outgoing), disabled (routed)
+New profiles: skip
+== tmp
+TARGET SOURCE FSTYPE OPTIONS
+/tmp   tmpfs  tmpfs  rw,nosuid,nodev,nr_inodes=1048576,inode64
+== timers
+NEXT                         LEFT LAST                           PASSED UNIT                           ACTIVATES
+Tue 2026-12-08 05:36:41 JST   29s Tue 2026-12-08 05:36:11 JST 254ms ago ai-linux-ollama-memguard.timer ai-linux-ollama-memguard.service
+Tue 2026-12-08 05:46:46 JST 10min -                                   - systemd-tmpfiles-clean.timer   systemd-tmpfiles-clean.service
+Tue 2026-12-08 05:46:47 JST 10min Tue 2026-12-08 05:16:54 JST         - ai-linux-update-download.timer ai-linux-update-download.service
+Tue 2026-12-08 06:11:59 JST 35min Tue 2026-12-08 05:16:54 JST         - apt-daily-upgrade.timer        apt-daily-upgrade.service
+Tue 2026-12-08 12:25:40 JST    6h Tue 2026-12-08 05:16:54 JST         - apt-daily.timer                apt-daily.service
+Wed 2026-12-09 00:32:38 JST   18h Tue 2026-12-08 05:16:54 JST         - logrotate.timer                logrotate.service
+
+6 timers listed.
+== sec
+ollama ��� Overall exposure level for ollama.service: 9.2 UNSAFE :-{
+ai-linux-update-download ��� Overall exposure level for ai-linux-update-download.service: 9.6 UNSAFE :-{
+ai-linux-healthcheck ��� Overall exposure level for ai-linux-healthcheck.service: 9.6 UNSAFE :-{
+ai-linux-hwprobe ��� Overall exposure level for ai-linux-hwprobe.service: 9.6 UNSAFE :-{
+ai-linux-ollama-warmup ��� Overall exposure level for ai-linux-ollama-warmup.service: 9.6 UNSAFE :-{
+ai-linux-ollama-memguard ��� Overall exposure level for ai-linux-ollama-memguard.service: 9.6 UNSAFE :-{
+== home
+700 /home/user
+== sudo
+== uu
+enabled
+enabled
+masked
+not-found
+enabled
+/etc/skel/Desktop:
+ai-assistant.desktop  ai-linux-setup.desktop  calamares-install-debian.desktop
+
+/home/user/Desktop:
+ai-assistant.desktop  ai-linux-setup.desktop  calamares-install-debian.desktop
+
+==== v10b 2026-12-08 05:45:33 JST uuid=5f4bd6cd-2507-4daa-a8c1-5f82484c0794 kernel=6.12.118+deb13-amd64
+---- v10b installed run 3 (debug shell ok=True) extra='' ----
+Startup finished in 11.254s (kernel) + 14.120s (userspace) = 25.375s 
+graphical.target reached after 12.276s in userspace.
+3.332s dev-vda2.device
+2.632s ufw.service
+1.802s ai-linux-tlp-defer.service
+1.797s udisks2.service
+1.558s tlp.service
+1.291s NetworkManager.service
+1.180s grub-common.service
+1.139s systemd-random-seed.service
+1.090s systemd-udev-trigger.service
+ 956ms keyboard-setup.service
+ 761ms systemd-journald.service
+ 721ms systemd-logind.service
+The time when unit became active or started is printed after the "@" character.
+The time the unit took to start is printed after the "+" character.
+
+graphical.target @12.276s
+└���lightdm.service @11.696s +574ms
+  ��─systemd-user-sessions.service @11.511s +155ms
+    └─network.target @11.484s
+      └─NetworkManager.service @10.187s +1.291s
+        ��─network-pre.target @10.172s
+          └���ufw.service @7.534s +2.632s
+            └─local-fs.target @7.407s
+              └─boot-efi.mount @7.072s +327ms
+                └─systemd-fsck@dev-disk-by\x2duuid-2FAB\x2d5258.service @6.838s +216ms
+                  └─dev-disk-by\x2duuid-2FAB\x2d5258.device @6.730s
+IDLE
+               total        used        free      shared  buff/cache   available
+Mem:            3915        2824         172           5        1235        1091
+Swap:           1957           0        1957
+1992764 llama-server
+103020 Xorg
+97280 mozc_server
+81988 xfce4-session
+65580 blueman-applet
+64820 xfdesktop
+50084 nm-applet
+48016 wrapper-2.0
+45156 xfce4-notifyd
+43872 wrapper-2.0
+42640 plank
+42244 wrapper-2.0
+42092 wrapper-2.0
+41864 xfwm4
+Aborted
+FCITX_STATE_ABOVE
+
+==== v10b 2026-12-08 05:51:37 JST uuid=5f4bd6cd-2507-4daa-a8c1-5f82484c0794 kernel=6.12.118+deb13-amd64
+---- v10b installed run 3 (debug shell ok=True) extra='' ----
+Startup finished in 12.481s (kernel) + 13.300s (userspace) = 25.782s 
+graphical.target reached after 11.717s in userspace.
+3.040s dev-vda2.device
+2.274s ufw.service
+1.678s udisks2.service
+1.541s ai-linux-tlp-defer.service
+1.337s tlp.service
+1.141s NetworkManager.service
+1.107s systemd-random-seed.service
+1.095s systemd-udev-trigger.service
+ 859ms keyboard-setup.service
+ 851ms systemd-journald.service
+ 740ms polkit.service
+ 712ms systemd-modules-load.service
+The time when unit became active or started is printed after the "@" character.
+The time the unit took to start is printed after the "+" character.
+
+graphical.target @11.717s
+└���lightdm.service @11.320s +392ms
+  └���systemd-user-sessions.service @11.209s +94ms
+    └─network.target @11.191s
+      └─NetworkManager.service @10.038s +1.141s
+        └─network-pre.target @10.024s
+          └─ufw.service @7.743s +2.274s
+            └���local-fs.target @7.596s
+              └─boot-efi.mount @7.066s +517ms
+                ���─systemd-fsck@dev-disk-by\x2duuid-2FAB\x2d5258.service @6.780s +266ms
+                  ��─dev-disk-by\x2duuid-2FAB\x2d5258.device @6.748s
+IDLE
+               total        used        free      shared  buff/cache   available
+Mem:            3915         894        2935           5         399        3020
+Swap:           1957           0        1957
+106228 Xorg
+97772 mozc_server
+82192 xfce4-session
+65704 blueman-applet
+64864 xfdesktop
+50136 nm-applet
+48104 wrapper-2.0
+45288 xfce4-notifyd
+43668 wrapper-2.0
+42536 wrapper-2.0
+42408 plank
+42104 wrapper-2.0
+41896 xfwm4
+39764 ollama
+Aborted
+FCITX_STATE_ABOVE
+
+==== v10b 2026-12-08 05:56:02 JST uuid=5f4bd6cd-2507-4daa-a8c1-5f82484c0794 kernel=6.12.118+deb13-amd64
+---- v10b installed run 3 (debug shell ok=True) extra='' ----
+Startup finished in 13.292s (kernel) + 13.694s (userspace) = 26.987s 
+graphical.target reached after 11.987s in userspace.
+2.960s ufw.service
+2.843s dev-vda2.device
+2.363s udisks2.service
+1.661s ai-linux-tlp-defer.service
+1.372s tlp.service
+1.357s NetworkManager.service
+1.144s grub-common.service
+1.140s systemd-random-seed.service
+1.033s systemd-logind.service
+ 888ms systemd-udev-trigger.service
+ 723ms polkit.service
+ 650ms ai-linux-hwprobe.service
+The time when unit became active or started is printed after the "@" character.
+The time the unit took to start is printed after the "+" character.
+
+graphical.target @11.987s
+���─lightdm.service @11.417s +556ms
+  └���systemd-user-sessions.service @11.270s +128ms
+    └─network.target @11.242s
+      └��NetworkManager.service @9.879s +1.357s
+        └─network-pre.target @9.852s
+          └���ufw.service @6.874s +2.960s
+            └���local-fs.target @6.725s
+              ��─boot-efi.mount @6.459s +257ms
+                └─systemd-fsck@dev-disk-by\x2duuid-2FAB\x2d5258.service @6.216s +230ms
+                  ���─dev-disk-by\x2duuid-2FAB\x2d5258.device @6.166s
+IDLE
+               total        used        free      shared  buff/cache   available
+Mem:            3915         897        2932           5         399        3017
+Swap:           1957           0        1957
+106840 Xorg
+98088 mozc_server
+82312 xfce4-session
+65616 blueman-applet
+64764 xfdesktop
+49928 nm-applet
+48020 wrapper-2.0
+45128 xfce4-notifyd
+43704 wrapper-2.0
+42492 plank
+42400 wrapper-2.0
+42032 wrapper-2.0
+41832 xfwm4
+40204 ollama
+Aborted
+FCITX_STATE_ABOVE
+
+==== v10b 2026-12-08 06:02:15 JST uuid=5f4bd6cd-2507-4daa-a8c1-5f82484c0794 kernel=6.12.118+deb13-amd64
+---- v10b installed run 3 (debug shell ok=True) extra='' ----
+Startup finished in 13.487s (kernel) + 14.449s (userspace) = 27.936s 
+graphical.target reached after 12.499s in userspace.
+3.215s ufw.service
+3.079s dev-vda2.device
+2.430s udisks2.service
+1.888s ai-linux-tlp-defer.service
+1.609s tlp.service
+1.469s user@1000.service
+1.367s NetworkManager.service
+1.260s systemd-random-seed.service
+ 975ms systemd-logind.service
+ 933ms grub-common.service
+ 906ms systemd-udev-trigger.service
+ 826ms polkit.service
+The time when unit became active or started is printed after the "@" character.
+The time the unit took to start is printed after the "+" character.
+
+graphical.target @12.499s
+└─lightdm.service @12.013s +475ms
+  └─systemd-user-sessions.service @11.829s +144ms
+    └��network.target @11.806s
+      ���─NetworkManager.service @10.430s +1.367s
+        ��─network-pre.target @10.410s
+          └─ufw.service @7.187s +3.215s
+            └��local-fs.target @7.061s
+              ��─boot-efi.mount @6.725s +314ms
+                ���─systemd-fsck@dev-disk-by\x2duuid-2FAB\x2d5258.service @6.446s +256ms
+                  └─dev-disk-by\x2duuid-2FAB\x2d5258.device @6.262s
+IDLE
+               total        used        free      shared  buff/cache   available
+Mem:            3915         898        2931           5         399        3016
+Swap:           1957           0        1957
+106692 Xorg
+98172 mozc_server
+81960 xfce4-session
+65576 blueman-applet
+64868 xfdesktop
+50068 nm-applet
+48112 wrapper-2.0
+45236 xfce4-notifyd
+43628 wrapper-2.0
+42372 plank
+42172 wrapper-2.0
+41880 xfwm4
+41880 wrapper-2.0
+38256 ollama
+Aborted
+FCITX_STATE_ABOVE
+total 68
+drwxr-xr-x 4 root root  4096 Dec  8 05:16 .
+drwxr-xr-x 3 root root  4096 Dec  8 05:16 ..
+drwxr-xr-x 3 root root  4096 Dec  8 05:06 db
+drwxr-xr-x 2 root root  4096 Dec  8 05:06 include
+-rwxr-xr-x 1 root root 51808 Dec  8 05:16 lynis
+
+################################################################################
+  Lynis comes with ABSOLUTELY NO WARRANTY. This is free software, and you are
+  welcome to redistribute it under the terms of the GNU General Public License.
+  See the LICENSE file for details about using this software.
+
+  2007-2024, CISOfy - https://cisofy.com/lynis/
+  Enterprise support available (compliance, plugins, interface and tools)
+################################################################################
+
+
+[+] Initializing program
+------------------------------------
+Fatal error: No profile defined and could not find default profile
+Search paths used --> /usr/local/etc/lynis /etc/lynis /usr/local/lynis .
+==== v10b 2026-12-08 06:07:55 JST uuid=5f4bd6cd-2507-4daa-a8c1-5f82484c0794 kernel=6.12.118+deb13-amd64
+---- v10b installed run 3 (debug shell ok=True) extra='' ----
+Startup finished in 12.354s (kernel) + 13.664s (userspace) = 26.018s 
+graphical.target reached after 11.749s in userspace.
+3.026s ufw.service
+2.770s dev-vda2.device
+2.456s udisks2.service
+1.865s ai-linux-tlp-defer.service
+1.497s tlp.service
+1.207s NetworkManager.service
+1.137s systemd-random-seed.service
+ 991ms systemd-udev-trigger.service
+ 893ms polkit.service
+ 791ms systemd-logind.service
+ 732ms systemd-journald.service
+ 720ms ai-linux-hwprobe.service
+The time when unit became active or started is printed after the "@" character.
+The time the unit took to start is printed after the "+" character.
+
+graphical.target @11.749s
+└���lightdm.service @11.305s +439ms
+  └─systemd-user-sessions.service @11.142s +132ms
+    └─network.target @11.122s
+      └─NetworkManager.service @9.910s +1.207s
+        └─network-pre.target @9.892s
+          └─ufw.service @6.855s +3.026s
+            └���local-fs.target @6.700s
+              └��boot-efi.mount @6.431s +261ms
+                └���systemd-fsck@dev-disk-by\x2duuid-2FAB\x2d5258.service @6.183s +229ms
+                  ��─dev-disk-by\x2duuid-2FAB\x2d5258.device @6.134s
+IDLE
+               total        used        free      shared  buff/cache   available
+Mem:            3915         891        2938           5         399        3023
+Swap:           1957           0        1957
+108224 Xorg
+98156 mozc_server
+82016 xfce4-session
+65648 blueman-applet
+64988 xfdesktop
+50088 nm-applet
+47924 wrapper-2.0
+45276 xfce4-notifyd
+43648 wrapper-2.0
+42456 plank
+42436 wrapper-2.0
+41952 wrapper-2.0
+41864 xfwm4
+38744 ollama
+Aborted
+FCITX_STATE_ABOVE
+total 92
+drwxr-xr-x 4 root root  4096 Dec  8 06:07 .
+drwxr-xr-x 3 root root  4096 Dec  8 05:16 ..
+drwxr-xr-x 3 root root  4096 Dec  8 05:06 db
+-rw-r--r-- 1 root root 21434 Dec  8 06:07 default.prf
+drwxr-xr-x 2 root root  4096 Dec  8 05:06 include
+-rwxr-xr-x 1 root root 51808 Dec  8 06:07 lynis
+  Lynis comes with ABSOLUTELY NO WARRANTY. This is free software, and you are
+  welcome to redistribute it under the terms of the GNU General Public License.
+  See the LICENSE file for details about using this software.
+
+  2007-2024, CISOfy - https://cisofy.com/lynis/
+  Enterprise support available (compliance, plugins, interface and tools)
+################################################################################
+
+
+[+] Initializing program
+------------------------------------
+- Detecting OS...  [ DONE ]
+- Checking profiles... [ DONE ]
+Fatal error: can't find plugin directory 
+Make sure to execute Lynis from untarred directory or check your installation.
+==== v10b 2026-12-08 06:14:44 JST uuid=5f4bd6cd-2507-4daa-a8c1-5f82484c0794 kernel=6.12.118+deb13-amd64
+---- v10b installed run 3 (debug shell ok=True) extra='' ----
+Startup finished in 12.516s (kernel) + 13.492s (userspace) = 26.008s 
+graphical.target reached after 11.751s in userspace.
+3.041s ufw.service
+2.776s dev-vda2.device
+2.405s udisks2.service
+1.692s ai-linux-tlp-defer.service
+1.487s tlp.service
+1.232s NetworkManager.service
+1.231s systemd-random-seed.service
+1.047s grub-common.service
+1.031s systemd-udev-trigger.service
+ 992ms systemd-logind.service
+ 801ms polkit.service
+ 752ms systemd-journald.service
+The time when unit became active or started is printed after the "@" character.
+The time the unit took to start is printed after the "+" character.
+
+graphical.target @11.751s
+���─lightdm.service @11.270s +473ms
+  ������systemd-user-sessions.service @11.106s +138ms
+    └─network.target @11.092s
+      └─NetworkManager.service @9.853s +1.232s
+        └��network-pre.target @9.837s
+          └─ufw.service @6.785s +3.041s
+            └��local-fs.target @6.642s
+              └─boot-efi.mount @6.357s +280ms
+                ��─systemd-fsck@dev-disk-by\x2duuid-2FAB\x2d5258.service @6.113s +221ms
+                  └���dev-disk-by\x2duuid-2FAB\x2d5258.device @6.069s
+IDLE
+               total        used        free      shared  buff/cache   available
+Mem:            3915         898        2931           5         399        3017
+Swap:           1957           0        1957
+108320 Xorg
+97324 mozc_server
+82192 xfce4-session
+65652 blueman-applet
+64872 xfdesktop
+50036 nm-applet
+48112 wrapper-2.0
+45172 xfce4-notifyd
+43596 wrapper-2.0
+42380 plank
+42260 wrapper-2.0
+41892 wrapper-2.0
+41876 xfwm4
+39908 ollama
+Aborted
+FCITX_STATE_ABOVE
+Hardening index : 66 [#############       ]
+  Tests performed : 252
