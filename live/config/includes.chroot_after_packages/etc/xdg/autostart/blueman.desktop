@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=Blueman Applet
+Name[ja]=Bluetooth
+Comment=Blueman Bluetooth Manager
+Icon=blueman
+# v1.1: Bluetooth の機器があるときだけ常駐する(無い PC で約 67MB を使わない)
+Exec=sh -c 'ls /sys/class/bluetooth/hci* >/dev/null 2>&1 && exec blueman-applet'
+Terminal=false
+Type=Application
+NoDisplay=true

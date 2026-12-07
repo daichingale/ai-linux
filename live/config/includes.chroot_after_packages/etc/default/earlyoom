@@ -1,0 +1,3 @@
+# AI入りLinux v1.1: 空きメモリ 4% かつ スワップ(zram)の空き 10% を下回ったら、大きいプロセスを止める。
+# 画面(Xorg・ウィンドウ管理・セッション)は止めず、AI のエンジンや音声認識を先に止める。
+EARLYOOM_ARGS="-m 4 -s 10 -r 3600 --avoid ^(Xorg|xfwm4|xfce4-session|xfce4-panel|lightdm|systemd|systemd-journal|dbus-daemon|fcitx5)$ --prefer ^(ollama|whisper-cli|ai-voice)$"

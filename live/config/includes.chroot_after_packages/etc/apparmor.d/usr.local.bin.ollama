@@ -1,0 +1,63 @@
+# AI入りLinux v1.1: Ollama(ローカル AI のエンジン)の AppArmor プロファイル。
+# モデルの置き場(/var/lib/ollama)とライブラリ以外は書けない・読めない。ホームは見えない。
+abi <abi/4.0>,
+include <tunables/global>
+
+profile ollama /usr/local/bin/ollama flags=(attach_disconnected) {
+  include <abstractions/base>
+  include <abstractions/nameservice>
+  include <abstractions/ssl_certs>
+
+  network inet stream,
+  network inet6 stream,
+  network inet dgram,
+  network inet6 dgram,
+  network unix stream,
+  network netlink raw,
+
+  /usr/local/bin/ollama mrix,
+  /usr/local/lib/ollama/ r,
+  /usr/local/lib/ollama/** mr,
+  /var/lib/ollama/ rw,
+  /var/lib/ollama/** rwlk,
+  owner /tmp/** rwk,
+  /tmp/ r,
+
+  # CPU・メモリ・GPU の情報
+  @{PROC}/cpuinfo r,
+  @{PROC}/meminfo r,
+  @{PROC}/stat r,
+  @{PROC}/sys/** r,
+  @{PROC}/version r,
+  @{PROC}/loadavg r,
+  /etc/os-release r,
+  /usr/lib/os-release r,
+  /etc/ld.so.cache r,
+  owner /dev/shm/** rw,
+  /dev/null rw,
+  /dev/urandom r,
+  @{PROC}/@{pid}/** r,
+  /sys/devices/** r,
+  /sys/bus/** r,
+  /sys/class/** r,
+  /sys/fs/cgroup/** r,
+  /sys/kernel/mm/** r,
+  /dev/dri/ r,
+  /dev/dri/* rw,
+  /dev/nvidia* rw,
+  /dev/kfd rw,
+  /usr/lib/x86_64-linux-gnu/** mr,
+  /usr/share/vulkan/** r,
+  /etc/vulkan/** r,
+  /usr/share/glvnd/** r,
+  /usr/share/drirc.d/** r,
+  /etc/OpenCL/** r,
+
+  # ホームと AI入りLinux の秘密には触れない
+  deny @{HOME}/** rwx,
+  deny /root/** rwx,
+  deny /etc/shadow r,
+  deny /var/lib/ai-linux/** rwx,
+
+  include if exists <local/usr.local.bin.ollama>
+}

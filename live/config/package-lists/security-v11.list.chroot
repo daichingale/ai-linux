@@ -1,0 +1,3 @@
+# v1.1: 強制アクセス制御(AppArmor)と、メモリが尽きたとき画面が固まらないための earlyoom
+apparmor
+earlyoom

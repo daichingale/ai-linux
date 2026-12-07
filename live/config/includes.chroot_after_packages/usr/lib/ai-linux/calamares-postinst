@@ -97,5 +97,22 @@ if [ -d /boot/grub ]; then
   fi
 fi
 
+# --- v1.1: SSD の TRIM は週 1 回(起動時ではない)。ライブ用にマスクしていたものを戻す ---
+systemctl --root=/ unmask fstrim.timer 2>/dev/null || true
+systemctl --root=/ enable fstrim.timer 2>/dev/null || true
+
+# --- v1.1: インストール後は「PCにインストール」アイコンを出さない ---
+rm -f /etc/skel/Desktop/calamares-install-debian.desktop
+for d in /home/*/Desktop /home/*/デスクトップ; do
+  [ -d "$d" ] || continue
+  rm -f "$d/calamares-install-debian.desktop"
+done
+# 既にあるホームも本人だけが読めるように(新しいホームは login.defs の HOME_MODE=0700)
+for d in /home/*; do
+  [ -d "$d" ] || continue
+  case "$(basename "$d")" in lost+found) continue ;; esac
+  chmod 0700 "$d" 2>/dev/null || true
+done
+
 log "done"
 exit 0

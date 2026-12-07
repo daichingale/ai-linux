@@ -72,7 +72,7 @@ def boot(run, extra):
         for _ in range(5): rd()
         if "DSH_42" in st["buf"]: ok = True; break
     L(f"---- {A.tag} installed run {run} (debug shell ok={ok}) extra='{extra}' ----")
-    L(cmd("while systemctl is-system-running 2>/dev/null | grep -q starting; do sleep 2; done; systemd-analyze; systemd-analyze blame | head -12; systemd-analyze critical-chain graphical.target | head -25", "AN", 300))
+    L(cmd("i=0; until systemd-analyze >/dev/null 2>&1 || [ $i -gt 150 ]; do sleep 2; i=$((i+1)); done; systemd-analyze; systemd-analyze blame | head -12; systemd-analyze critical-chain graphical.target | head -25", "AN", 300))
     L(cmd("sleep 60; echo IDLE; free -m; ps -eo rss=,comm= --sort=-rss | head -14; fcitx5-remote 2>/dev/null; echo FCITX_STATE_ABOVE", "IDLE", 200))
     if A.perf:
         L(cmd("i=0; while [ $i -lt 120 ] && ! grep -q 'TTFT_2' /run/ai-linux-perf.txt 2>/dev/null; do sleep 5; i=$((i+1)); done; sleep 30; cat /run/ai-linux-perf.txt", "PERF", 900))

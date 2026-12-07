@@ -69,7 +69,7 @@ fn bench_intent() {
 }
 
 fn print_help() {
-    eprintln!("ai-assistant: ローカルAIアシスタント\n  (指定なし)     ウィンドウを開く(常駐していれば開閉)\n  --no-show      起動時に窓を出さず常駐する\n  --cli PROMPT   端末で1回質問する\n  --panel        履歴パネルを開く\n  --ime          入力支援を開く\n  --setup        おまかせセットアップを始める\n  --bench-intent 規則による意図解析の時間を測る\n  --askpass      sudo -A 用のパスワード入力\n  --ask TEXT     音声入力などから文を渡して頼む(確認の流れは同じ)");
+    eprintln!("ai-assistant: ローカルAIアシスタント\n  (指定なし)     ウィンドウを開く(常駐していれば開閉)\n  --no-show      起動時に窓を出さず常駐する\n  --cli PROMPT   端末で1回質問する\n  --panel        履歴パネルを開く\n  --ime          入力支援を開く\n  --setup        おまかせセットアップを始める\n  --bench-intent 規則による意図解析の時間を測る\n  --askpass      sudo -A 用のパスワード入力\n  --ask TEXT     音声入力などから文を渡して頼む(確認の流れは同じ)\n  --exec-tool NAME JSON  (検証用)AI のツール呼び出しと同じ判定・確認で 1 回実行");
 }
 
 fn main() {
@@ -101,6 +101,16 @@ fn main() {
                 askpass = Some(if i < args.len() { args[i].clone() } else { String::new() });
             }
             "--help" | "-h" => { print_help(); return; }
+            // v1.1(検証用): AI がツールを呼んだときと同じ判定・確認の流れで 1 回だけ実行する。確認は端末の y/N(標準入力が無ければ「いいえ」)
+            "--exec-tool" => {
+                let name = args.get(i + 1).cloned().unwrap_or_default();
+                let json = args.get(i + 2).cloned().unwrap_or_else(|| "{}".into());
+                let v: serde_json::Value = serde_json::from_str(&json).unwrap_or(serde_json::json!({}));
+                let level = if name == "run_command" { ai_assistant::classify(v["command"].as_str().unwrap_or("")).level } else { String::from("-") };
+                println!("LEVEL {level}");
+                println!("{}", ai_assistant::tools::execute(&name, &v, cli_confirm));
+                return;
+            }
             "--cli" => {
                 i += 1;
                 if i < args.len() { cli = Some(args[i].clone()); }

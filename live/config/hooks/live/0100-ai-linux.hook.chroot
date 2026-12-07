@@ -108,3 +108,21 @@ for f in /etc/xdg/autostart/*; do
       ;;
   esac
 done
+
+# --- v1.1: セキュリティ ---
+# sudo の既定(猶予 5 分・use_pty)。権限が違うと sudo 全体が動かなくなるので必ず確認する
+if [ -f /etc/sudoers.d/ai-linux-defaults ]; then
+  chown root:root /etc/sudoers.d/ai-linux-defaults; chmod 0440 /etc/sudoers.d/ai-linux-defaults
+  visudo -cq || { echo "sudoers に誤り: ai-linux-defaults を外します" >&2; rm -f /etc/sudoers.d/ai-linux-defaults; }
+fi
+# 新しく作るホームは本人だけが読める(0700)
+if [ -f /etc/login.defs ]; then
+  if grep -q '^HOME_MODE' /etc/login.defs; then sed -i 's/^HOME_MODE.*/HOME_MODE\t0700/' /etc/login.defs; else printf 'HOME_MODE\t0700\n' >> /etc/login.defs; fi
+fi
+[ -f /etc/adduser.conf ] && sed -i 's/^#\?DIR_MODE=.*/DIR_MODE=0700/' /etc/adduser.conf
+# AppArmor(Ollama のプロファイルは強制モード)と earlyoom
+systemctl enable apparmor.service 2>/dev/null || true
+systemctl enable earlyoom.service 2>/dev/null || true
+# --- v1.1: 速さ ---
+# udisks2 は D-Bus で必要なときに起動する(起動時の常駐をやめる)
+systemctl disable udisks2.service 2>/dev/null || true

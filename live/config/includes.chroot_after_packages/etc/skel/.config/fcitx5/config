@@ -15,6 +15,8 @@ EnumerateSkipFirst=False
 0=Muhenkan
 
 [Behavior]
+# v1.1: 日本語入力(mozc_server 約 98MB)は最初に「変換」で切り替えたときに起動する(アイドルで常駐させない)
+PreloadInputMethod=False
 # 英数↔日本語の状態はアプリをまたいで共有する(ウィンドウごとに切り替わって戸惑わない)
 ShareInputState=All
 # 切り替えのたびに出る「入力方式の情報」ポップアップを出さない

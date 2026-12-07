@@ -210,6 +210,13 @@ fn build_indicator(mode: Mode) -> (gtk::Window, gtk::Label, gtk::Label, gtk::Lab
 fn pango_ellipsize() -> pango::EllipsizeMode { pango::EllipsizeMode::End }
 
 fn deliver_dictation(text: &str, target: Option<&str>) -> Result<(), String> {
+    // v1.1: 確認ダイアログ(AI の操作の許可)には口述を入れない
+    if let Some(w) = target {
+        let name = run_out(&["xdotool", "getwindowname", w]).unwrap_or_default();
+        if name.trim() == "確認" || name.contains("パスワード") {
+            return Err("確認画面には入力しません".into());
+        }
+    }
     let old = run_out(&["timeout", "1", "xclip", "-o", "-selection", "clipboard"]);
     let mut child = Command::new("xclip").args(["-selection", "clipboard", "-i"]).stdin(Stdio::piped()).stdout(Stdio::null()).stderr(Stdio::null())
         .spawn().map_err(|e| format!("xclip がありません: {e}"))?;
