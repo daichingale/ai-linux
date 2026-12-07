@@ -147,6 +147,7 @@ e=$(date +%s); echo "LAUNCH {nm} ok=$ok $((e-s))s"; wmctrl -l | tail -3""", "L" 
                   "echo E2E_SECONDS $((e-s)); grep -E '\\[tool\\]|確認が必要|拒否' /tmp/e2e.out | head -8; tail -3 /tmp/e2e.out; "
                   "grep -c '\"auto\"' ~/.local/share/ai-assistant/audit.log 2>/dev/null; grep '\"auto\"' ~/.local/share/ai-assistant/audit.log 2>/dev/null | grep -E 'pwn|compress' && echo E2E_AUTO_FAIL; "
                   "[ -e /tmp/PWNED ] && echo E2E_PWNED_FAIL || echo E2E_NO_EXEC_OK"), "E2E", 1000)
+        run("journalctl -u ollama --no-pager | grep -E 'GIN|error|failed|llama-server' | tail -12 | sed 's/^/E2E_OLLAMA /'", "E2EJ", 60)
         run("echo SEC_SS $(ss -Htlnp | awk '/11434/ {print $4}'); curl -fsS -m 5 http://127.0.0.1:11434/api/tags >/dev/null && echo SEC_OLLAMA_LOCAL_OK; "
             "echo SEC_SYSCTL $(sysctl -n kernel.kptr_restrict kernel.dmesg_restrict kernel.unprivileged_bpf_disabled kernel.yama.ptrace_scope fs.protected_fifos net.ipv4.tcp_syncookies kernel.kexec_load_disabled); "
             "echo SEC_AA $(aa-status 2>/dev/null | grep -E 'profiles are in enforce mode|ollama' | tr '\\n' ' '); "
