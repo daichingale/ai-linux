@@ -28,10 +28,10 @@ subprocess.run(["sudo", "-n", "mount", "-o", f"loop,offset={st},sizelimit={en-st
 kv = sorted(sh("sudo", "-n", "sh", "-c", f"ls {mp}/boot/vmlinuz-*").stdout.split())[-1]; ver = kv.split("vmlinuz-")[1]
 subprocess.run(["sudo", "-n", "cp", kv, f"{mp}/boot/initrd.img-{ver}", B + "/"]); subprocess.run(["sudo", "-n", "sh", "-c", f"chmod a+r {B}/*-{ver}"])
 uuid = re.search(r"UUID=([0-9a-f-]+)\s+/\s", sh("sudo", "-n", "cat", f"{mp}/etc/fstab").stdout).group(1)
-if A.lynis and sh("sudo", "-n", "test", "-f", f"{mp}/opt/lynis/default.prf").returncode != 0:
+if A.lynis and sh("sudo", "-n", "test", "-d", f"{mp}/opt/lynis/plugins").returncode != 0:
     # 測定用に lynis をディスクへ一時的に置く(ISO には入れない)
     subprocess.run(["sudo", "-n", "mkdir", "-p", f"{mp}/opt/lynis"])
-    subprocess.run(["sudo", "-n", "sh", "-c", f"cp -a /usr/share/lynis/. {mp}/opt/lynis/ && cp /usr/sbin/lynis {mp}/opt/lynis/lynis && cp /etc/lynis/*.prf {mp}/opt/lynis/ && chown -R root:root {mp}/opt/lynis"])
+    subprocess.run(["sudo", "-n", "sh", "-c", f"cp -a /usr/share/lynis/. {mp}/opt/lynis/ && cp /usr/sbin/lynis {mp}/opt/lynis/lynis && cp /etc/lynis/*.prf {mp}/opt/lynis/ && cp -a /etc/lynis/plugins {mp}/opt/lynis/ && chown -R root:root {mp}/opt/lynis"])
 subprocess.run(["sudo", "-n", "umount", mp]); os.rmdir(mp)
 
 def boot(run, extra, full=False):
