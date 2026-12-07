@@ -34,7 +34,7 @@ if A.lynis and not os.path.exists(f"{mp}/opt/lynis/lynis"):
     subprocess.run(["sudo", "-n", "sh", "-c", f"cp -a /usr/share/lynis/. {mp}/opt/lynis/ && cp /usr/sbin/lynis {mp}/opt/lynis/lynis && chown -R root:root {mp}/opt/lynis"])
 subprocess.run(["sudo", "-n", "umount", mp]); os.rmdir(mp)
 
-def boot(run, extra):
+def boot(run, extra, full=False):
     port = 6589
     slog = f"{ART}/{A.tag}-installed-m{run}-serial.log"
     q = subprocess.Popen(["sudo", "-n", "qemu-system-x86_64", "-machine", "q35,accel=tcg", "-cpu", "qemu64", "-smp", "4", "-m", "4096",
@@ -74,11 +74,11 @@ def boot(run, extra):
     L(f"---- {A.tag} installed run {run} (debug shell ok={ok}) extra='{extra}' ----")
     L(cmd("i=0; until systemd-analyze >/dev/null 2>&1 || [ $i -gt 150 ]; do sleep 2; i=$((i+1)); done; systemd-analyze; systemd-analyze blame | head -12; systemd-analyze critical-chain graphical.target | head -25", "AN", 300))
     L(cmd("sleep 60; echo IDLE; free -m; ps -eo rss=,comm= --sort=-rss | head -14; fcitx5-remote 2>/dev/null; echo FCITX_STATE_ABOVE", "IDLE", 200))
-    if A.perf:
+    if full and A.perf:
         L(cmd("i=0; while [ $i -lt 120 ] && ! grep -q 'TTFT_2' /run/ai-linux-perf.txt 2>/dev/null; do sleep 5; i=$((i+1)); done; sleep 30; cat /run/ai-linux-perf.txt", "PERF", 900))
-    if A.sec:
+    if full and A.sec:
         L(cmd("echo '== ss'; ss -tulpn; echo '== sysctl'; sysctl kernel.kptr_restrict kernel.dmesg_restrict kernel.unprivileged_bpf_disabled kernel.yama.ptrace_scope fs.protected_fifos fs.protected_regular net.ipv4.tcp_syncookies net.ipv4.conf.all.rp_filter net.ipv4.conf.all.accept_redirects kernel.kexec_load_disabled kernel.sysrq; echo '== aa'; aa-status 2>&1 | head -20; echo '== ufw'; ufw status verbose 2>&1 | head; echo '== tmp'; findmnt /tmp; echo '== timers'; systemctl list-timers --all --no-pager | head -20; echo '== sec'; for u in ollama ai-linux-update-download ai-linux-healthcheck ai-linux-hwprobe ai-linux-ollama-warmup ai-linux-ollama-memguard; do printf '%s ' $u; systemd-analyze security $u.service 2>/dev/null | tail -1; done; echo '== home'; stat -c '%a %n' /home/*; echo '== sudo'; cat /etc/sudoers.d/* 2>/dev/null | grep -v '^#'; echo '== uu'; systemctl is-enabled apt-daily-upgrade.timer unattended-upgrades.service fstrim.timer earlyoom.service udisks2.service 2>&1; ls /home/*/Desktop /etc/skel/Desktop 2>&1", "SEC", 300))
-    if A.lynis:
+    if full and A.lynis:
         L(cmd("cd /opt/lynis && ./lynis audit system --quick --no-colors --no-log > /tmp/lynis.out 2>&1; grep -E 'Hardening index|Tests performed|Warnings \\(|Suggestions \\(' /tmp/lynis.out; grep -A40 'Warnings (' /tmp/lynis.out | grep -E '^\\s+[!*-]' | head -60", "LYN", 1800))
     if A.shot and run == 1:
         subprocess.run(["sudo", "-n", "chmod", "666", f"{B}/qmp.sock"])
@@ -92,7 +92,8 @@ def boot(run, extra):
     subprocess.run(["sudo", "-n", "pkill", "-9", "-f", f"file={disk}"]); time.sleep(3)
 
 L(f"==== {A.tag} {time.strftime('%F %T %Z')} uuid={uuid} kernel={ver}")
-for r in range(1, A.runs + 1):
+ap2 = os.environ.get("START_RUN")
+for r in range(int(ap2 or 1), A.runs + 1):
     boot(r, "")
 if A.perf or A.lynis or A.sec:
-    boot(A.runs + 1, "ai-linux.perf" if A.perf else "")
+    boot(A.runs + 1, "ai-linux.perf" if A.perf else "", full=True)
