@@ -56,3 +56,12 @@
 - 問題: (1) TTFT が HTTP 500(ollama のサンドボックスか AppArmor)、(2) apparmor の初回コンパイル 12s、(3) Debian の calamares-desktop-icon 自動起動が「PCにインストール」を戻す。
 - 部品束 1.1.0-test を ai-linux-updates に Latest で公開(匿名取得 + gpgv OK)。中身は usr/local/bin の自前バイナリと catalog/components.json のみで、ollama.service・AppArmor は含まない → v1.0 の 500 の原因にはならないので Latest のまま。
 - v1.1-test リリースは保留(上の 3 点を直して再ビルドしてから)。分割済み: /workspace/ai-linux-rel-v11/。
+
+## 状況 (2026-12-08 08:20 Asia/Tokyo)
+- 500 の原因: AppArmor の ollama プロファイルが `/usr/local/lib/ollama/llama-server` の実行(x)を拒否(カーネルログ apparmor="DENIED" operation="exec" はこれ 1 種類のみ)。
+  `llama-server mrix` を追加(daef653)。インストール済みディスクに当てて確認: TTFT 冷 120.4s / 温 3.6s(ビルドと同時実行)、ollama の security 1.7 のまま。
+- ライブでは Debian の apparmor.service が `ConditionPathExists=!/run/live/overlay/work` で動かない → ライブ検証ではプロファイルが効いておらず見逃した。
+- AppArmor 初回コンパイル: キャッシュはカーネルの機能で変わるため、インストール時(ライブと同じカーネル)に postinst で `apparmor_parser -Q --write-cache` して作る。
+- calamares-desktop-icon の自動起動を postinst で削除。
+- 再ビルド: out/ai-linux-amd64.hybrid.iso SHA-256 33458bb2…dac5。検証・ライブ交互測定・インストール測定を連続実行中(logs-v11/chain2.log)。
+- 部品束 1.1.0-test は自前バイナリと JSON のみ(ollama.service / AppArmor を含まない)ので v1.0 には影響なし → Latest のまま。
