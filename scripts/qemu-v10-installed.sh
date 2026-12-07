@@ -7,10 +7,10 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 ISO="${ISO:-$ROOT/out/ai-linux-amd64.hybrid.iso}"
 ART="$ROOT/artifacts"; mkdir -p "$ART"
-B=/tmp/v10-inst; mkdir -p "$B"
+TAG="${TAG:-v10}"; B="${B:-/tmp/$TAG-inst}"; mkdir -p "$B"
 DISK=$B/disk.img VARS=$B/vars.fd
 OVMF_CODE=/usr/share/OVMF/OVMF_CODE_4M.fd OVMF_VARS=/usr/share/OVMF/OVMF_VARS_4M.fd
-REPORT="$ART/v10-installed.txt"
+REPORT="$ART/$TAG-installed.txt"
 log() { printf '%s\n' "$*" | tee -a "$REPORT"; }
 APPEND_LIVE="boot=live components quiet splash loglevel=3 locales=ja_JP.UTF-8 keyboard-layouts=jp keyboard-model=jp106 timezone=Asia/Tokyo username=user hostname=ai-linux console=ttyS0 console=tty0 ai-linux.autoinstall=/dev/vda ai-linux.autoinstall-poweroff"
 stopq() { sudo -n kill "$1" 2>/dev/null; for _ in $(seq 20); do kill -0 "$1" 2>/dev/null || break; sleep 1; done; sudo -n kill -9 "$1" 2>/dev/null; wait "$1" 2>/dev/null; }
@@ -19,7 +19,7 @@ if [ "${1:-}" != "--boot-only" ]; then
   : > "$REPORT"
   xorriso -osirrox on -indev "$ISO" -extract /live/vmlinuz $B/vmlinuz -extract /live/initrd.img $B/initrd.img >/dev/null 2>&1
   rm -f "$DISK"; qemu-img create -f raw "$DISK" 20G >/dev/null; cp -f "$OVMF_VARS" "$VARS"
-  slog="$ART/v10-install-serial.log"; : > "$slog"
+  slog="$ART/$TAG-install-serial.log"; : > "$slog"
   log "install start $(date '+%F %T %Z')"
   sudo -n qemu-system-x86_64 -machine q35,accel=tcg -cpu qemu64 -smp 4 -m 4096 \
     -drive if=pflash,format=raw,readonly=on,file=$OVMF_CODE -drive if=pflash,format=raw,file=$VARS \
@@ -36,6 +36,7 @@ if [ "${1:-}" != "--boot-only" ]; then
   for _ in $(seq 30); do kill -0 $q 2>/dev/null || break; sleep 2; done; stopq $q
   log "install ok=$ok t=${t}s"; rg 'autoinstall:' $slog | tail -5 | tee -a "$REPORT"
   [ $ok = 1 ] || exit 1
+  [ -n "${INSTALL_ONLY:-}" ] && exit 0
 fi
 
 # ルートから kernel/initrd を取り出す

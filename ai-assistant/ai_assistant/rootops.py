@@ -550,27 +550,83 @@ def _comp_members(tf: tarfile.TarFile):
         yield m
 
 
-def component_verify(bundle: str, run: Runner = _run) -> dict:
+COMPONENTS_JSON = "usr/share/ai-linux/components.json"
+# v1.1 以降の束は有効期限(valid_until)が必須。v1.0.0-test 以前の束にはない
+EXPIRY_REQUIRED_FROM = "1.1.0"
+
+
+def version_key(v: str):
+    """'1.1.0-test' → ((1, 1, 0), 0, 'test')。正式版(接尾辞なし)は同じ番号の -test より新しい。"""
+    if not isinstance(v, str) or not re.match(r"^[0-9]+(\.[0-9]+){0,3}(-[a-z0-9.]{1,20})?$", v):
+        raise ValueError(f"不正な版: {v!r}")
+    num, _, suf = v.partition("-")
+    return (tuple(int(x) for x in num.split(".")) + (0,) * (4 - len(num.split("."))), 0 if suf else 1, suf)
+
+
+def installed_component_version() -> str:
+    try:
+        return json.load(open(_host(COMPONENTS_JSON), encoding="utf-8")).get("version", "0")
+    except (OSError, ValueError):
+        return "0"
+
+
+def _stage_bundle(bundle: str) -> str:
+    """確認と適用の間に差し替えられないよう、束と署名を root だけが読める場所へ複製する。"""
     d = os.path.dirname(os.path.abspath(bundle))
-    sums, sig = os.path.join(d, "SHA256SUMS"), os.path.join(d, "SHA256SUMS.sig")
+    inc = _p(COMP_DIR, "incoming")
+    shutil.rmtree(inc, ignore_errors=True)
+    os.makedirs(inc, mode=0o700)
+    os.chmod(inc, 0o700)
+    for name, src in (("SHA256SUMS", os.path.join(d, "SHA256SUMS")), ("SHA256SUMS.sig", os.path.join(d, "SHA256SUMS.sig")),
+                      ("manifest.json", os.path.join(d, "manifest.json")), (os.path.basename(bundle), bundle)):
+        if not os.path.isfile(src) or os.path.islink(src):
+            raise ValueError(f"{name} がありません")
+        with open(src, "rb") as fi, open(os.path.join(inc, name), "wb") as fo:
+            shutil.copyfileobj(fi, fo)
+    return os.path.join(inc, os.path.basename(bundle))
+
+
+def component_verify(bundle: str, run: Runner = _run, today: Optional[str] = None) -> dict:
+    """署名・SHA-256・manifest(版が今より新しいこと、有効期限)・束の中身を確かめる。bundle は _stage_bundle 済みのもの。"""
+    d = os.path.dirname(os.path.abspath(bundle))
+    sums, sig, man = os.path.join(d, "SHA256SUMS"), os.path.join(d, "SHA256SUMS.sig"), os.path.join(d, "manifest.json")
     if not (os.path.isfile(sums) and os.path.isfile(sig)):
         raise ValueError("SHA256SUMS と署名がありません")
     rc, o = run(["gpgv", "--keyring", KEYRING, sig, sums])
     if rc != 0:
         raise ValueError("署名を確認できません(公式の鍵で署名されていない)")
-    want = None
+    want = {}
     for line in open(sums, encoding="utf-8"):
         parts = line.split()
-        if len(parts) == 2 and parts[1].lstrip("*") == os.path.basename(bundle):
-            want = parts[0]
-    if not want or _sha256(bundle) != want:
+        if len(parts) == 2:
+            want[parts[1].lstrip("*")] = parts[0]
+    base = os.path.basename(bundle)
+    if base not in want or _sha256(bundle) != want[base]:
         raise ValueError("SHA-256 が一致しません")
+    # manifest は署名つきの SHA256SUMS に載っているものだけ信じる
+    if "manifest.json" not in want or not os.path.isfile(man) or _sha256(man) != want["manifest.json"]:
+        raise ValueError("manifest.json が署名されていません")
+    m = json.load(open(man, encoding="utf-8"))
+    if m.get("bundle") != base:
+        raise ValueError("manifest と束の名前が合いません")
+    ver = m.get("version", "")
+    cur = installed_component_version()
+    if cur != "0" and version_key(ver) <= version_key(cur):
+        raise ValueError(f"今の版({cur})より新しくありません({ver})。古い版への巻き戻しは受け付けません")
+    vu = m.get("valid_until")
+    today = today or time.strftime("%Y-%m-%d")
+    if vu is None:
+        if version_key(ver)[0] >= version_key(EXPIRY_REQUIRED_FROM)[0]:
+            raise ValueError("有効期限(valid_until)がありません")
+    elif not re.match(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$", str(vu)) or str(vu) < today:
+        raise ValueError(f"有効期限が切れています({vu})")
     with tarfile.open(bundle) as tf:
-        names = [m.name for m in _comp_members(tf)]
-    return {"ok": True, "files": names}
+        names = [m2.name for m2 in _comp_members(tf)]
+    return {"ok": True, "files": names, "version": ver}
 
 
 def component_apply(bundle: str, run: Runner = _run) -> dict:
+    bundle = _stage_bundle(bundle)
     v = component_verify(bundle, run)
     prev = _p(COMP_DIR, "prev")
     shutil.rmtree(prev, ignore_errors=True)
@@ -593,7 +649,8 @@ def component_apply(bundle: str, run: Runner = _run) -> dict:
                 shutil.copyfileobj(src, f)
             os.chmod(tmp, 0o755 if m.mode & 0o111 else 0o644)
             os.replace(tmp, dst)
-    return {"ok": True, "files": v["files"], "backup": prev}
+    shutil.rmtree(os.path.dirname(bundle), ignore_errors=True)
+    return {"ok": True, "files": v["files"], "backup": prev, "version": v["version"]}
 
 
 def component_rollback() -> dict:

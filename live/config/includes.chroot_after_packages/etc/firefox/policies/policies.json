@@ -4,6 +4,13 @@
     "OverridePostUpdatePage": "",
     "DontCheckDefaultBrowser": true,
     "DisableTelemetry": true,
+    "DisableFirefoxStudies": true,
+    "DisablePocket": true,
+    "DisableDefaultBrowserAgent": true,
+    "HttpsOnlyMode": "enabled",
+    "EnableTrackingProtection": { "Value": true, "Cryptomining": true, "Fingerprinting": true, "EmailTracking": true },
+    "FirefoxHome": { "SponsoredTopSites": false, "SponsoredPocket": false, "Pocket": false },
+    "FirefoxSuggest": { "SponsoredSuggestions": false, "ImproveSuggest": false, "WebSuggestions": true },
     "UserMessaging": { "WhatsNew": false, "ExtensionRecommendations": false, "FeatureRecommendations": false, "SkipOnboarding": true, "MoreFromMozilla": false }
   }
 }

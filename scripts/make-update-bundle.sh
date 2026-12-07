@@ -14,8 +14,10 @@ cp "$ROOT/data/catalog.json" "$T/usr/share/ai-linux/catalog.json"
 printf '{"version": "%s", "commit": "%s"}\n' "$VER" "$(git -C "$ROOT" rev-parse --short HEAD)" > "$T/usr/share/ai-linux/components.json"
 B="ai-linux-components-$VER.tar.gz"
 tar -C "$T" --owner=0 --group=0 -czf "$OUT/$B" usr
+# v1.1: 有効期限(既定 120 日)。v1.1 以降の root-helper は期限切れ・今より古い版を受け付けない
+VALID_UNTIL="${VALID_UNTIL:-$(date -d '+120 days' +%F)}"
 cat > "$OUT/manifest.json" <<J
-{"version": "$VER", "bundle": "$B", "notes": "AI入りLinux $VER の部品(アシスタント・音声入力・アプリとアップデート・カタログ)。署名と SHA-256 を確認してから入れ替えます。"}
+{"version": "$VER", "bundle": "$B", "valid_until": "$VALID_UNTIL", "notes": "AI入りLinux $VER の部品(アシスタント・音声入力・アプリとアップデート・カタログ)。署名と SHA-256 を確認してから入れ替えます。"}
 J
 ( cd "$OUT" && sha256sum "$B" manifest.json > SHA256SUMS && rm -f SHA256SUMS.sig && gpg --batch --yes --detach-sign -o SHA256SUMS.sig SHA256SUMS && gpgv --keyring "$ROOT/live/config/includes.chroot_after_packages/usr/share/keyrings/ai-linux-release.gpg" SHA256SUMS.sig SHA256SUMS )
 ls -la "$OUT"

@@ -1,0 +1,4 @@
+# AI入りLinux v1.1: パスワードの猶予を 5 分に(既定 15 分)。端末の乗っ取り対策に疑似端末を使う。
+Defaults timestamp_timeout=5
+Defaults use_pty
+Defaults passwd_tries=3
