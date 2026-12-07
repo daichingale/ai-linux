@@ -76,7 +76,7 @@ def main():
     def shot(name):
         p = f"/tmp/{tag}-{name}.ppm"
         if m08.screendump(qmp, p):
-            subprocess.run(["convert", p, os.path.join(ART, f"v10-{name}.png")]); L(f"shot v10-{name}.png")
+            subprocess.run(["convert", p, os.path.join(ART, f"{tag}-{name}.png")]); L(f"shot {tag}-{name}.png")
     t0 = time.time(); got = False
     while time.time() - t0 < 240:
         send("echo ROOT_OK $(whoami)")
