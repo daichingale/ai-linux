@@ -1,0 +1,7 @@
+install start 2026-12-08 07:20:18 JST
+install ok=1 t=350s
+[   56.418711] sh[917]: autoinstall: copying filesystem...
+autoinstall: INSTALL_OK target=/dev/vda efi=1 mode=erase
+[  339.936661] sh[917]: autoinstall: INSTALL_OK target=/dev/vda efi=1 mode=erase
+autoinstall: poweroff requested
+[  339.965134] sh[917]: autoinstall: poweroff requested

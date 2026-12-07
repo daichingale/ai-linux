@@ -48,3 +48,11 @@
 - M1 完了。v1.0 基準: lynis Hardening index **66**(252 テスト)、ライブ起動 systemd 45.189s(12.464 + 32.725)・X 起動 51s・ホットキー 6.810s・アシスタント冷起動 2.346s
   (artifacts/v10b-live-measure.txt)。lynis が空だったのは profile/plugins 未配置のため → 測定スクリプト修正。
 - v1.1 ライブ検証 `qemu-v10-verify.py --security` 実行中(logs-v11/verify-live1.log)。
+
+## 状況 (2026-12-08 07:50 Asia/Tokyo)
+- v1.1 ライブ検証(--security)全通過: INJ_NO_EXEC_OK / E2E_NO_EXEC_OK / SEC_OUTSIDE_OK(artifacts/v11-live-results.txt)。ただし E2E は「Ollama に接続できません」で AI まで届いていない。
+- v1.1 インストール済み(artifacts/v11-installed-measure.txt): lynis **69**(v1.0 66)、起動 36.6s(1 回目、apparmor.service 12.3s)/ 27.1s(2 回目)、
+  アイドル 808–823MB(mozc_server・blueman-applet 常駐なし)、systemd-analyze security: ollama 1.7 / hwprobe 1.5 / warmup・memguard 2.0 / update-download 6.9 / healthcheck 8.4。
+- 問題: (1) TTFT が HTTP 500(ollama のサンドボックスか AppArmor)、(2) apparmor の初回コンパイル 12s、(3) Debian の calamares-desktop-icon 自動起動が「PCにインストール」を戻す。
+- 部品束 1.1.0-test を ai-linux-updates に Latest で公開(匿名取得 + gpgv OK)。中身は usr/local/bin の自前バイナリと catalog/components.json のみで、ollama.service・AppArmor は含まない → v1.0 の 500 の原因にはならないので Latest のまま。
+- v1.1-test リリースは保留(上の 3 点を直して再ビルドしてから)。分割済み: /workspace/ai-linux-rel-v11/。
