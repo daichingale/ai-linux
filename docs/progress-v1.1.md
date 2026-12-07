@@ -1,6 +1,6 @@
 # v1.1 進捗メモ
 
-最終更新: 2026-12-08 05:50 (Asia/Tokyo)
+最終更新: 2026-12-08 05:55 (Asia/Tokyo)
 
 計画: docs/plan-v1.1.md
 
@@ -11,10 +11,10 @@
 
 ## マイルストーン
 - [x] M0 監査と計画
-- [ ] M1 v1.0 の基準値(このホスト)
-- [ ] M2 セキュリティ(safety.rs、更新、systemd、sysctl、AppArmor、細かい設定)
-- [ ] M3 速さ・メモリ
-- [ ] M4 その他(アイコン、プライバシー)
+- [~] M1 v1.0 の基準値(このホスト)— インストール済み起動・メモリ・TTFT・待ち受け済み、lynis とライブ起動が残り
+- [x] M2 セキュリティ(safety.rs、更新、systemd、sysctl、AppArmor、細かい設定)
+- [x] M3 速さ・メモリ
+- [x] M4 その他(アイコン、プライバシー)
 - [ ] M5 ISO ビルド・検証・測定
 - [ ] M6 リリース v1.1-test と部品束 1.1.0-test
 
@@ -32,3 +32,14 @@
   - 音声入力は「確認」ダイアログ・パスワード画面には入力しない。検証用 `ai-assistant --exec-tool`、qemu-v10-verify.py --security。
 - 実行中: v1.0 の基準値(このホスト、クリーンなやり直し)`logs-v11/base-installed2.log` → `artifacts/v10b-installed-measure.txt`。
   1 回目: 24.056s(10.174 + 13.881)、graphical.target 11.955s。(最初の試行は Rust ビルドと重なったので破棄: v10b-installed-measure-try1.txt)
+
+## 状況 (2026-12-08 05:55 Asia/Tokyo)
+- v1.0 基準(インストール済み、artifacts/v10b-installed-measure.txt): 起動 24.056s / 23.605s(graphical.target 11.955s / 11.818s)、
+  アイドル 884MB 使用(4GB 中、llama-server 未読み込み時)、mozc_server 約 97MB・blueman-applet 約 66MB 常駐、TTFT 冷 104.55s(warmup 中)/ 温 2.598s、
+  待ち受けは 127.0.0.1 のみ、systemd-analyze security: ollama 9.2 / 自前 9.6 UNSAFE、kptr_restrict=0、ptrace_scope=0、AppArmor・earlyoom なし、fstrim masked。
+- v1.1 ISO ビルド成功(05:35): out/ai-linux-amd64.hybrid.iso 3,943,956,480 B、SHA-256 f95d0b76…b682。
+- ISO の中身を確認済み: AppArmor の ollama プロファイル + apparmor.service 有効、earlyoom(設定 + 有効)、sysctl、sudoers.d 0440、
+  login.defs HOME_MODE 0700 / adduser DIR_MODE=0700、blueman の条件付き起動、fcitx5 PreloadInputMethod=False、udisks2 は wants から外れた、
+  calamares-postinst(fstrim 有効化・アイコン削除・/home 0700)、ai-assistant は v1.1 の safety 入りビルドと同一(SHA 一致)。
+- 検証用テスト束 cache/channel/test-1.1.1(1.1.0-test より新しく、valid_until 付き)を作成、verify の既定を変更。
+- 基準の lynis は 2 回とも途中でプロセスが消えた(nohup だけでは不足)→ setsid で再実行中 logs-v11/base-lynis2.log。
