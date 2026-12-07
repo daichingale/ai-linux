@@ -43,3 +43,8 @@
   calamares-postinst(fstrim 有効化・アイコン削除・/home 0700)、ai-assistant は v1.1 の safety 入りビルドと同一(SHA 一致)。
 - 検証用テスト束 cache/channel/test-1.1.1(1.1.0-test より新しく、valid_until 付き)を作成、verify の既定を変更。
 - 基準の lynis は 2 回とも途中でプロセスが消えた(nohup だけでは不足)→ setsid で再実行中 logs-v11/base-lynis2.log。
+
+## 状況 (2026-12-08 06:40 Asia/Tokyo)
+- M1 完了。v1.0 基準: lynis Hardening index **66**(252 テスト)、ライブ起動 systemd 45.189s(12.464 + 32.725)・X 起動 51s・ホットキー 6.810s・アシスタント冷起動 2.346s
+  (artifacts/v10b-live-measure.txt)。lynis が空だったのは profile/plugins 未配置のため → 測定スクリプト修正。
+- v1.1 ライブ検証 `qemu-v10-verify.py --security` 実行中(logs-v11/verify-live1.log)。
