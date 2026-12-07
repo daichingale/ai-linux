@@ -17,7 +17,7 @@ US = "su -s /bin/sh - user << 'EOU'\nexport DISPLAY=:0 LANG=ja_JP.UTF-8 HOME=/ho
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--iso", required=True); ap.add_argument("--tag", default="v10-live")
-    ap.add_argument("--channel", default=os.path.join(ROOT, "cache/channel/test-1.0.1"))
+    ap.add_argument("--channel", default=os.path.join(ROOT, "cache/channel/test-1.1.1"))
     ap.add_argument("--port", type=int, default=18765)
     ap.add_argument("--security", action="store_true", help="v1.1 のセキュリティ検証も行う")
     a = ap.parse_args()
