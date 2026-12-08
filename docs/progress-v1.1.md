@@ -15,8 +15,8 @@
 - [x] M2 セキュリティ(safety.rs、更新、systemd、sysctl、AppArmor、細かい設定)
 - [x] M3 速さ・メモリ
 - [x] M4 その他(アイコン、プライバシー)
-- [ ] M5 ISO ビルド・検証・測定
-- [ ] M6 リリース v1.1-test と部品束 1.1.0-test
+- [x] M5 ISO ビルド・検証・測定
+- [x] M6 リリース v1.1-test と部品束 1.1.0-test
 
 ## 状況 (2026-12-08 05:50 Asia/Tokyo)
 - 済み(コミット済み、ISO 未反映):
@@ -79,3 +79,4 @@
 - 部品束 1.1.0-test: バイナリ 8 個は再ビルド後のリポジトリと同一(SHA 一致)。Latest のまま。
 - 注意: 再ビルド ISO の /usr/share/ai-linux/components.json は version "1.0.0-test"(build.sh の既定値。AI_LINUX_VERSION 未指定)。
   1.1.0-test より古いと見なされるので、アプリ画面から 1.1.0-test の部品更新を入れられる(中身は同じ)。表示だけの問題。
+- v1.1-test を公開(prerelease): https://github.com/daichingale/ai-linux/releases/tag/v1.1-test (分割は /workspace/ai-linux-rel-v11b/)
