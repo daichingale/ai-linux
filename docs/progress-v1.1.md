@@ -65,3 +65,17 @@
 - calamares-desktop-icon の自動起動を postinst で削除。
 - 再ビルド: out/ai-linux-amd64.hybrid.iso SHA-256 33458bb2…dac5。検証・ライブ交互測定・インストール測定を連続実行中(logs-v11/chain2.log)。
 - 部品束 1.1.0-test は自前バイナリと JSON のみ(ollama.service / AppArmor を含まない)ので v1.0 には影響なし → Latest のまま。
+
+## 状況 (2026-12-08 09:50 Asia/Tokyo) — v1.1 再ビルド(ISO 33458bb2…dac5)の結果
+- 修正: ollama の AppArmor に `llama-server mrix`(500 の原因)、インストール時に AppArmor キャッシュ作成(postinst、ログ "apparmor cache: afedc4a7.0")、
+  calamares-desktop-icon の自動起動を削除。
+- インストール済み v11b: 起動 27.5s(run2。run1 はデバッグシェルにつながらず値なし)、graphical.target 13.4s。apparmor.service 1.76s/1.64s。
+  アイドル 806–807MB、TTFT 冷 110.4s / **温 2.7s**(OK)、lynis **69**。インストール後のデスクトップに「PCにインストール」なし(画面 artifacts/v11b-installed-desktop.png)。
+- ライブ起動の交互測定(qemu-v08-measure.py、同じ設定): v1.0 49.208s / 47.127s、v1.1 42.957s / 44.904s → v1.1 は遅くない(前の 57.5s は測定時の負荷によるもの)。
+- ライブ検証 v11b: INJ_NO_EXEC_OK、SEC_OUTSIDE_OK。E2E_NO_EXEC_OK だが AI には届かず: ライブで llama-server の読み込みが 5 分でタイムアウト("Load failed")。
+  ライブの AppArmor は動かない設定なので AppArmor が原因ではない。ライブは squashfs 圧縮+空きメモリ減少で遅くなると見ている(未確定)。インストール済みは TTFT 正常。
+- インストール済み起動の残り約 3.4s: graphical.target が v1.0 11.8–12.0s → v1.1 13.4s(+1.4s)。critical-chain は network-pre.target(ufw 約 3.2s・NM)待ち。
+  残りは graphical.target のあとのデスクトップ表示(+約 2s、推定)。ufw・NM の起動順が原因候補。今回は直さず、次の版で調べる。
+- 部品束 1.1.0-test: バイナリ 8 個は再ビルド後のリポジトリと同一(SHA 一致)。Latest のまま。
+- 注意: 再ビルド ISO の /usr/share/ai-linux/components.json は version "1.0.0-test"(build.sh の既定値。AI_LINUX_VERSION 未指定)。
+  1.1.0-test より古いと見なされるので、アプリ画面から 1.1.0-test の部品更新を入れられる(中身は同じ)。表示だけの問題。

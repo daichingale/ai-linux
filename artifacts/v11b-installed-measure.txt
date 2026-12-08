@@ -1,0 +1,290 @@
+==== v11b 2026-12-08 09:07:09 JST uuid=8381dfc0-bb36-4375-81f6-6486a8044767 kernel=6.12.121+deb13-amd64
+---- v11b installed run 1 (debug shell ok=False) extra='' ----
+[!p]104root@ai-linux:/#
+IDLE
+               total        used        free      shared  buff/cache   available
+Mem:            3915         806        2910           5         515        3108
+Swap:           1957           0        1957
+111844 Xorg
+82592 xfce4-session
+65000 xfdesktop
+50160 nm-applet
+48324 wrapper-2.0
+45128 xfce4-notifyd
+43640 wrapper-2.0
+42432 wrapper-2.0
+42424 plank
+42348 xfwm4
+41972 wrapper-2.0
+41684 ollama
+41636 xfce4-power-man
+36476 unattended-upgr
+Aborted
+FCITX_STATE_ABOVE
+shot v11b-installed-desktop.png
+---- v11b installed run 2 (debug shell ok=True) extra='' ----
+Startup finished in 12.228s (kernel) + 15.248s (userspace) = 27.477s 
+graphical.target reached after 13.354s in userspace.
+3.273s ufw.service
+2.905s dev-vda2.device
+1.864s ai-linux-tlp-defer.service
+1.796s NetworkManager.service
+1.759s apparmor.service
+1.659s tlp.service
+1.086s systemd-random-seed.service
+ 994ms ai-linux-hwprobe.service
+ 912ms systemd-udev-trigger.service
+ 775ms systemd-journald.service
+ 733ms keyboard-setup.service
+ 696ms systemd-logind.service
+The time when unit became active or started is printed after the "@" character.
+The time the unit took to start is printed after the "+" character.
+
+graphical.target @13.354s
+������lightdm.service @12.794s +552ms
+  └��systemd-user-sessions.service @12.594s +169ms
+    ����network.target @12.554s
+      └��NetworkManager.service @10.754s +1.796s
+        ���─network-pre.target @10.740s
+          └���ufw.service @7.459s +3.273s
+            └─local-fs.target @7.289s
+              └─boot-efi.mount @6.975s +304ms
+                └─systemd-fsck@dev-disk-by\x2duuid-7BE3\x2d1152.service @6.666s +286ms
+                  └─dev-disk-by\x2duuid-7BE3\x2d1152.device @6.496s
+IDLE
+               total        used        free      shared  buff/cache   available
+Mem:            3915         807        3042           5         380        3107
+Swap:           1957           0        1957
+108188 Xorg
+82100 xfce4-session
+65016 xfdesktop
+49796 nm-applet
+48060 wrapper-2.0
+45240 xfce4-notifyd
+43896 wrapper-2.0
+42448 wrapper-2.0
+42388 plank
+41788 wrapper-2.0
+41744 xfwm4
+39880 ollama
+35420 xfce4-panel
+31348 unattended-upgr
+Aborted
+FCITX_STATE_ABOVE
+---- v11b installed run 3 (debug shell ok=True) extra='ai-linux.perf' ----
+Startup finished in 10.158s (kernel) + 2min 39.453s (userspace) = 2min 49.611s 
+graphical.target reached after 12.244s in userspace.
+2min 27.174s ai-linux-perf.service
+      8.180s ai-linux-ollama-memguard.service
+      3.054s ufw.service
+      2.932s dev-vda2.device
+      1.938s ai-linux-tlp-defer.service
+      1.741s tlp.service
+      1.643s apparmor.service
+      1.604s user@1000.service
+      1.592s NetworkManager.service
+      1.405s upower.service
+      1.202s systemd-random-seed.service
+      1.056s ai-linux-hwprobe.service
+The time when unit became active or started is printed after the "@" character.
+The time the unit took to start is printed after the "+" character.
+
+graphical.target @12.244s
+������lightdm.service @11.741s +497ms
+  └��systemd-user-sessions.service @11.600s +120ms
+    ��─network.target @11.585s
+      └─NetworkManager.service @9.989s +1.592s
+        └─network-pre.target @9.971s
+          └─ufw.service @6.907s +3.054s
+            └─local-fs.target @6.716s
+              �����run-user-1000-doc.mount @33.264s
+                └─run-user-1000.mount @13.141s
+                  ���─swap.target @6.146s
+                    └─dev-zram0.swap @5.802s +130ms
+                      ���─systemd-zram-setup@zram0.service @5.542s +242ms
+                        └─dev-zram0.device @5.530s
+IDLE
+               total        used        free      shared  buff/cache   available
+Mem:            3915        2777         167           6        1289        1138
+Swap:           1957           0        1957
+1994660 llama-server
+110052 Xorg
+81972 xfce4-session
+64296 xfdesktop
+50864 Thunar
+49792 nm-applet
+48100 wrapper-2.0
+48000 ai-assistant
+45408 xfce4-notifyd
+43860 wrapper-2.0
+42920 xfwm4
+42432 plank
+42336 wrapper-2.0
+41996 wrapper-2.0
+Aborted
+FCITX_STATE_ABOVE
+=== AI-LINUX-PERF uptime: 28s
+--- systemd-analyze
+Bootup is not yet finished (org.freedesktop.systemd1.Manager.FinishTimestampMonotonic=0).
+Please try again later.
+Hint: Use 'systemctl list-jobs' to see active jobs
+--- systemd-analyze blame (top 15)
+3.054s ufw.service
+2.932s dev-vda2.device
+1.938s ai-linux-tlp-defer.service
+1.741s tlp.service
+1.643s apparmor.service
+1.604s user@1000.service
+1.592s NetworkManager.service
+1.202s systemd-random-seed.service
+1.056s ai-linux-hwprobe.service
+ 861ms systemd-udev-trigger.service
+ 730ms systemd-logind.service
+ 722ms grub-common.service
+ 713ms keyboard-setup.service
+ 632ms systemd-journald.service
+ 596ms systemd-binfmt.service
+ 500ms systemd-modules-load.service
+ 497ms lightdm.service
+ 478ms systemd-udevd.service
+ 445ms systemd-hostnamed.service
+ 441ms dev-mqueue.mount
+ 438ms dev-hugepages.mount
+ 436ms run-lock.mount
+ 431ms sys-kernel-debug.mount
+ 417ms sys-kernel-tracing.mount
+ 414ms systemd-tmpfiles-setup.service
+ 396ms plymouth-quit-wait.service
+ 385ms dbus.service
+ 339ms proc-sys-fs-binfmt_misc.mount
+ 323ms modprobe@configfs.service
+ 323ms systemd-tmpfiles-setup-dev-early.service
+ 320ms modprobe@drm.service
+ 320ms kmod-static-nodes.service
+ 316ms systemd-fsck-root.service
+ 293ms modprobe@efi_pstore.service
+ 286ms modprobe@fuse.service
+ 278ms systemd-journal-flush.service
+ 274ms boot-efi.mount
+ 265ms systemd-sysctl.service
+ 242ms systemd-zram-setup@zram0.service
+ 241ms systemd-fsck@dev-disk-by\x2duuid-7BE3\x2d1152.service
+ 231ms plymouth-start.service
+ 217ms systemd-remount-fs.service
+ 213ms sys-fs-fuse-connections.mount
+ 196ms systemd-udev-load-credentials.service
+ 191ms sys-kernel-config.mount
+ 186ms console-setup.service
+ 184ms user-runtime-dir@1000.service
+ 178ms plymouth-read-write.service
+ 134ms systemd-tmpfiles-setup-dev.service
+ 130ms dev-zram0.swap
+ 120ms systemd-user-sessions.service
+ 102ms tmp.mount
+--- critical-chain
+Bootup is not yet finished (org.freedesktop.systemd1.Manager.FinishTimestampMonotonic=0).
+Please try again later.
+Hint: Use 'systemctl list-jobs' to see active jobs
+--- free
+               total        used        free      shared  buff/cache   available
+Mem:            3915         615        3287           0         322        3299
+Swap:           1957           0        1957
+llama-server RSS: 0MB
+AI_ASSISTANT_IDLE_RSS: 0MB (0kB)
+launch xfce4-terminal: 2.05s ok=1
+launch thunar: 2.37s ok=1
+HOTKEY_TOGGLE: 0.951s ok=1
+TTFT_1: ttft=110.444s tps=0.7 total=113.347s
+TTFT_2_WARM: ttft=2.717s tps=0.8 total=5.250s
+--- rule-intent
+rules "音量���30%にして": 1.088ms
+rules "この動画をmp4にして": 0.764ms
+rules "Firefoxを開いて": 0.346ms
+rules "履歴��を探して": 1.893ms
+rules "画���全体のスク���ーンショット���撮って": 0.645ms
+rules "ダークモー���にして": 0.418ms
+--- cold-start
+COLD_START: 0.497s ok=1
+=== END PERF
+== ss
+Netid State  Recv-Q Send-Q Local Address:Port  Peer Address:PortProcess                                
+tcp   LISTEN 0      4096       127.0.0.1:11434      0.0.0.0:*    users:(("ollama",pid=654,fd=3))       
+tcp   LISTEN 0      512        127.0.0.1:53104      0.0.0.0:*    users:(("llama-server",pid=1604,fd=3))
+== sysctl
+kernel.kptr_restrict = 2
+kernel.dmesg_restrict = 1
+kernel.unprivileged_bpf_disabled = 1
+kernel.yama.ptrace_scope = 1
+fs.protected_fifos = 2
+fs.protected_regular = 2
+net.ipv4.tcp_syncookies = 1
+net.ipv4.conf.all.rp_filter = 2
+net.ipv4.conf.all.accept_redirects = 0
+kernel.kexec_load_disabled = 1
+kernel.sysrq = 176
+== aa
+apparmor module is loaded.
+116 profiles are loaded.
+15 profiles are in enforce mode.
+   /usr/bin/man
+   /usr/lib/cups/backend/cups-pdf
+   /usr/lib/x86_64-linux-gnu/lightdm/lightdm-guest-session
+   /usr/lib/x86_64-linux-gnu/lightdm/lightdm-guest-session//chromium
+   /usr/sbin/cupsd
+   /usr/sbin/cupsd//third_party
+   libreoffice-senddoc
+   libreoffice-soffice//gpg
+   libreoffice-xpdfimport
+   lsb_release
+   man_filter
+   man_groff
+   nvidia_modprobe
+   nvidia_modprobe//kmod
+   ollama
+25 profiles are in complain mode.
+   Xorg
+== ufw
+Status: active
+Logging: on (low)
+Default: deny (incoming), allow (outgoing), disabled (routed)
+New profiles: skip
+== tmp
+TARGET SOURCE FSTYPE OPTIONS
+/tmp   tmpfs  tmpfs  rw,nosuid,nodev,size=2004596k,nr_inodes=1048576,inode64
+== timers
+NEXT                          LEFT LAST                        PASSED UNIT                           ACTIVATES
+Tue 2026-12-08 09:31:43 JST    24s Tue 2026-12-08 09:31:13 JST 5s ago ai-linux-ollama-memguard.timer ai-linux-ollama-memguard.service
+Tue 2026-12-08 09:41:47 JST  10min -                                - systemd-tmpfiles-clean.timer   systemd-tmpfiles-clean.service
+Tue 2026-12-08 10:07:51 JST  36min Tue 2026-12-08 09:14:02 JST      - ai-linux-update-download.timer ai-linux-update-download.service
+Tue 2026-12-08 21:39:18 JST    12h Tue 2026-12-08 09:14:02 JST      - apt-daily.timer                apt-daily.service
+Wed 2026-12-09 00:17:15 JST    14h Tue 2026-12-08 09:14:02 JST      - logrotate.timer                logrotate.service
+Wed 2026-12-09 06:23:54 JST    20h Tue 2026-12-08 09:14:02 JST      - apt-daily-upgrade.timer        apt-daily-upgrade.service
+Mon 2026-12-14 00:46:16 JST 5 days Tue 2026-12-08 09:14:02 JST      - fstrim.timer                   fstrim.service
+
+7 timers listed.
+== sec
+ollama ��� Overall exposure level for ollama.service: 1.7 OK :-)
+ai-linux-update-download ��� Overall exposure level for ai-linux-update-download.service: 6.9 MEDIUM :-|
+ai-linux-healthcheck ��� Overall exposure level for ai-linux-healthcheck.service: 8.4 EXPOSED :-(
+ai-linux-hwprobe ��� Overall exposure level for ai-linux-hwprobe.service: 1.5 OK :-)
+ai-linux-ollama-warmup ��� Overall exposure level for ai-linux-ollama-warmup.service: 2.0 OK :-)
+ai-linux-ollama-memguard ��� Overall exposure level for ai-linux-ollama-memguard.service: 2.0 OK :-)
+== home
+700 /home/user
+== sudo
+Defaults timestamp_timeout=5
+Defaults use_pty
+Defaults passwd_tries=3
+== uu
+enabled
+enabled
+enabled
+enabled
+disabled
+/etc/skel/Desktop:
+ai-assistant.desktop  ai-linux-setup.desktop
+
+/home/user/Desktop:
+ai-assistant.desktop  ai-linux-setup.desktop
+Hardening index : 69 [#############       ]
+  Tests performed : 253

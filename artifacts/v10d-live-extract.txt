@@ -1,0 +1,388 @@
+[!p]104[?7h ROOT_OK $(whoami)
+echo ROOT_OK $(whoami)
+echo ROOT_OK $(whoami)
+[6n[32766;32766H[6n[!p]104[?7h[6n[32766;32766H[6n[?2004hroot@ai-linux:/# echo ROOT_OK $(whoami)
+
+[?2004l
+ROOT_OK root
+[?2004hroot@ai-linux:/# export LANG=C.UTF-8 PS1='# '
+[?2004l
+OK
+  cat /tmp/sa.out
+  echo ANALYZE_END
+fi
+
+# 窓が開いていれば一度閉じる
+if su -s /bin/sh -c 'DISPLAY=:0 timeout 5 wmctrl -l' "$U" 2>/dev/null | grep -qiE 'AIアシスタント|AI Assistant'; then
+  su -s /bin/sh -c 'DISPLAY=:0 timeout 8 /usr/local/bin/ai-assistant-toggle' "$U" >/dev/null 2>&1 || true
+  sleep 0.8
+fi
+start=$(date +%s.%N)
+su -s /bin/sh -c 'DISPLAY=:0 timeout 8 /usr/local/bin/ai-assistant-toggle' "$U" >/dev/null 2>&1 || true
+j=0; ok=0
+while [ "$j" -lt 80 ]; do
+  if su -s /bin/sh -c 'DISPLAY=:0 timeout 5 wmctrl -l' "$U" 2>/dev/null | grep -qiE 'AIアシスタント|AI Assistant'; then ok=1; break; fi
+  j=$((j+1)); sleep 0.05
+done
+end=$(date +%s.%N)
+python3 -c "print('HOTKEY_TOGGLE: {:.3f}s ok=$ok'.format(float('$end')-float('$start')))"
+
+echo '--- rule-intent ---'
+if su -s /bin/sh -c 'command -v ai-assistant >/dev/null && ai-assistant --help 2>&1 | grep -q bench-intent' "$U"; then
+  su -s /bin/sh -c 'ai-assistant --bench-intent' "$U" || true
+else
+  su -s /bin/sh -c 'cd /usr/lib/ai-linux && PYTHONUNBUFFERED=1 python3 - <<"PY"
+import time
+from ai_assistant import settings_intent as si, media_intent as mi
+texts=["音量を30%にして","この動画をmp4にして","Firefoxを開いて","履歴書を探して","画面全体のスクリーンショットを撮って","ダークモードにして"]
+for t in texts:
+    a=time.perf_counter(); si.parse_rules(t); mi.parse_rules(t); b=time.perf_counter()
+    print("rules %r: %.3fms" % (t, (b-a)*1000))
+PY
+' "$U" || true
+fi
+
+echo '--- cold-start ---'
+pkill -u "$U" -f '/usr/local/bin/ai-assistant' >/dev/null 2>&1 || true
+pkill -u "$U" -f 'python3 -m ai_assistant' >/dev/null 2>&1 || true
+sleep 1
+start=$(date +%s.%N)
+su -s /bin/sh -c 'DISPLAY=:0 /usr/local/bin/ai-assistant' "$U" >/dev/null 2>&1 &
+j=0; ok=0
+while [ "$j" -lt 80 ]; do
+  if su -s /bin/sh -c 'DISPLAY=:0 timeout 5 wmctrl -l' "$U" 2>/dev/null | grep -qiE 'AIアシスタント|AI Assistant'; then ok=1; break; fi
+  j=$((j+1)); sleep 0.05
+done
+end=$(date +%s.%N)
+python3 -c "print('COLD_START: {:.3f}s ok=$ok'.format(float('$end')-float('$start')))"
+echo MARK_END $(cut -d. -f1 /proc/uptime)
+ENDOFMEASURE
+chmod +x /tmp/measure.sh; wc -c /tmp/measure.sh; echo SCRIPT_READY
+[?2004h# cat > /tmp/measure.sh << 'ENDOFMEASURE'
+[?2004l
+[?2004h> #!/bin/sh
+
+[?2004l
+[?2004h> set -u
+
+[?2004l
+[?2004h> export LANG=C
+[?2004l
+[?2004h> U=user
+
+[?2004l
+[?2004h> export DISPLAY=:0
+[?2004l
+[?2004h> echo MARK_START $(cut -d. -f1 /proc/uptime)
+
+[?2004l
+[?2004h> 
+
+[?2004l
+[?2004h> i=0
+[?2004l
+[?2004h> while [ "$i" -lt 90 ]; do
+
+[?2004l
+[?2004h>   if su -s /bin/sh -c 'DISPLAY=:0 xset q >/dev/null 2>&1' "$U"; then
+[?2004l
+[?2004h>     echo X_OK up=$(cut -d. -f1 /proc/uptime)
+[?2004l
+[?2004h>     break
+[?2004l
+[?2004h>   fi
+
+[?2004l
+[?2004h>   i=$((i+1)); sleep 2
+
+[?2004l
+[?2004h> done
+[?2004l
+[?2004h> 
+
+[?2004l
+[?2004h> # 自動起動の常駐を待つ
+
+[?2004l
+[?2004h> j=0
+
+[?2004l
+[?2004h> while [ "$j" -lt 40 ]; do
+
+[?2004l
+[?2004h>   if pgrep -u "$U" -f 'ai-assistant' >/dev/null 2>&1 || pgrep -u "$U" -f 'python3 -m ai_assistant' >/dev/null 2>&1; then
+
+[?2004l
+[?2004h>     echo ASSISTANT_UP up=$(cut -d. -f1 /proc/uptime)
+[?2004l
+[?2004h>     break
+
+[?2004l
+[?2004h>   fi
+
+[?2004l
+[?2004h>   j=$((j+1)); sleep 1
+
+[?2004l
+[?2004h> done
+
+[?2004l
+[?2004h> sleep 3
+
+[?2004l
+[?2004h> 
+
+[?2004l
+[?2004h> echo '--- processes ---'
+
+[?2004l
+[?2004h> ps -u "$U" -o rss=,pid=,args= || true
+[?2004l
+[?2004h> daemon_kb=$(ps -u "$U" -o rss=,args= | awk 'BEGIN{s=0} /ai-assistant-daemon/ {s+=$1} END{print s+0}')
+
+[?2004l
+[?2004h> gui_kb=$(ps -u "$U" -o rss=,args= | awk 'BEGIN{s=0} /ai-assistant/ && !/ai-assistant-daemon/ && !/ai-assistant-toggle/ && !/ai-researchd/ && !/measure/ {s+=$1} END{print s+0}')
+
+[?2004l
+[?2004h> py_kb=$(ps -u "$U" -o rss=,args= | awk 'BEGIN{s=0} /python3 -m ai_assistant/ {s+=$1} END{print s+0}')
+
+[?2004l
+[?2004h> asst_kb=$daemon_kb
+
+[?2004l
+[?2004h> if [ "$asst_kb" -eq 0 ]; then asst_kb=$gui_kb; fi
+
+[?2004l
+[?2004h> if [ "$asst_kb" -eq 0 ]; then asst_kb=$py_kb; fi
+[?2004l
+[?2004h> echo "AI_ASSISTANT_IDLE_RSS_KB: $asst_kb"
+[?2004l
+[?2004h> echo "AI_ASSISTANT_DAEMON_RSS_KB: $daemon_kb"
+[?2004l
+[?2004h> echo "AI_ASSISTANT_GUI_RSS_KB: $gui_kb"
+[?2004l
+[?2004h> echo "AI_ASSISTANT_PY_RSS_KB: $py_kb"
+
+[?2004l
+[?2004h> 
+
+[?2004l
+[?2004h> if systemd-analyze >/tmp/sa.out 2>/tmp/sa.err; then
+[?2004l
+[?2004h>   echo ANALYZE_OK
+
+[?2004l
+[?2004h>   cat /tmp/sa.out
+
+[?2004l
+[?2004h>   echo ANALYZE_END
+[?2004l
+[?2004h> fi
+
+[?2004l
+[?2004h> 
+
+[?2004l
+[?2004h> # 窓が開いていれば一度閉じる
+[?2004l
+[?2004h> if su -s /bin/sh -c 'DISPLAY=:0 timeout 5 wmctrl -l' "$U" 2>/dev/null | grep -qiE 'AIアシスタント|AI Assistant'; then
+[?2004l
+[?2004h>   su -s /bin/sh -c 'DISPLAY=:0 timeout 8 /usr/local/bin/ai-assistant-toggle' "$U" >/dev/null 2>&1 || true
+
+[?2004l
+[?2004h>   sleep 0.8
+
+[?2004l
+[?2004h> fi
+
+[?2004l
+[?2004h> start=$(date +%s.%N)
+
+[?2004l
+[?2004h> su -s /bin/sh -c 'DISPLAY=:0 timeout 8 /usr/local/bin/ai-assistant-toggle' "$U" >/dev/null 2>&1 || true
+[?2004l
+[?2004h> j=0; ok=0
+[?2004l
+[?2004h> while [ "$j" -lt 80 ]; do
+[?2004l
+[?2004h>   if su -s /bin/sh -c 'DISPLAY=:0 timeout 5 wmctrl -l' "$U" 2>/dev/null | grep -qiE 'AIアシスタント|AI Assistant'; then ok=1; break; fi
+[?2004l
+[?2004h>   j=$((j+1)); sleep 0.05
+[?2004l
+[?2004h> done
+
+[?2004l
+[?2004h> end=$(date +%s.%N)
+
+[?2004l
+[?2004h> python3 -c "print('HOTKEY_TOGGLE: {:.3f}s ok=$ok'.format(float('$end')-float('$start')))"
+[?2004l
+[?2004h> 
+
+[?2004l
+[?2004h> echo '--- rule-intent ---'
+[?2004l
+[?2004h> if su -s /bin/sh -c 'command -v ai-assistant >/dev/null && ai-assistant --help 2>&1 | grep -q bench-intent' "$U"; then
+[?2004l
+[?2004h>   su -s /bin/sh -c 'ai-assistant --bench-intent' "$U" || true
+[?2004l
+[?2004h> else
+
+[?2004l
+[?2004h>   su -s /bin/sh -c 'cd /usr/lib/ai-linux && PYTHONUNBUFFERED=1 python3 - <<"PY"
+
+[?2004l
+[?2004h> import time
+
+[?2004l
+[?2004h> from ai_assistant import settings_intent as si, media_intent as mi
+
+[?2004l
+[?2004h> texts=["音量を30%にして","この動画をmp4にして","Firefoxを開いて","履歴書を探して","画面全体のスクリーンショットを撮って","ダークモードにして"]
+[?2004l
+[?2004h> for t in texts:
+
+[?2004l
+[?2004h>     a=time.perf_counter(); si.parse_rules(t); mi.parse_rules(t); b=time.perf_counter()
+[?2004l
+[?2004h>     print("rules %r: %.3fms" % (t, (b-a)*1000))
+[?2004l
+[?2004h> PY
+[?2004l
+[?2004h> ' "$U" || true
+[?2004l
+[?2004h> fi
+
+[?2004l
+[?2004h> 
+
+[?2004l
+[?2004h> echo '--- cold-start ---'
+
+[?2004l
+[?2004h> pkill -u "$U" -f '/usr/local/bin/ai-assistant' >/dev/null 2>&1 || true
+
+[?2004l
+[?2004h> pkill -u "$U" -f 'python3 -m ai_assistant' >/dev/null 2>&1 || true
+[?2004l
+[?2004h> sleep 1
+
+[?2004l
+[?2004h> start=$(date +%s.%N)
+[?2004l
+[?2004h> su -s /bin/sh -c 'DISPLAY=:0 /usr/local/bin/ai-assistant' "$U" >/dev/null 2>&1 &
+[?2004l
+[?2004h> j=0; ok=0
+[?2004l
+[?2004h> while [ "$j" -lt 80 ]; do
+[?2004l
+[?2004h>   if su -s /bin/sh -c 'DISPLAY=:0 timeout 5 wmctrl -l' "$U" 2>/dev/null | grep -qiE 'AIアシスタント|AI Assistant'; then ok=1; break; fi
+[?2004l
+[?2004h>   j=$((j+1)); sleep 0.05
+
+[?2004l
+[?2004h> done
+
+[?2004l
+[?2004h> end=$(date +%s.%N)
+
+[?2004l
+[?2004h> python3 -c "print('COLD_START: {:.3f}s ok=$ok'.format(float('$end')-float('$start')))"
+
+[?2004l
+[?2004h> echo MARK_END $(cut -d. -f1 /proc/uptime)
+[?2004l
+[?2004h> ENDOFMEASURE
+
+[?2004l
+[?2004h# chmod +x /tmp/measure.sh; wc -c /tmp/measure.sh; echo SCRIPT_READY
+
+[?2004l
+3516 /tmp/measure.sh
+
+SCRIPT_READY
+
+[?2004h# stdbuf -oL /tmp/measure.sh; echo MEASURE_RC:$?
+
+[?2004l
+MARK_START 21
+su: user user does not exist or the user entry does not contain all the required fields
+
+su: user user does not exist or the user entry does not contain all the required fields
+
+X_OK up=54
+ASSISTANT_UP up=66
+--- processes ---
+
+12660     999 /usr/lib/systemd/systemd --user
+
+ 3544    1007 (sd-pam)
+ 4932    1109 /usr/bin/dbus-daemon --session --address=systemd: --nofork --nopid
+11112    1110 /usr/bin/pipewire
+ 5376    1116 /usr/bin/pipewire -c filter-chain.conf
+16328    1118 /usr/bin/wireplumber
+ 8952    1125 /usr/bin/pipewire-pulse
+ 3568    1138 /usr/bin/mpris-proxy
+ 4136    1157 -bash
+84000    1191 xfce4-session
+ 6716    1258 /usr/lib/x86_64-linux-gnu/xfce4/xfconf/xfconfd
+ 3644    1275 /usr/bin/gpg-agent --supervised
+
+42384    1279 xfwm4
+ 8204    1283 /usr/libexec/gvfsd
+30312    1300 xfsettingsd
+
+ 6032    1311 /usr/libexec/dconf-service
+35740    1315 xfce4-panel
+28472    1320 Thunar --daemon
+48496    1329 /usr/lib/x86_64-linux-gnu/xfce4/panel/wrapper-2.0 /usr/lib/x86_64-
+
+28888    1333 /usr/lib/x86_64-linux-gnu/xfce4/panel/wrapper-2.0 /usr/lib/x86_64-
+44124    1334 /usr/lib/x86_64-linux-gnu/xfce4/panel/wrapper-2.0 /usr/lib/x86_64-
+35460    1335 xfdesktop
+42292    1336 /usr/lib/x86_64-linux-gnu/xfce4/panel/wrapper-2.0 /usr/lib/x86_64-
+20024    1370 /usr/lib/x86_64-linux-gnu/xfce4/notifyd/xfce4-notifyd
+ 6016    1378 ai-assistant-daemon
+
+ 1748    1379 sh -c sleep 2; ai-linux-appearance auto
+
+18160    1387 plank
+15028    1390 /usr/bin/python3 /usr/bin/blueman-applet
+33428    1395 nm-applet
+28920    1400 fcitx5 -d --replace
+
+17604    1404 xfce4-power-manager
+
+ 7020    1412 /usr/libexec/gvfsd-metadata
+11512    1424 /usr/libexec/gvfs-udisks2-volume-monitor
+ 6820    1444 /usr/libexec/gvfs-mtp-volume-monitor
+ 3460    1445 /bin/bash /usr/local/bin/ai-linux-appearance auto
+ 7184    1455 /usr/libexec/gvfs-gphoto2-volume-monitor
+ 6732    1471 /usr/libexec/gvfs-goa-volume-monitor
+ 9080    1486 /usr/libexec/gvfs-afc-volume-monitor
+ 6432    1515 xfconf-query -c xfce4-desktop -p /backdrop/screen0/monitor0/worksp
+AI_ASSISTANT_IDLE_RSS_KB: 6016
+AI_ASSISTANT_DAEMON_RSS_KB: 6016
+AI_ASSISTANT_GUI_RSS_KB: 0
+AI_ASSISTANT_PY_RSS_KB: 0
+ANALYZE_OK
+
+Startup finished in 11.147s (kernel) + 35.979s (userspace) = 47.127s 
+graphical.target reached after 33.899s in userspace.
+ANALYZE_END
+HOTKEY_TOGGLE: 8.276s ok=1
+
+--- rule-intent ---
+rules "音量を30%にして": 1.153ms
+
+rules "この動画をmp4にして": 0.949ms
+rules "Firefoxを開いて": 0.359ms
+rules "履歴書を探して": 0.258ms
+rules "画面全体のスクリーンショットを撮って": 0.434ms
+rules "ダークモードにして": 0.228ms
+--- cold-start ---
+COLD_START: 2.146s ok=1
+
+MARK_END 84
+MEASURE_RC:0
+[?2004h# 
